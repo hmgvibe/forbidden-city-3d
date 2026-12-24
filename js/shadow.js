@@ -48,10 +48,10 @@ GG.CSM = class {
     const dt = new THREE.DepthTexture(W, H, THREE.UnsignedIntType); dt.format = THREE.DepthFormat; if (!q.pcss) { dt.compareFunction = THREE.LessEqualCompare; dt.minFilter = dt.magFilter = THREE.LinearFilter; } else dt.minFilter = dt.magFilter = THREE.NearestFilter;
     this.rt = new THREE.WebGLRenderTarget(W, H, { format: THREE.RedFormat, type: THREE.UnsignedByteType, depthTexture: dt, generateMipmaps: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); this.rt.scissorTest = true; U.tSh.value = dt;
     this.cam = []; this.c = []; for (let i = 0; i < n; i++) { const c = new THREE.OrthographicCamera(-1, 1, 1, -1, 1, 700); c.matrixAutoUpdate = false; c.matrixWorldAutoUpdate = false; this.cam.push(c); this.c.push({ f: new V3(1e9, 0, 0), R: 0, due: true }); }
-    this.mat = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide }); this.mat.colorWrite = false; this.mat.polygonOffset = true; this.mat.polygonOffsetFactor = 1.1; this.mat.polygonOffsetUnits = 2; this.leaf = null; this.want = this.c.map(() => [new V3(), 0]); this.t = 0;
+    this.mat = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide }); this.mat.colorWrite = false; this.mat.polygonOffset = true; this.mat.polygonOffsetFactor = 1.1; this.mat.polygonOffsetUnits = 2; this.leaf = null; this.folk = GG.folkDepth ? GG.folkDepth(this.mat) : null; this.want = this.c.map(() => [new V3(), 0]); this.t = 0;
   }
-  /* 投影者以圖層標記：1 不透明、2 葉片。須在場景變動後呼叫 */
-  tag() { this.scene.traverse(o => { if (!o.isMesh) return; o.layers.disable(1); o.layers.disable(2); if (o.castShadow) o.layers.enable(o.userData.leaf ? 2 : 1); }); }
+  /* 投影者以圖層標記：1 不透明、2 葉片、4 人物（帶姿勢）。須在場景變動後呼叫 */
+  tag() { this.scene.traverse(o => { if (!o.isMesh) return; o.layers.disable(1); o.layers.disable(2); o.layers.disable(4); if (o.castShadow) o.layers.enable(o.userData.folk && this.folk ? 4 : o.userData.leaf ? 2 : 1); }); }
   allDue() { for (const c of this.c) c.due = true; }
   place(i, focus, R, K) {
     const c = this.cam[i], [rx, ry, s] = this.rect[i], last = i === this.n - 1 && this.n > 1, far = last ? 2600 : 700, tx = 2 * R / s; c.left = -R; c.right = R; c.top = R; c.bottom = -R; c.near = 1; c.far = far; c.updateProjectionMatrix();
@@ -62,7 +62,7 @@ GG.CSM = class {
   }
   draw(i) {
     const r = this.r, sc = this.scene, [x, y, s] = this.rect[i], c = this.cam[i], ov = sc.overrideMaterial, ac = r.autoClear, rt = r.getRenderTarget(); this.rt.viewport.set(x, y, s, s); this.rt.scissor.set(x, y, s, s); r.setRenderTarget(this.rt); r.autoClear = false; r.clear(); sc.overrideMaterial = this.mat; c.layers.set(1); r.render(sc, c);
-    if (this.leaf) { sc.overrideMaterial = this.leaf; c.layers.set(2); r.render(sc, c); } sc.overrideMaterial = ov; r.autoClear = ac; r.setRenderTarget(rt); this.c[i].due = false;
+    if (this.leaf) { sc.overrideMaterial = this.leaf; c.layers.set(2); r.render(sc, c); } if (this.folk && GG.folkOn) { sc.overrideMaterial = this.folk; c.layers.set(4); r.render(sc, c); } sc.overrideMaterial = ov; r.autoClear = ac; r.setRenderTarget(rt); this.c[i].due = false;
   }
   /* 每幀：決定各級中心與半徑；一幀最多重繪一級，除非全部過期 */
   update(cam, dir, hy, K, live) {

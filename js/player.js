@@ -5,7 +5,7 @@ const GG = window.GG, clamp = GG.clamp, lerp = GG.lerp, PH = GG.PH, S = 8;
 /* ---------- 物理查詢 ---------- */
 class Phys {
   constructor(holes) {
-    this.g = new Map(); const put = (k, o, a, b, c, d) => { for (let i = Math.floor(a / S); i <= Math.floor(c / S); i++) for (let j = Math.floor(b / S); j <= Math.floor(d / S); j++) { const q = i * 4096 + j; let e = this.g.get(q); if (!e) this.g.set(q, e = { b: [], f: [], r: [], s: [] }); e[k].push(o); } };
+    this.g = new Map(); const put = (k, o, a, b, c, d) => { for (let i = Math.floor(a / S); i <= Math.floor(c / S); i++) for (let j = Math.floor(b / S); j <= Math.floor(d / S); j++) { const q = i * 4096 + j; let e = this.g.get(q); if (!e) this.g.set(q, e = { b: [], f: [], r: [], s: [] }); e[k].push(o); } }; this.put = put;
     for (const b of PH.boxes) put('b', b, b[0] - .5, b[1] - .5, b[2] + .5, b[3] + .5); for (const f of PH.floors) put('f', f, f[0], f[1], f[2], f[3]); for (const r of PH.ramps) put('r', r, r[0], r[1], r[2], r[3]);
     for (const s of PH.segs) put('s', s, Math.min(s[0], s[2]) - .8, Math.min(s[1], s[3]) - .8, Math.max(s[0], s[2]) + .8, Math.max(s[1], s[3]) + .8);
     this.holes = holes.map(P => { const xs = P.map(p => p[0]), zs = P.map(p => p[1]); return [P, Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)]; }); this.R = .32;

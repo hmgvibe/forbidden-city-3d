@@ -2,12 +2,16 @@
 (function () {
 'use strict';
 const GG = window.GG, clamp = GG.clamp, PI = Math.PI;
-const X0 = -500, Z0 = -1260, X1 = 500, Z1 = 800, TAU = PI * 2;
+const X0 = -980, Z0 = -1760, X1 = 620, Z1 = 1100, TAU = PI * 2;
 const COL = { pave: '#c9c2b3', city: '#a9a498', grass: '#8a9b63', water: '#5f8b95', stone: '#efeadf', roof: '#dba52e', green: '#4f8a5a', dark: '#4a4f52', gray: '#83807a', wall: '#a5382a', brick: '#7d7567' };
 function base(D, k) {
   const c = document.createElement('canvas'); c.width = (X1 - X0) * k; c.height = (Z1 - Z0) * k; const x = c.getContext('2d'); x.setTransform(k, 0, 0, k, -X0 * k, -Z0 * k);
   const box = (a, b, c2, d, f) => { x.fillStyle = f; x.fillRect(a, b, c2 - a, d - b); }, poly = (P, f) => { x.fillStyle = f; x.beginPath(); P.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.closePath(); x.fill(); };
-  box(X0, Z0, X1, Z1, COL.city); for (const b of D.city) { x.fillStyle = '#918d84'; x.fillRect(b[0] - b[2] / 2, b[1] - b[3] / 2, b[2], b[3]); }
+  box(X0, Z0, X1, Z1, COL.city);
+  // 城外：胡同四合院、三海與瓊華島
+  for (const [a, b, w] of GG.cityLots || []) { const l = a - w / 2 + .8, W = w - 1.6, r = l + W; box(l, b - 32.6, r, b + 32.6, '#b9b3a6'); for (const [p, q, u, v] of [[l + 1, b + 27, r - 1, b + 32], [l + 5, b - 6, r - 5, b + 1.4], [l + 1, b + 6, l + 5.6, b + 16], [r - 5.6, b + 6, r - 1, b + 16], [l + 1, b - 21, l + 5.4, b - 12], [r - 5.4, b - 21, r - 1, b - 12], [l + 1, b - 31.5, r - 1, b - 25.4]]) { box(p, q, u, v, '#8d8a83'); x.fillStyle = 'rgba(40,36,30,.22)'; if (u - p > v - q) x.fillRect(p, (q + v) / 2, u - p, (v - q) / 2); else x.fillRect((p + u) / 2, q, (u - p) / 2, v - q); } }
+  for (const P of GG.LAKES || []) poly(P, COL.water); x.fillStyle = COL.grass; x.beginPath(); x.arc(-628, -972, 126, 0, TAU); x.arc(-716, 356, 64, 0, TAU); x.fill(); for (const [r, f] of [[15, '#d9d4c8'], [8.4, '#fbf9f3'], [2.4, '#d9a83a']]) { x.fillStyle = f; x.beginPath(); x.arc(-628, -972, r, 0, TAU); x.fill(); }
+  for (const b of D.city) if (b[6]) { x.save(); x.translate(b[0], b[1]); x.rotate((b[4] || 0) * PI / 180); x.fillStyle = COL.roof; x.fillRect(-b[2] / 2, -b[3] / 2, b[2], b[3]); x.restore(); }
   box(-394, -590, 394, 407, COL.pave); box(-100, 407, 100, 800, COL.pave); box(-212, -1220, 215, -684, COL.grass); box(-20, -735, 24, -684, COL.pave); box(-32, -1220, 42, -1095, COL.pave);
   for (let i = 0; i < 9; i++) { x.fillStyle = `rgba(66,88,48,${.09})`; x.beginPath(); x.ellipse(2, -850, 200 - i * 17, 95 - i * 9, 0, 0, TAU); x.fill(); }
   x.lineCap = 'round'; x.lineJoin = 'round'; for (const p of GG.hillPaths) { x.strokeStyle = COL.stone; x.lineWidth = 4; x.beginPath(); p.forEach((q, i) => i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])); x.stroke(); }
@@ -22,7 +26,7 @@ function base(D, k) {
   return c;
 }
 GG.Map = class {
-  constructor(D) { this.k = 1.8; this.b = base(D, this.k); this.L = GG.PLACES; this.cv = document.getElementById('mapc'); this.x = this.cv.getContext('2d'); this.m = document.querySelector('#mini canvas'); this.mx = this.m.getContext('2d'); this.open = false; this.bind(); }
+  constructor(D) { this.k = 1.5; this.b = base(D, this.k); this.L = GG.PLACES; this.cv = document.getElementById('mapc'); this.x = this.cv.getContext('2d'); this.m = document.querySelector('#mini canvas'); this.mx = this.m.getContext('2d'); this.open = false; this.bind(); }
   blit(x, w, h, cx, cz, s) { const k = this.k; x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = COL.city; x.fillRect(0, 0, w, h); const sx = (cx - X0) * k - w / 2 / s * k, sy = (cz - Z0) * k - h / 2 / s * k; x.imageSmoothingQuality = 'high'; x.drawImage(this.b, sx, sy, w / s * k, h / s * k, 0, 0, w, h); }
   arrow(x, px, py, yaw, r) { x.save(); x.translate(px, py); x.rotate(-yaw); const g = x.createRadialGradient(0, 0, 0, 0, 0, r * 4.4); g.addColorStop(0, 'rgba(255,250,235,.75)'); g.addColorStop(1, 'rgba(255,250,235,0)'); x.fillStyle = g; x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, r * 4.4, -PI / 2 - .55, -PI / 2 + .55); x.fill(); x.fillStyle = '#b3271e'; x.strokeStyle = '#fff'; x.lineWidth = r * .28; x.beginPath(); x.moveTo(0, -r * 1.25); x.lineTo(r * .85, r); x.lineTo(0, r * .5); x.lineTo(-r * .85, r); x.closePath(); x.stroke(); x.fill(); x.restore(); }
   mini(p, yaw, fly) { const w = this.m.width, s = fly ? .56 : 1.05; this.blit(this.mx, w, w, p.x, p.z, s); this.arrow(this.mx, w / 2, w / 2, yaw, 13); this.mx.fillStyle = '#5f150e'; this.mx.font = '700 24px sans-serif'; this.mx.textAlign = 'center'; this.mx.strokeStyle = 'rgba(255,255,255,.8)'; this.mx.lineWidth = 5; this.mx.strokeText('北', w / 2, 28); this.mx.fillText('北', w / 2, 28); }

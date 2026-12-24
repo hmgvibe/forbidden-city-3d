@@ -371,7 +371,7 @@ class Scatter {
     this.depthMat = o.depthMat; this.colored = !!o.colored; this.count = 0;
   }
   add(m4, color, layer) {
-    if (layer) { const k = this.name + '@' + layer; let t = GG.SC[k]; if (!t) { t = GG.SC[k] = new Scatter(k, this.near, this.far, this.mat, { dist: this.dist, max: this.max, cell: 1e6, cast: this.cast, castFar: this.castFar, receive: this.receive, colored: this.colored, layer }); t.beyond = this.beyond; t.keep = this.keep; } return t.add(m4, color); }
+    if (layer) { const k = this.name + '@' + layer; let t = GG.SC[k]; if (!t) { t = GG.SC[k] = new Scatter(k, this.near, this.far, this.mat, { dist: this.dist, max: this.max, cell: 1e6, cast: this.cast, castFar: this.castFar, receive: this.receive, colored: this.colored, layer }); t.beyond = this.beyond; t.keep = this.keep; t.min = this.min; } return t.add(m4, color); }
     const e = m4.elements, k = Math.floor(e[12] / this.cell) + ',' + Math.floor(e[14] / this.cell);
     let c = this.cells.get(k); if (!c) this.cells.set(k, c = { n: 0, m: new Float32Array(128), c: this.colored ? new Float32Array(24) : null });
     if (c.n * 16 === c.m.length) { const a = new Float32Array(c.m.length * 2); a.set(c.m); c.m = a; if (c.c) { const b = new Float32Array(c.c.length * 2); b.set(c.c); c.c = b; } }
@@ -382,7 +382,7 @@ class Scatter {
     for (const c of this.cells.values()) {
       const s = { near: null, far: null, c: new THREE.Vector3() };
       const mk = (g, mat, cast) => {
-        const im = new THREE.InstancedMesh(g, mat, 1); im.count = c.n; im.instanceMatrix = new THREE.InstancedBufferAttribute(c.M || (c.M = c.m.slice(0, c.n * 16)), 16);
+        const im = new THREE.InstancedMesh(g, mat, 1); im.name = this.name + (g === this.far ? '~' : ''); im.count = c.n; im.instanceMatrix = new THREE.InstancedBufferAttribute(c.M || (c.M = c.m.slice(0, c.n * 16)), 16);
         if (c.c) im.instanceColor = new THREE.InstancedBufferAttribute(c.C || (c.C = c.c.slice(0, c.n * 3)), 3);
         im.castShadow = cast; im.receiveShadow = this.receive; im.computeBoundingSphere(); im.matrixAutoUpdate = false;
         if (this.depthMat) im.customDepthMaterial = this.depthMat;
@@ -398,9 +398,9 @@ class Scatter {
     if (this.gate) { const g = this.gate(p); this.group.visible = g; if (!g) return; }
     for (const s of this.sets) {
       const d = Math.max(0, s.c.distanceTo(p) - s.r * .7);
-      const n = d < this.dist * k;
+      const n = d < this.dist * k && !(this.min && d < this.min * k);
       if (s.near) s.near.visible = n && d < this.max * k;
-      if (s.far) s.far.visible = (this.beyond ? !n : !s.near || !n) && d < this.max * k;
+      if (s.far) s.far.visible = (this.beyond ? !n : !s.near || !n) && d < this.max * k && !(this.min && d < this.min * k);
     }
   }
 }

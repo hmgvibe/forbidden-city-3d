@@ -51,7 +51,7 @@ GG.bakeSurfaces = function (T, q) {
   // 條石板 4m：4 行、每行兩塊
   [T.slab, T.slabN] = masonry({ w: N, m: 4, nx: 2, ny: 4, off: [0, .37, .74, .11], src: 'stone', sm: 3, seed: 31, con: .40, base: [186, 184, 177], jc: [120, 114, 102], jit: .09, tilt: .003, joint: .005, bevel: .007, chip: .008, depth: .007, grain: .0028, edge: .93, cav: 60 });
   // 金磚 2.56m：4×4，磨光、細縫
-  [T.goldBrick, T.goldBrickN] = masonry({ w: 1024, m: 2.56, nx: 4, ny: 4, off: [0], src: 'stone', sm: 3, seed: 61, base: [70, 65, 58], jc: [26, 23, 20], jit: .16, tilt: .0010, joint: .0022, bevel: .0022, chip: .0012, depth: .0014, grain: .0003, edge: .95, cav: 160 });
+  [T.goldBrick, T.goldBrickN] = masonry({ w: 1024, m: 2.56, nx: 4, ny: 4, off: [0], src: 'stone', sm: 3, seed: 61, con: .32, base: [68, 63, 56], jc: [26, 23, 20], jit: .16, tilt: .0010, joint: .0022, bevel: .0022, chip: .0012, depth: .0014, grain: .0003, edge: .95, cav: 160 });
   [T.flag, T.flagN] = sheet('stone', { m: 3, con: .6, base: [194, 193, 188], depth: .0040, grit: .5, gd: .0020, rc: .5 });
   [T.marble, T.marbleN] = sheet('marble', { m: 2.4, base: [226, 221, 209], con: 1.0, depth: .0036, grit: .42, gd: .0016, rc: .3 });
   [T.plaster, T.plasterN] = sheet('plaster', { m: 2.4, base: [204, 204, 204], depth: .0045, gd: .0008, ro: .1 });

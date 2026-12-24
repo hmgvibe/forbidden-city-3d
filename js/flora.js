@@ -127,7 +127,7 @@ class Grove {
     const mk = (g, mat, cap, leaf, name) => { const im = new THREE.InstancedMesh(g, mat, cap); im.name = name; im.castShadow = im.receiveShadow = true; im.matrixAutoUpdate = false; if (leaf) im.userData.leaf = true; this.group.add(im); return im; };
     this.G.forEach((g, i) => { for (const e of [g.leaf, g.bark]) { e.setAttribute('aLod', konst(lod[i], 4)); } this.cells.push(g.leaf.attributes.aCell = null); g.leaf.setAttribute('aCell', konst([0, 0], 2)); });
     for (let i = 0; i < 2; i++) { const L = mk(this.G[i].leaf, this.lm, n, true, 'leaf' + i), B = mk(this.G[i].bark, this.bm, n, false, 'bark' + i); for (const o of [L, B]) { o.frustumCulled = false; o.count = 0; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); } L.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); L.instanceColor.setUsage(THREE.DynamicDrawUsage); B.instanceMatrix = L.instanceMatrix; this.dyn.push({ L, B, r: (i ? d1 : d0) + 4, lo: i ? d0 - b0 - 4 : -1 }); }
-    const C = new Map(); for (const t of this.items) { const k = Math.floor(t.x / 260) + ',' + Math.floor(t.z / 260); (C.get(k) || C.set(k, []).get(k)).push(t); }
+    const C = new Map(); for (const t of this.items) { const k = Math.floor(t.x / 400) + ',' + Math.floor(t.z / 400); (C.get(k) || C.set(k, []).get(k)).push(t); }
     for (const l of C.values()) { const L = mk(this.G[2].leaf, this.lm, l.length, true, 'leaf2'), B = mk(this.G[2].bark, this.bm, l.length, false, 'bark2'); l.forEach((t, i) => { L.setMatrixAt(i, t.m); L.setColorAt(i, t.c); }); B.instanceMatrix = L.instanceMatrix; L.computeBoundingSphere(); B.boundingSphere = L.boundingSphere; }
     this.sets = [1]; return this.group;
   }
@@ -148,7 +148,7 @@ GG.buildFlora = function (q) {
     const K = KINDS[k], f = FORM[k], uC2 = { value: new THREE.Color(1, 1, 1) }, lm = S({ map: T.leaves, alphaTest: .42, side: THREE.DoubleSide, roughness: .62, alphaToCoverage: q.msaa > 0 }, 'leaf', { key: 'leaf', uniforms: { tLN: { value: T.leavesN }, uC2 } }), bm = M.barks[K.b](K.bc); K.lm = lm; K.uC2 = uC2;
     for (let v = 0; v < K.v; v++) {
       const R = GG.rng(k.length * 131 + 7 + v * 977), t = grow(f.lv, R, f.len * (v ? .9 : 1), f.r * (v ? 1.12 : 1)), nl = t.tips.length, o = { asp: k === 'willow' ? 1.15 : 1, flatf: k === 'pine' ? 1.3 : 1 }, m0 = few, m1 = Math.min(1, 460 * few / nl), m2 = Math.min(1, 120 * Math.sqrt(few) / nl), G = k === 'willow' ? [m0, m1 * .55, m2 * .7] : [m0, m1, m2], gr = a => Math.pow(m0 / a, .42);
-      const sd = (a, st) => { a.step = st; return a; }, geo = [{ leaf: leaves(t.tips, GG.rng(5), G[0], few < 1 ? 1.12 : 1, o), bark: bark(t.wood, q.key === 'low' ? [9, 5, 3, 3] : [18, 8, 5, 3], f.bark) }, { leaf: leaves(t.tips, GG.rng(5), G[1], gr(G[1]) * (few < 1 ? 1.12 : 1), o), bark: bark(t.wood, sd([9, 5, 3, 0], 2), f.bark) }, { leaf: leaves(t.tips, GG.rng(5), G[2], gr(G[2]) * 1.28, o), bark: bark(t.wood, sd([6, 3, 0, 0], 3), f.bark) }];
+      const sd = (a, st) => { a.step = st; return a; }, geo = [{ leaf: leaves(t.tips, GG.rng(5), G[0], few < 1 ? 1.12 : 1, o), bark: bark(t.wood, q.key === 'low' ? [9, 5, 3, 3] : [18, 8, 5, 3], f.bark) }, { leaf: leaves(t.tips, GG.rng(5), G[1], gr(G[1]) * (few < 1 ? 1.12 : 1), o), bark: bark(t.wood, sd([9, 5, 3, 0], 2), f.bark) }, { leaf: leaves(t.tips, GG.rng(5), G[2], gr(G[2]) * 1.28, o), bark: bark(t.wood, sd(/cypress|pine/.test(k) ? [4, 0, 0, 0] : [4, 3, 0, 0], 4), f.bark) }];
       GG.SC['F_' + k + v] = new Grove(k, geo, lm, bm, D);
     }
   }

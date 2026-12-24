@@ -6,22 +6,20 @@ const one = (mat, fn) => { const b = new GG.Builder(); fn(b); return b.geometry(
 /* ---------- 大朝會 ---------- */
 class Court {
   constructor(scene, q) {
-    this.g = new THREE.Group(); this.g.visible = false; scene.add(this.g); this.uB = { value: 0 }; this.uT = { value: 0 }; this.t = 0; this.on = false;
-    const navy = C(0x1c2438), blue = C(0x2c4a7c), gold = C(0xd8a83a), skin = C(0xd8a888), red = C(0xb02a20), blk = C(0x1a1614);
-    const man = one('cloth', b => { // 朝服：面向 +z
-      b.lathe('cloth', 0, 0, 0, [[.30, .02], [.29, .3], [.22, .75], [.205, .95], [.22, 1.2], [.19, 1.38], [.09, 1.46]], 9, navy, { sx: 1.05, sz: .78 }); b.box('cloth', -.12, 1.0, .12, .12, 1.26, .185, gold); b.lathe('cloth', 0, .06, 0, [[.31, 0], [.3, .12], [.285, .2]], 9, blue, { sx: 1.05, sz: .8 }); for (const s of [-1, 1]) { b.sweep('cloth', [[s * .21, 1.34, 0], [s * .29, 1.12, .05], [s * .16, .98, .22]], [[.075, -.06], [.07, .06], [-.07, .06], [-.075, -.06], [.075, -.06]], navy, { fix: 1 }); b.box('cloth', s * .1 - .06, .0, -.02, s * .1 + .06, .07, .2, blk); } b.ball('cloth', s0(), .97, .24, .07, .06, .06, skin, 6, 4);
-      b.ball('cloth', 0, 1.56, .01, .1, .125, .11, skin, 8, 6); b.lathe('cloth', 0, 1.62, 0, [[.17, -.01], [.175, .03], [.12, .05]], 10, blk); b.lathe('cloth', 0, 1.66, 0, [[.15, 0], [.1, .08], [.02, .13], [.025, .16], [0, .19]], 10, red); b.box('cloth', -.015, .75, -.2, .015, 1.5, -.15, blk); });
-    const mat = GG.M.cloth.clone(); GG.patch(mat, 'nosnow', { key: 'court' }); const obc = mat.onBeforeCompile, ub = this.uB; mat.onBeforeCompile = s => { obc(s); s.uniforms.uB = ub; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float uB;').replace('#include <begin_vertex>', `#include <begin_vertex>
-      { float ph=instanceMatrix[3].z*.008; float k=clamp(uB-ph,0.,1.); float kn=smoothstep(0.,.5,k), bw=smoothstep(.45,1.,k); float y=transformed.y; float h=max(0.,y-.78); if(y<.78) transformed.y*=mix(1.,.42,kn); else transformed.y-=.45*kn; float a=bw*1.35; float yy=h*cos(a)-0.*sin(a); float zz=h*sin(a); if(y>.78){ transformed.y=.78-.45*kn+yy; transformed.z=transformed.z*mix(1.,.8,bw)+zz; } }`); }; mat.customProgramCacheKey = () => 'gg-court'; mat.shadowSide = THREE.DoubleSide;
-    const M = [], m = new THREE.Matrix4(), qn = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), R = GG.rng(8), put = (x, y, z, rot, s) => { qn.setFromAxisAngle(Y, rot); m.compose(new THREE.Vector3(x + (R() - .5) * .16, y, z + (R() - .5) * .16), qn, new THREE.Vector3(s, s, s)); M.push(m.clone()); };
-    for (const s of [-1, 1]) for (let r = 0; r < 18; r++) for (let c = 0; c < 18; c++) put(s * (7.5 + c * 1.75), 0, 100 + r * 4.4, PI, .96 + R() * .09); for (const s of [-1, 1]) for (let i = 0; i < 14; i++) put(s * (8 + i * 1.6), 8.13, 36, PI, 1);
-    const im = this.men = new GG.Scatter('men', GG.manGeo(), man, mat, { dist: 15 * q.lod, cell: 9, colored: true }); for (const x of M) im.add(x, new THREE.Color().setHSL(.6, .05, .82 + R() * .3)); this.g.add(im.build()); this.n = M.length;
+    this.q = q; this.g = new THREE.Group(); this.g.visible = false; scene.add(this.g); this.uB = U.uBow || { value: 0 }; this.t = 0; this.on = false; this.n = 676;
+  }
+  build() {
+    if (this.men) return; const q = this.q, X = [], m = new THREE.Matrix4(), qn = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), R = GG.rng(8), put = (x, y, z, rot, s, v) => { qn.setFromAxisAngle(Y, rot); m.compose(new THREE.Vector3(x + (R() - .5) * .16, y, z + (R() - .5) * .16), qn, new THREE.Vector3(s, s, s)); X.push([m.clone(), v]); };
+    // 文東武西，各依品級列班；丹陛上另立近臣
+    for (const s of [-1, 1]) for (let r = 0; r < 18; r++) for (let c = 0; c < 18; c++) put(s * (7.5 + c * 1.75), 0, 100 + r * 4.4, PI, .95 + R() * .08, (s < 0 ? 3 : 0) + (R() * 3 | 0)); for (const s of [-1, 1]) for (let i = 0; i < 14; i++) put(s * (8 + i * 1.6), 8.13, 36, PI, 1, (s < 0 ? 3 : 0) + (i % 3));
+    this.men = GG.folkSet('men', 'official', [0, 1, 2, 3, 4, 5].map(i => ({ face: i % 3, badge: i > 2 ? 1 : 0, plume: 1, gem: [0xb8323a, 0x2f58b0, 0x7fb0d8, 0xc0413a, 0x3a66c0, 0xe8e4dc][i] })), q); for (const [x, v] of X) this.men.add(x, v, R); this.g.add(this.men.build()); this.n = X.length; const W3 = [255, 255, 255];
     // 鹵簿：旗、傘、扇
     const u = GG.AT.BANNER.uv, F = []; const flag = one('atlas', b => { b.box('atlas', -.025, 0, -.025, .025, 3.9, .025, W3, { full: GG.AT.SW_R.uv }); for (const f of [1, -1]) f > 0 ? b.quad('atlas', [.03, 1.7, .02], [.95, 1.7, .02], [.95, 3.8, .02], [.03, 3.8, .02], u, W3) : b.quad('atlas', [.95, 1.7, .01], [.03, 1.7, .01], [.03, 3.8, .01], [.95, 3.8, .01], u, W3); }), para = one('atlas', b => { b.box('atlas', -.025, 0, -.025, .025, 3.2, .025, W3, { full: GG.AT.SW_R.uv }); for (let i = 0; i < 10; i++) { const a = i / 10 * PI * 2, c = (i + 1) / 10 * PI * 2, r = .62, y = GG.AT.SW_Y.uv; b.quad('atlas', [r * Math.cos(a), 2.6, -r * Math.sin(a)], [r * Math.cos(c), 2.6, -r * Math.sin(c)], [r * Math.cos(c), 3.2, -r * Math.sin(c)], [r * Math.cos(a), 3.2, -r * Math.sin(a)], i & 1 ? y : GG.AT.SW_R.uv, W3); b.quad('atlas', [r * Math.cos(a), 3.2, -r * Math.sin(a)], [r * Math.cos(c), 3.2, -r * Math.sin(c)], [0, 3.5, 0], [0, 3.5, 0], y, W3); } });
     const A = [], Q = []; for (const s of [-1, 1]) for (let i = 0; i < 34; i++) { (i % 3 === 2 ? Q : A).push([s * 5.2, 0, 98 + i * 2.6]); } for (const s of [-1, 1]) for (let i = 0; i < 10; i++) (i % 2 ? Q : A).push([s * (6.5 + i * 2.6), 5.45, 61.5]); void F;
     for (const [geo, L] of [[flag, A], [para, Q]]) { const x = new THREE.InstancedMesh(geo, GG.M.atlas, L.length); L.forEach((p, i) => { m.makeTranslation(p[0], p[1], p[2]); x.setMatrixAt(i, m); }); x.castShadow = true; x.frustumCulled = false; this.g.add(x); }
+    this.csm && this.csm.tag();
   }
-  set(v) { this.on = v; this.g.visible = v; this.t = 0; }
+  set(v) { if (v) this.build(); this.on = v; this.g.visible = v; this.t = 0; this.uB.value = 0; }
   update(dt, cam) { if (!this.on) return; this.men.update(cam.position, 1); this.t += dt; const c = this.t % 16; this.uB.value = c < 3 ? 0 : c < 6 ? (c - 3) / 3 * 2.7 : c < 9.5 ? 2.7 : c < 12.5 ? 2.7 * (1 - (c - 9.5) / 3) : 0; }
 }
 const s0 = () => 0;
