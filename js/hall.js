@@ -126,16 +126,40 @@ GG.platform = function (B, w, d, h, o) {
   if (o.phys !== false) { GG.floor(B, -x, -z, x, z, h); if (h > .62) GG.solid(B, -x, -z, x, z, 0, h - .05, 1); }
 };
 
-/* 矮踏跺前方是否緊貼宮牆（牆後砌，先查平面資料）：是則不設，免得臺階穿牆 */
-let WD = null;
-GG.walled = function (B, run) {
-  if (!WD) { const D = window.GG_DATA; WD = []; if (D) { for (const [x, z, w, d] of D.w) WD.push(w >= d ? [x - w / 2, z - Math.max(.3, d * .4), x + w / 2, z + Math.max(.3, d * .4)] : [x - Math.max(.3, w * .4), z - d / 2, x + Math.max(.3, w * .4), z + d / 2]); for (const [a, b, c, d] of D.s) WD.push([Math.min(a, c) - (Math.abs(a - c) > .1 ? 0 : .43), Math.min(b, d) - (Math.abs(b - d) > .1 ? 0 : .43), Math.max(a, c) + (Math.abs(a - c) > .1 ? 0 : .43), Math.max(b, d) + (Math.abs(b - d) > .1 ? 0 : .43)]); } }
-  return [.15, .5, .95].some(t => { const p = B.world(0, 0, run * t); return WD.some(b => p[0] > b[0] && p[0] < b[2] && p[2] > b[1] && p[2] < b[3]); });
-};
 /* ---------- 踏跺：從 z=0（高 h）向 +z 下行至 y=0 ---------- */
+/* 先登記，全城蓋完才由 settleSteps 落位：此時知道前方有沒有別的房屋、宮牆、水缸 */
+const TREADS = [];
 GG.stairs = function (B, cx, z, w, h, o) {
-  o = o || {}; const st = o.riser || .155, n = Math.max(1, Math.round(h / st)), tr = o.tread || .33, run = n * tr, y0 = o.y0 || 0, m = C(0xe2ded4), s = C(0xeeebe2), cd = o.cheek === undefined ? .32 : o.cheek;
-  B.push().move(cx, y0, z); if (h < .9 && GG.walled(B, run)) { B.pop(); return run; }
+  o = o || {}; const n = Math.max(1, Math.round(h / (o.riser || .155))), tr = o.tread || .33;
+  TREADS.push({ M: B.M.slice(), ck: B.ck, layer: B.layer, lod: B.lod, cx, z, w, h, o, n, tr }); return n * tr;
+};
+GG.settleSteps = function (B) {
+  const G = new Map(), S = 16, cell = (a, b) => a + ',' + b; for (const b of PH.boxes) { if (b[5] - b[4] < .9 || Math.min(b[2] - b[0], b[3] - b[1]) < .19) continue; for (let i = Math.floor(b[0] / S); i <= Math.floor(b[2] / S); i++) for (let j = Math.floor(b[1] / S); j <= Math.floor(b[3] / S); j++) { const k = cell(i, j); (G.get(k) || G.set(k, []).get(k)).push(b); } }
+  const F = new Map(); for (const f of PH.floors) { if (f[2] - f[0] > 160 || f[3] - f[1] > 160) continue; for (let i = Math.floor(f[0] / S); i <= Math.floor(f[2] / S); i++) for (let j = Math.floor(f[1] / S); j <= Math.floor(f[3] / S); j++) { const k = cell(i, j); (F.get(k) || F.set(k, []).get(k)).push(f); } }
+  const stat = GG.stepStat = { n: 0, short: 0, shift: 0, none: 0, forced: [], list: [] };
+  for (const q of TREADS) {
+    const o = q.o, y0 = o.y0 || 0, low = q.h < .5, room = low ? .3 : .02, W = q.w, need = q.n * q.tr; B.M = q.M.slice(); B.ck = q.ck; B.layer = q.layer; B.lod = q.lod; B.lastKey = ''; stat.n++;
+    /* 每隔 .1 公尺量一次：往前走多遠會碰到實體 */
+    const gap = (x, far) => { for (let d = .06; d < far; d += .06) { const t = Math.min(1, d / need), p = B.world(q.cx + x, y0 + q.h * (1 - t), q.z + d), k = cell(Math.floor(p[0] / S), Math.floor(p[2] / S)), y1 = p[1] - q.h * (1 - t);
+      if (d < need && (F.get(k) || []).some(f => p[0] > f[0] && p[0] < f[2] && p[2] > f[1] && p[2] < f[3] && f[4] > y1 + .12 && f[4] < y1 + 2.5)) return d - .06 + room; // 鄰房臺基
+      if ((G.get(k) || []).some(b => p[0] > b[0] - .03 && p[0] < b[2] + .03 && p[2] > b[1] - .03 && p[2] < b[3] + .03 && p[1] + 1.5 > b[4] && p[1] + .25 < b[5])) return d - .06; } return far; };
+    const far = need + (low ? .36 : .06), at = {}, g = i => at[i] === undefined ? at[i] = gap(i / 10, far) : at[i], hw = Math.round(W * 5); let min = 1e9; for (let i = -hw; i <= hw; i++) min = Math.min(min, g(i));
+    let w = W, cx = q.cx, tr = q.tr, ok = min >= need + room;
+    if (!ok) { const m = (min - room) / q.n; if (m >= (low ? .25 : .21)) { tr = Math.min(q.tr, Math.floor(m * 200) / 200); ok = true; stat.short++; } }
+    if (!ok) { // 讓到旁邊或收窄
+      const L = o.span || [-W / 2, W / 2], E = o.span ? W * .4 + .9 : 0, a = Math.ceil(Math.max(L[0] - q.cx, -W / 2 - E) * 10), b = Math.floor(Math.min(L[1] - q.cx, W / 2 + E) * 10); let best = null;
+      for (const f of [1, .85]) { for (let i = a; i <= b; i++) { if (g(i) < need * f + room) continue; let k = i; while (k < b && g(k + 1) >= need * f + room) k++; const len = (k - i) / 10 - .08, v = Math.min(W, len); if (v >= Math.max(1, Math.min(1.8, W * .45))) { const lo = i / 10 + .04 + v / 2, hi = k / 10 - .04 - v / 2, c = Math.max(lo, Math.min(hi, 0)), sc = v - Math.abs(c) * .6; if (!best || sc > best.sc) best = { sc, v, c, f }; } i = k; } if (best) break; }
+      if (best) { w = best.v; cx = q.cx + best.c; tr = q.tr * best.f; ok = true; stat.shift++; }
+    }
+    if (!ok) { if (low) { stat.none++; continue; } stat.forced.push(B.world(q.cx, 0, q.z).map(v => +v.toFixed(1)).join()); } // 台基不及一步高，跨得上去
+    const A = B.world(cx, y0, q.z), C1 = B.world(cx, y0, q.z + 1); stat.list.push([A[0], A[1], A[2], C1[0] - A[0], C1[2] - A[2], w, q.h, q.n * tr]);
+    lay1(B, cx, q.z, w, q.h, Object.assign({}, o, { tread: tr }));
+  }
+  B.M = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0]; B.layer = ''; B.lod = 0; B.lastKey = ''; TREADS.length = 0;
+};
+const lay1 = function (B, cx, z, w, h, o) {
+  const st = o.riser || .155, n = Math.max(1, Math.round(h / st)), tr = o.tread || .33, run = n * tr, y0 = o.y0 || 0, m = C(0xe2ded4), s = C(0xeeebe2), cd = o.cheek === undefined ? .32 : o.cheek;
+  B.push().move(cx, y0, z);
   const seg = (x0, x1) => { for (let i = 0; i < n; i++) { const y = h - (i + 1) * h / n, yt = y + h / n * 0, z0 = i * tr; B.quad('marble', [x0, y, z0], [x1, y, z0], [x1, y + h / n, z0], [x0, y + h / n, z0], [x0, 0, x1, .15], m, .9); B.quad('slab', [x0, y + .002, z0 + tr], [x1, y + .002, z0 + tr], [x1, y + .002, z0], [x0, y + .002, z0], [x0, 0, x1, tr], C(0xf0ece2)); } };
   const slope = (x0, x1, mat, col, t) => { t = t || .06; const rr = Math.hypot(run, h) / (x1 - x0) / 3, uv = mat === 'relief' ? [0, 0, 1, GG.T.photo || GG.T.gcol ? (rr > 1 && rr < 1.6 ? 1 : rr) : o.relRep || 1] : [0, 0, x1 - x0, run]; B.quad(mat, [x0, t, run], [x1, t, run], [x1, h + t, 0], [x0, h + t, 0], uv, col); B.quad('marble', [x0, 0, run], [x1, 0, run], [x1, t, run], [x0, t, run], [0, 0, 1, .1], s); for (const e of [[x0, -1], [x1, 1]]) { const a = [e[0], 0, run], b = [e[0], 0, 0], c = [e[0], h + t, 0], d = [e[0], t, run]; e[1] > 0 ? B.quad('marble', a, b, c, d, [0, 0, run, h], s) : B.quad('marble', b, a, d, c, [0, 0, run, h], s); } };
   const hw = w / 2;
@@ -244,7 +268,7 @@ GG.hall = function (B, s) {
   // 台基與踏跺
   if (base > 0 && s.platform !== false) { GG.platform(B, W + be * 2, D + be * 2, base, { top: s.inside ? 'slab' : 'slab', plain: s.plainBase }); }
   const st = s.stairs === undefined ? (base > .2 ? [['s', 0, Math.min(W * .36, xs[Math.ceil(n / 2)] - xs[Math.floor(n / 2) - (n & 1 ? 0 : 1)] + 1)]] : []) : s.stairs;
-  if (base > 0) for (const q of st) { const side = q[0] === 'n' ? 1 : q[0] === 'e' ? 2 : q[0] === 'w' ? 3 : 0; B.push().rotY([0, Math.PI, Math.PI / 2, -Math.PI / 2][side]); GG.stairs(B, q[1], (side < 2 ? D : W) / 2 + be, q[2], base, q[3] || {}); B.pop(); }
+  if (base > 0) for (const q of st) { const side = q[0] === 'n' ? 1 : q[0] === 'e' ? 2 : q[0] === 'w' ? 3 : 0; B.push().rotY([0, Math.PI, Math.PI / 2, -Math.PI / 2][side]); GG.stairs(B, q[1], (side < 2 ? D : W) / 2 + be, q[2], base, Object.assign({ span: [-(side < 2 ? W : D) / 2, (side < 2 ? W : D) / 2] }, q[3])); B.pop(); }
   if (s.rail && base > .5) { const X = W / 2 + be - .2, Z = D / 2 + be - .2, gaps = { s: [], n: [], e: [], w: [] }; st.forEach(q => gaps[q[0]].push([q[1] - q[2] / 2, q[1] + q[2] / 2]));
     for (const [k, a, len, dd] of [['s', 0, X, Z], ['n', Math.PI, X, Z], ['e', Math.PI / 2, Z, X], ['w', -Math.PI / 2, Z, X]]) { if (s.railF && s.railF.indexOf(k) < 0) continue; B.push().rotY(a); let c = -len; const g = gaps[k].sort((p, q) => p[0] - q[0]); for (const q of g.concat([[len, len]])) { if (q[0] - c > .6) GG.rail(B, [[c, dd], [q[0], dd]], base, { chi: s.chi, side: -1, skip1: q[0] === len, sp: 1.5 }); c = q[1]; } B.pop(); } }
   B.move(0, y0, 0);

@@ -58,7 +58,7 @@ GG.furnish = function (B) {
   throne(B, 0, Y, -66.6, { w: 4.6, d: 3.6, h: .55, p: 3, big: .92, steps: [[0, 1.6]] }); hplaque(B, 0, Y + 5.2, -71.0, '允執厥中', 1.15, .25); for (const s of [-1, 1]) for (const z of [-60.4, -68.6]) pillar(B, s * 4.1, Y, z, .3, 8.6);
   throne(B, 0, Y, -126.4, { w: 6.2, d: 5.2, h: 1.2, p: 5, big: 1.02 }); hplaque(B, 0, Y + 7.2, -128.2, '皇建有極', 1.35, .28); for (const x of [3.2, 8.4, 13.4]) for (const s of [-1, 1]) for (const z of [-120.6, -128.6]) if (!(z > -121 && x < 14)) pillar(B, s * x, Y, z, .38, 10.6);
   // 乾清門
-  lion(B, 12.2, 0, -196.5, 0, 1.05, 1, 0); lion(B, -12.2, 0, -196.5, 0, 1.05, 1, 1); for (const s of [-1, 1]) for (const x of [15.6, 18, 31, 33.4, 35.8]) vat(B, s * x, 0, x > 25 ? -210.8 : -204.8, 1, .95);
+  lion(B, 12.2, 0, -196.5, 0, 1.05, 1, 0); lion(B, -12.2, 0, -196.5, 0, 1.05, 1, 1); for (const s of [-1, 1]) for (const x of [15.6, 18, 30.6, 32.7, 39.2]) vat(B, s * x, 0, x > 25 ? -210.8 : -204.8, 1, .95);
   // 乾清宮月臺
   const T = 2.86; for (const s of [-1, 1]) { crane(B, s * 9, T, -286.5, 0, 1); tortoise(B, s * 12, T, -287, 0, 1); for (const x of [6, 16, 20.5]) ding(B, s * x, T, -284, .95, 1); jindian(B, s * 27.6, 0, -291); vat(B, s * 26.8, T, -305, 1, .95); } sundial(B, 19, T, -289.5); jialiang(B, -19, T, -289.5);
   const Q = T + .4; throne(B, 0, Q, -320, { w: 6.4, d: 5.2, h: 1.1, p: 5, big: 1.05 }); hplaque(B, 0, Q + 6.6, -323.4, '正大光明', 1.5, .3); for (const s of [-1, 1]) { for (const x of [3.6, 8.6, 13.4]) for (const z of [-313.4, -322.4]) pillar(B, s * x, Q, z, .38, 10.2, x < 4); couplet(B, s * 3.6, Q + 4.4, -312.9, s > 0 ? '表正萬邦慎厥身修思永' : '弘敷五典無輕民事惟難'); }
