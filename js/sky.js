@@ -18,9 +18,9 @@ GG.sunAt = function (hour, decl, out) {
 /* 以太陽高度角為鍵的光色表：[alt, 天頂, 地平, 日色, 日強, 霧(背光), 霧(向日), 環境強, 曝光] */
 const hex = h => new THREE.Color(h);
 const K = [
-  [-16, hex(0x070d1e), hex(0x1a2740), hex(0x9db8e8), .42, hex(0x141d30), hex(0x1c2740), .40, 1.18],
-  [-8, hex(0x0f1c3c), hex(0x3c4766), hex(0x9db8e8), .30, hex(0x262f48), hex(0x4a4658), .50, 1.12],
-  [-3, hex(0x23407a), hex(0xd98a64), hex(0xffa070), .22, hex(0x57586e), hex(0xd98a60), .62, 1.06],
+  [-16, hex(0x070d1e), hex(0x1a2740), hex(0x9db8e8), .42, hex(0x141d30), hex(0x1c2740), .62, 1.62],
+  [-8, hex(0x0f1c3c), hex(0x3c4766), hex(0x9db8e8), .30, hex(0x262f48), hex(0x4a4658), .62, 1.42],
+  [-3, hex(0x23407a), hex(0xd98a64), hex(0xffa070), .22, hex(0x57586e), hex(0xd98a60), .70, 1.2],
   [1, hex(0x3b67a6), hex(0xffb478), hex(0xff9a52), 1.5, hex(0x8f8c98), hex(0xffb074), .74, 1.0],
   [7, hex(0x3a78c6), hex(0xf6cfa2), hex(0xffbe80), 3.6, hex(0xb0b2b8), hex(0xffd09a), .95, 1.12],
   [16, hex(0x2a6cc6), hex(0xc6dcea), hex(0xffe2b8), 4.9, hex(0xb4c6d6), hex(0xffe6c4), 1.05, 1.16],
@@ -33,7 +33,7 @@ function sample(alt) {
 }
 
 const SKY_FS = `
-varying vec3 vD; uniform vec3 uZen,uHor,uSunC,uSunD,uMoonD,uGround,uFogC; uniform float uT,uCloud,uStar,uSunVis,uEnv,uOver,uMtn;
+varying vec3 vD; uniform vec3 uZen,uHor,uSunC,uSunD,uMoonD,uGround,uFogC; uniform float uNt,uT,uCloud,uStar,uSunVis,uEnv,uOver,uMtn;
 ${GG.GLSL.NOISE}
 float fb(vec2 p){ float a=.5,s=0.; for(int i=0;i<5;i++){ s+=a*gN(p); p=p*2.03+vec2(17.1,9.2); a*=.5; } return s; }
 void main(){
@@ -49,7 +49,7 @@ void main(){
   // 雲
   if(d.y>.005){ vec2 p=d.xz/(d.y+.16)*1.35+vec2(uT*.0035,uT*.0016); float w=fb(p*.55+4.); float n=fb(p+w*1.25); float cov=mix(.72,.26,uCloud); float de=smoothstep(cov,cov+.30,n); float n2=fb(p+w*1.25+uSunD.xz*.16/(abs(uSunD.y)+.35)); float li=clamp((n-n2)*3.2+.55,0.,1.);
     float ci=smoothstep(.5,.95,fb(vec2(p.x*.35+w*.5,p.y*1.5)))*.35*(1.-uOver);
-    vec3 lit=mix(uHor,vec3(1.),.35)*.62+uSunC*.115*(.6+1.7*pow(sd,3.)); vec3 shd=mix(uZen,uHor,.62)*.80; vec3 cc=mix(shd,lit,li); cc=mix(cc,vec3(dot(cc,vec3(.33)))*vec3(.94,.97,1.03),uOver*.8); float a=max(de,ci)*smoothstep(.0,.16,d.y); c=mix(c,cc,a*mix(.9,1.,uOver)); }
+    vec3 lit=mix(uHor,vec3(1.),.35*(1.-uNt))*mix(.62,.9,uNt)+uSunC*.115*(.6+1.7*pow(sd,3.)); vec3 shd=mix(uZen,uHor,.62)*.80; vec3 cc=mix(shd,lit,li); cc=mix(cc,vec3(dot(cc,vec3(.33)))*vec3(.94,.97,1.03),uOver*.8); float a=max(de,ci)*smoothstep(.0,.16,d.y); c=mix(c,cc,a*mix(.9,1.,uOver)); }
   // 西山與東郊天際線
   if(uEnv<.5){ float az=atan(d.z,d.x); float west=smoothstep(.15,.95,-d.x)*.9+smoothstep(.45,1.,-d.z)*.45; float r1=fb(vec2(az*4.2,1.7))*.115*west, r2=fb(vec2(az*8.7,5.1))*.07*west;
     vec3 mf=mix(uFogC,uZen,.32); c=mix(c,mix(mf,c,.45),smoothstep(r1+.002,r1-.002,d.y)*uMtn); c=mix(c,mix(mf,c,.16)*.94,smoothstep(r2+.0015,r2-.0015,d.y)*uMtn);
@@ -62,7 +62,7 @@ const SKY_VS = 'varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatr
 GG.Sky = class {
   constructor(renderer, scene, q) {
     this.r = renderer; this.scene = scene; this.q = q;
-    const u = () => ({ uZen: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uSunC: { value: new THREE.Color() }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uMoonD: { value: new THREE.Vector3(0, .5, -.8) }, uGround: { value: new THREE.Color() }, uFogC: { value: new THREE.Color() }, uT: { value: 0 }, uCloud: { value: .4 }, uStar: { value: 0 }, uSunVis: { value: 1 }, uEnv: { value: 0 }, uOver: { value: 0 }, uMtn: { value: 1 } });
+    const u = () => ({ uZen: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uSunC: { value: new THREE.Color() }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uMoonD: { value: new THREE.Vector3(0, .5, -.8) }, uGround: { value: new THREE.Color() }, uFogC: { value: new THREE.Color() }, uNt: { value: 0 }, uT: { value: 0 }, uCloud: { value: .4 }, uStar: { value: 0 }, uSunVis: { value: 1 }, uEnv: { value: 0 }, uOver: { value: 0 }, uMtn: { value: 1 } });
     const mk = env => { const m = new THREE.ShaderMaterial({ uniforms: u(), vertexShader: SKY_VS, fragmentShader: SKY_FS, side: THREE.BackSide, depthWrite: false, depthTest: true, fog: false }); m.uniforms.uEnv.value = env; return m; };
     const g = new THREE.SphereGeometry(1, 48, 32);
     this.dome = new THREE.Mesh(g, mk(0)); this.dome.frustumCulled = false; this.dome.renderOrder = 1000; this.dome.name = 'sky'; scene.add(this.dome);
@@ -78,20 +78,20 @@ GG.Sky = class {
     const over = { clear: 0, cloudy: .72, rain: 1, snow: .82, mist: .35 }[e.weather] || 0;
     const zen = o[1], hor = o[2], sunC = o[3], fogC = o[5], fogS = o[6]; let sunI = o[4], envI = o[7], ex = o[8];
     const night = smooth(2, -7, alt);
-    if (over) { const lum = c => c.r * .3 + c.g * .5 + c.b * .2, gz = new THREE.Color(.94, .98, 1.05).multiplyScalar(lum(zen) * .8 + lum(hor) * .28), gh = new THREE.Color(.99, 1, 1.02).multiplyScalar(lum(hor) * .92); zen.lerp(gz, over); hor.lerp(gh, over); fogC.lerp(gh, over); fogS.lerp(gh, over * .9); sunI *= 1 - over * .82; envI *= 1 + over * .28; ex *= 1 + over * .12; }
+    if (over) { const lum = c => c.r * .3 + c.g * .5 + c.b * .2, gz = new THREE.Color(.94, .98, 1.05).multiplyScalar(lum(zen) * .8 + lum(hor) * .28), gh = new THREE.Color(.99, 1, 1.02).multiplyScalar(lum(hor) * .92); zen.lerp(gz, over); hor.lerp(gh, over); fogC.lerp(gh, over); fogS.lerp(gh, over * .9); sunI *= 1 - over * .82; envI *= 1 + over * .28; ex *= 1 + over * (e.weather === 'snow' ? .3 : .16); }
     if (e.season === 'winter') { hor.lerp(new THREE.Color(.86, .90, .96).multiplyScalar(lerp(.12, 1, 1 - night)), .22 * (1 - night)); }
     const moonUp = alt < -4; // 夜間主光改為月
     if (moonUp) this.key.set(-.42, .62, .52).normalize(); else { this.key.copy(this.sun); if (this.key.y < .07) { this.key.y = .07; this.key.normalize(); } }
-    this.keyI = moonUp ? .55 * (1 - over * .7) : sunI * smooth(-2.5, 3, alt); this.night = night;
+    this.keyI = moonUp ? 1.25 * (1 - over * .7) : sunI * smooth(-2.5, 3, alt); this.night = night;
     const snow = e.season === 'winter' ? 1 : 0;
-    for (const m of [this.dome.material, this.envDome.material]) { const u = m.uniforms; u.uZen.value.copy(zen); u.uHor.value.copy(hor); u.uSunC.value.copy(sunC); u.uSunD.value.copy(this.sun); u.uMoonD.value.set(-.42, .62, .52).normalize(); u.uFogC.value.copy(fogC); u.uCloud.value = e.weather === 'clear' ? e.cloud : e.weather === 'mist' ? .5 : .95; u.uOver.value = over; u.uStar.value = night * (1 - over); u.uSunVis.value = (1 - over * .95) * smooth(-6, 1, alt); u.uMtn.value = e.weather === 'clear' ? .9 : .15; }
+    for (const m of [this.dome.material, this.envDome.material]) { const u = m.uniforms; u.uZen.value.copy(zen); u.uHor.value.copy(hor); u.uSunC.value.copy(sunC); u.uSunD.value.copy(this.sun); u.uMoonD.value.set(-.42, .62, .52).normalize(); u.uFogC.value.copy(fogC); u.uCloud.value = e.weather === 'clear' ? e.cloud : e.weather === 'mist' ? .5 : .95; u.uOver.value = over; u.uStar.value = night * (1 - over); u.uNt.value = night; u.uSunVis.value = (1 - over * .95) * smooth(-6, 1, alt); u.uMtn.value = e.weather === 'clear' ? .9 : .15; }
     const g = new THREE.Color(.30, .285, .265).lerp(new THREE.Color(.62, .65, .70), snow * .85).multiply(new THREE.Color().copy(hor).multiplyScalar(.55).add(new THREE.Color().copy(sunC).multiplyScalar(this.keyI * .16 * Math.max(.1, this.key.y)))); this.envDome.material.uniforms.uGround.value.copy(g);
     U.uSunDir.value.copy(this.key); U.uFogC.value.copy(fogC); U.uFogS.value.copy(fogS).lerp(fogC, moonUp ? .85 : 0);
-    U.uFogD.value = { clear: .00032, cloudy: .0007, rain: .0021, snow: .0016, mist: .0062 }[e.weather] * (alt < 9 && alt > -5 ? 1.5 : 1) * (e.season === 'autumn' ? .85 : 1); U.uFogH.value = e.weather === 'mist' ? .034 : .010;
+    U.uFogD.value = { clear: .00032, cloudy: .0007, rain: .0012, snow: .00085, mist: .0062 }[e.weather] * (alt < 9 && alt > -5 ? 1.5 : 1) * (e.season === 'autumn' ? .85 : 1); U.uFogH.value = e.weather === 'mist' ? .034 : .010;
     U.uSnow.value = snow; U.uWet.value = e.weather === 'rain' ? 1 : 0; U.uNight.value = smooth(5, -4, alt) * 1.0; GG.lampNight = smooth(4, -5, alt); U.uWind.value = e.weather === 'rain' ? 2.1 : 1;
     U.uBounce.value.copy(sunC).multiply(new THREE.Color(.62, .56, .48)).multiplyScalar(this.keyI * Math.max(.12, this.key.y) * .62 * (snow ? 1.5 : 1));
-    this.light.color.copy(moonUp ? new THREE.Color(.62, .76, 1) : sunC); this.light.intensity = this.keyI; this.exposure = ex * 1.1; this.scene.environmentIntensity = envI * (night > .5 ? .55 : .74);
-    this.refreshEnv(); this.dirty = true; this.buildPrecip(e.weather);
+    this.light.color.copy(moonUp ? new THREE.Color(.62, .76, 1) : sunC); this.light.intensity = this.keyI; this.exposure = ex * 1.1; this.scene.environmentIntensity = envI * lerp(.74, 1.15, night);
+    this.refreshEnv(); this.focus.x = 1e9; this.farAt = performance.now() + (this.focus0 ? 320 : 0); this.focus0 = 1; this.farDirty = true; this.buildPrecip(e.weather);
   }
   refreshEnv() { const old = this.rt; this.envDome.material.uniforms.uT.value = this.dome.material.uniforms.uT.value; this.rt = this.pm.fromScene(this.envScene, .02, .1, 10); this.scene.environment = this.rt.texture; if (old) old.dispose(); }
   /* 陰影：近級隨視點移動、遠級覆蓋全城；僅在需要時重繪 */
@@ -103,7 +103,7 @@ GG.Sky = class {
       const m = new THREE.Matrix4().lookAt(K, new THREE.Vector3(), new THREE.Vector3(0, 1, 0)), inv = m.clone().invert(), p = focus.clone().applyMatrix4(inv); p.x = Math.round(p.x / tx) * tx; p.y = Math.round(p.y / tx) * tx; p.applyMatrix4(m);
       this.light.target.position.copy(p); this.light.position.copy(p).addScaledVector(K, 350); this.light.target.updateMatrixWorld(); this.light.updateMatrixWorld(); this.light.shadow.needsUpdate = true;
     }
-    if (this.dirty) { const F = this.far, c = F.shadow.camera, s = 590; c.left = -s; c.right = s; c.top = s; c.bottom = -s; c.near = 1; c.far = 2600; c.updateProjectionMatrix(); F.target.position.set(0, 0, -90); F.position.copy(F.target.position).addScaledVector(K, 1300); F.target.updateMatrixWorld(); F.updateMatrixWorld(); F.shadow.needsUpdate = true; this.dirty = false; }
+    if (this.dirty || this.farDirty && performance.now() >= this.farAt) { this.farDirty = false; const F = this.far, c = F.shadow.camera, s = 590; c.left = -s; c.right = s; c.top = s; c.bottom = -s; c.near = 1; c.far = 2600; c.updateProjectionMatrix(); F.target.position.set(0, 0, -90); F.position.copy(F.target.position).addScaledVector(K, 1300); F.target.updateMatrixWorld(); F.updateMatrixWorld(); F.shadow.needsUpdate = true; this.dirty = false; }
     if (this.precip) { const u = this.precip.material.uniforms; u.uT.value += dt; u.uCam.value.copy(cam.position); }
   }
   buildPrecip(w) {

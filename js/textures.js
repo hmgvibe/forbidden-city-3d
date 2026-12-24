@@ -292,12 +292,12 @@ GG.plaqueTexture = function (text, horizontal) {
   const n = text.length, w = horizontal ? 128 * n + 96 : 288, h = horizontal ? 224 : 128 * n + 96, c = cv(w, h), x = c.getContext('2d');
   x.fillStyle = '#b6842a'; x.fillRect(0, 0, w, h); x.fillStyle = '#8f1d14'; x.fillRect(10, 10, w - 20, h - 20); for (let i = 0; i < (w + h) / 18; i++) { const p = i * 36; const e = p < w ? [[p, 14], [p, h - 14]] : [[14, p - w], [w - 14, p - w]]; for (const q of e) cloud(x, q[0] + 14, q[1], 13, '#f0c65e'); }
   x.fillStyle = '#143a7e'; x.fillRect(30, 30, w - 60, h - 60); x.strokeStyle = '#f0c65e'; x.lineWidth = 5; x.strokeRect(30, 30, w - 60, h - 60);
-  x.fillStyle = '#f7d77c'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '900 112px ' + GG.PLAQUE_FONT; x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = 4; x.shadowOffsetY = 3;
-  if (horizontal) for (let i = 0; i < n; i++) x.fillText(text[n - 1 - i], 48 + 64 + i * 128, h / 2 + 6);
-  else for (let i = 0; i < n; i++) x.fillText(text[i], w / 2, 48 + 64 + i * 128 + 6);
+  x.fillStyle = '#f7d77c'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = '700 116px ' + GG.PLAQUE_FONT; x.strokeStyle = '#f7d77c'; x.lineWidth = 4.5; x.lineJoin = 'round'; x.shadowColor = 'rgba(0,0,0,.5)'; x.shadowBlur = 4; x.shadowOffsetY = 3;
+  if (horizontal) for (let i = 0; i < n; i++) { x.strokeText(text[n - 1 - i], 48 + 64 + i * 128, h / 2 + 4); x.fillText(text[n - 1 - i], 48 + 64 + i * 128, h / 2 + 4); }
+  else for (let i = 0; i < n; i++) { x.strokeText(text[i], w / 2, 48 + 64 + i * 128 + 4); x.fillText(text[i], w / 2, 48 + 64 + i * 128 + 4); }
   const t = tex(c, { repeat: false }); t.userData = { w, h }; return t;
 };
-GG.PLAQUE_FONT = '"Noto Serif TC","LXGW WenKai TC","Songti TC","PMingLiU",serif';
+GG.PLAQUE_FONT = '"LXGW WenKai TC","BiauKai","Kaiti TC","KaiTi","Noto Serif TC","Songti TC","PMingLiU",serif';
 GG.normalFromHeight = normalMap;
 GG.mkTex = tex;
 })();

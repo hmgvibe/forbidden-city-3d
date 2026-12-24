@@ -97,6 +97,7 @@ function patch(mat, kind, o) {
     f = f.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
       float gOcc=mix(.26,1.,pow(gSky,1.5));
       reflectedLight.indirectDiffuse+=uBounce*(.62-.38*gWN.y)*smoothstep(.0,.55,gSky)*BRDF_Lambert(material.diffuseColor);
+      ${leaf ? '' : `if(uNight>.01&&abs(vWP.x)<396.&&vWP.z>-600.&&vWP.z<412.){ float pool=smoothstep(.34,.72,gN(vWP.xz*.055)); float vert=1.-abs(gWN.y); reflectedLight.indirectDiffuse+=material.diffuseColor*vec3(1.,.50,.20)*uNight*(.035+.34*vert*(.35+.65*pool)*exp(-max(vWP.y-8.,0.)*.045)); }`}
       ${leaf ? `{ float bk=pow(max(dot(normalize(vWP-cameraPosition),uSunDir),0.),2.); reflectedLight.directDiffuse+=directionalLights[0].color*diffuseColor.rgb*(.05+.16*bk); }` : ''}
       if(uLampOn>0.){ vec3 L=vec3(0.); for(int i=0;i<${NL};i++){ vec3 d=uLamp[i].xyz-vWP; float r2=dot(d,d); float a=uLamp[i].w/(1.+r2*.22)*max(0.,1.-r2/900.); L+=a*(max(dot(gWN,normalize(d)),0.)*.85+.15); } reflectedLight.directDiffuse+=L*uLampC*uLampOn*material.diffuseColor; }`);
     f = f.replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=gOcc; reflectedLight.indirectSpecular*=mix(.06,1.,gSky*gSky);');

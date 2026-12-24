@@ -155,7 +155,7 @@ GG.buildSplat = function (D, extra) {
 GG.groundPlane = function (B, holes, waterY) {
   const O = 1700; B.begin(0, 0); B.poly('ground', [[-O, -O - 200], [O, -O - 200], [O, O], [-O, O]], holes, 0, W3, 1);
   for (const h of holes) { // 駁岸
-    const n = h.length; let ar = 0; for (let i = 0; i < n; i++) { const a = h[i], b = h[(i + 1) % n]; ar += a[0] * b[1] - b[0] * a[1]; } const P = ar < 0 ? h : h.slice().reverse(); // 使內側朝水
+    const n = h.length; let ar = 0; for (let i = 0; i < n; i++) { const a = h[i], b = h[(i + 1) % n]; ar += a[0] * b[1] - b[0] * a[1]; } const P = ar > 0 ? h : h.slice().reverse(); // 使內側朝水
     for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.max(1, Math.ceil(l / 60)); for (let j = 0; j < k; j++) { const p = [lerp(a[0], b[0], j / k), lerp(a[1], b[1], j / k)], q = [lerp(a[0], b[0], (j + 1) / k), lerp(a[1], b[1], (j + 1) / k)]; B.begin((p[0] + q[0]) / 2, (p[1] + q[1]) / 2); B.quad('brick', [p[0], waterY - 1.2, p[1]], [q[0], waterY - 1.2, q[1]], [q[0], 0, q[1]], [p[0], 0, p[1]], [l * j / k, waterY - 1.2, l * (j + 1) / k, 0], C(0xc9c6bd), .8); } }
   }
 };

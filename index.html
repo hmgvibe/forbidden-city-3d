@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>紫禁城漫遊</title>
+<meta name="claude:search" content="可以走進去的 3D 故宮（北京紫禁城、Forbidden City）。用鍵盤滑鼠或手機搖桿步行、飛覽午門、太和殿、乾清宮、御花園、角樓與景山，跟隨旁白導覽，切換四季、時辰與雨雪，看大朝會、拆解太和殿、尋找宮貓。紅牆黃瓦的第一人稱虛擬導覽。">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#8f2318">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Serif+TC:wght@700;900&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="loading">
+<canvas id="view" tabindex="0" aria-label="紫禁城 3D 場景"></canvas>
+<div id="tags" aria-hidden="true"></div>
+<div id="parts" aria-hidden="true"></div>
+
+<main id="poster">
+  <svg id="hall" viewBox="0 0 1200 620" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+  <div class="head">
+    <h1>紫禁城</h1>
+    <p id="step">正在取來圖紙</p>
+    <div id="bar" role="progressbar" aria-label="營造進度" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+  </div>
+</main>
+
+<section id="title" hidden>
+  <div>
+    <h1>紫禁城</h1>
+    <p>一座可以走進去的故宮。依開放地圖的平面，以一比一重建九百多座建築，四季晨昏、殿內殿外，隨你去。</p>
+    <nav>
+      <button id="go-walk" class="main">步行入宮</button>
+      <button id="go-tour">跟隨導覽</button>
+      <button id="go-fly">空中俯瞰</button>
+    </nav>
+    <p class="keys desk">W A S D 行走，移動滑鼠環視，Shift 快步，F 切換飛覽，M 開輿圖</p>
+    <p class="keys touch">左下拖曳行走，右側滑動環視</p>
+  </div>
+</section>
+
+<div id="hud" hidden>
+  <button id="where" aria-label="目前所在，點開介紹"><b id="w-name">午門</b><span id="w-lead"></span></button>
+  <button id="mini" aria-label="打開輿圖"><canvas width="336" height="336"></canvas></button>
+  <div id="cross" aria-hidden="true"></div>
+  <p id="hint" role="status"></p>
+  <div id="toast" role="status"></div>
+  <div id="stick" aria-hidden="true"><i></i></div>
+  <div id="pads">
+    <button id="p-up" aria-label="上升">上升</button>
+    <button id="p-down" aria-label="下降">下降</button>
+    <button id="p-run" aria-label="快步" aria-pressed="false">快步</button>
+  </div>
+  <nav id="dock" aria-label="工具列"></nav>
+</div>
+
+<aside id="card" class="panel" hidden aria-label="景點介紹">
+  <header><b class="bian" id="c-name"></b><button class="x" data-close="card" aria-label="關閉">關閉</button></header>
+  <div class="body">
+    <p class="lead" id="c-lead"></p>
+    <p id="c-text"></p>
+    <dl id="c-facts"></dl>
+    <div class="row"><button id="c-go">前往此處</button><button id="c-say">朗讀</button></div>
+  </div>
+</aside>
+
+<aside id="time" class="panel small" hidden aria-label="時令">
+  <header><b>時令</b><button class="x" data-close="time" aria-label="關閉">關閉</button></header>
+  <div class="body">
+    <label for="hour"><span id="h-name">巳時</span><output id="h-num" for="hour">09:30</output></label>
+    <input id="hour" type="range" min="0" max="24" step="0.05" value="9.5">
+    <div class="row quick" id="q-hour"></div>
+    <div class="seg" id="s-season" role="group" aria-label="季節"></div>
+    <div class="seg" id="s-weather" role="group" aria-label="天氣"></div>
+    <button id="flow" aria-pressed="false">讓時光流動</button>
+  </div>
+</aside>
+
+<aside id="sights" class="panel small" hidden aria-label="看點">
+  <header><b>看點</b><button class="x" data-close="sights" aria-label="關閉">關閉</button></header>
+  <div class="body" id="sights-body"></div>
+</aside>
+
+<aside id="opts" class="panel small" hidden aria-label="設定與操作">
+  <header><b>設定與操作</b><button class="x" data-close="opts" aria-label="關閉">關閉</button></header>
+  <div class="body">
+    <h2>畫質</h2>
+    <div class="seg" id="s-q" role="group" aria-label="畫質"></div>
+    <p class="note" id="q-note"></p>
+    <h2>聲音</h2>
+    <div class="seg" id="s-snd" role="group" aria-label="聲音"></div>
+    <h2><label for="sens">環視靈敏度</label></h2>
+    <input id="sens" type="range" min="0.3" max="2.2" step="0.05" value="1">
+    <h2>操作</h2>
+    <dl class="kbd desk">
+      <dt>W A S D</dt><dd>行走或飛行</dd><dt>滑鼠</dt><dd>點畫面鎖定後環視，Esc 放開</dd><dt>Shift</dt><dd>快步、加速</dd><dt>空白鍵</dt><dd>跳躍；飛覽時上升</dd><dt>C</dt><dd>飛覽時下降</dd><dt>滾輪</dt><dd>步行時望遠；飛覽時調速</dd><dt>F</dt><dd>步行與飛覽切換</dd><dt>M</dt><dd>輿圖</dd><dt>I</dt><dd>目前景點介紹</dd><dt>T</dt><dd>導覽</dd><dt>E</dt><dd>摸貓</dd><dt>H</dt><dd>隱藏介面</dd>
+    </dl>
+    <dl class="kbd touch">
+      <dt>左下拖曳</dt><dd>行走或飛行</dd><dt>右側滑動</dt><dd>環視</dd><dt>輕點</dt><dd>靠近時摸貓</dd>
+    </dl>
+    <h2>資料來源</h2>
+    <p class="note">平面取自 <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> 貢獻者（ODbL）；建築尺寸與史實參考 <a href="https://www.dpm.org.cn/explore/buildings.html" target="_blank" rel="noopener">故宮博物院</a> 官網。建築、彩畫與聲音皆由程式生成，細部經過簡化，不能作為測繪依據。</p>
+  </div>
+</aside>
+
+<section id="map" hidden aria-label="輿圖">
+  <canvas id="mapc"></canvas>
+  <header><b>輿圖</b><span>點一處即可前往，拖曳移動，滾輪或雙指縮放</span><button class="x" data-close="map" aria-label="關閉">關閉</button></header>
+  <div id="maplist"></div>
+</section>
+
+<section id="tour" hidden aria-label="導覽">
+  <b class="bian" id="t-name"></b>
+  <p id="t-text"></p>
+  <div class="dots" id="t-dots"></div>
+  <nav><button id="t-prev">上一站</button><button id="t-play">暫停</button><button id="t-next">下一站</button><button id="t-voice" aria-pressed="false">語音</button><button id="t-end" aria-label="結束導覽">結束</button></nav>
+</section>
+<button id="show" hidden>顯示介面</button>
+<noscript>這個頁面需要 JavaScript 才能搭建 3D 場景。</noscript>
+
+<script src="js/poster.js"></script>
+<script src="vendor/three.min.js"></script>
+<script src="data/palace.js"></script>
+<script src="js/core.js"></script>
+<script src="js/textures.js"></script>
+<script src="js/materials.js"></script>
+<script src="js/roof.js"></script>
+<script src="js/hall.js"></script>
+<script src="js/site.js"></script>
+<script src="js/palace.js"></script>
+<script src="js/furnish.js"></script>
+<script src="js/world.js"></script>
+<script src="js/player.js"></script>
+<script src="js/sky.js"></script>
+<script src="js/render.js"></script>
+<script src="js/content.js"></script>
+<script src="js/life.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/map.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
