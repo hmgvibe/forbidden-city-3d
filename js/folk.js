@@ -140,9 +140,9 @@ void gPose(inout vec3 p, inout vec3 n){
   vec3 o=vec3(0.);
   #endif
   float h=fract(sin(dot(o.xz,vec2(12.9898,78.233)))*43758.5453), y=p.y, br=sin(uTime*1.25+h*6.2831);
-  if(aPose.x<.5&&uBow>0.){ float k=clamp(uBow-o.z*.008,0.,1.), kn=smoothstep(0.,.5,k), bw=smoothstep(.42,1.,k); const float H=.80; float P=H*(1.-.56*kn), lo=clamp(1.-y/H,0.,1.);
-    if(y<H){ p.y*=mix(1.,.44,kn); p.x*=mix(1.,1.14,kn); p.z=p.z*mix(1.,1.22,kn)-.20*kn*lo; } else p.y-=H*.56*kn;
-    float a=bw*1.72*smoothstep(H-.10,H+.16,y), c=cos(a), s=sin(a), u=p.y-P, w=p.z-.03; p.y=P+u*c-w*s; p.z=.03+u*s+w*c; n.yz=vec2(n.y*c-n.z*s,n.y*s+n.z*c); p.y=max(p.y,.012); }
+  if(aPose.x<.5&&uBow>0.){ float k=clamp(uBow-o.z*.008,0.,1.), kn=smoothstep(0.,.5,k), bw=smoothstep(.42,1.,k); const float H=.80; float P=H*(1.-.60*kn), lo=clamp(1.-y/H,0.,1.);
+    if(y<H){ p.y*=mix(1.,.40,kn); p.x*=mix(1.,1.14,kn); p.z=p.z*mix(1.,1.22,kn)-.20*kn*lo; } else p.y-=H*.60*kn;
+    float a=bw*1.80*smoothstep(H-.10,H+.16,y), c=cos(a), s=sin(a), u=p.y-P, w=p.z-.03; p.y=P+u*c-w*s; p.z=.03+u*s+w*c; n.yz=vec2(n.y*c-n.z*s,n.y*s+n.z*c); p.y=max(p.y,.012); }
   else { p.z+=br*.0032*smoothstep(.5,1.4,y); p.x+=sin(uTime*.43+h*9.)*.005*smoothstep(.1,1.6,y);
     if(aPose.x>.5){ float w=max(smoothstep(.30,1.15,y),step(13.5,aId)*step(abs(aId-15.5),1.6)*step(1.4,abs(aId-15.5))), a=sin(uTime*1.7+h*6.2831)*.26*w, ln=.20*smoothstep(.85,1.7,y), c=cos(a), s=sin(a); p.z+=ln; p.xz=vec2(p.x*c+p.z*s,-p.x*s+p.z*c); n.xz=vec2(n.x*c+n.z*s,-n.x*s+n.z*c); } }
 }`;

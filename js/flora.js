@@ -121,21 +121,27 @@ const konst = (a, n) => { const t = new THREE.InstancedBufferAttribute(new Float
 /* ---------- 樹叢：近、中兩級隨鏡頭更新名單，遠級分塊常駐 ---------- */
 class Grove {
   constructor(kind, G, lm, bm, D) { this.kind = kind; this.G = G; this.lm = lm; this.bm = bm; this.D = D; this.items = []; this.count = 0; this.last = new THREE.Vector3(1e9, 0, 0); this.group = new THREE.Group(); this.group.name = 'F_' + kind; this.layer = ''; }
-  add(m, c) { this.items.push({ m, c, x: m.elements[12], y: m.elements[13], z: m.elements[14] }); this.count++; }
+  add(m, c) { const e = m.elements; this.items.push({ m, c, x: e[12], y: e[13], z: e[14], s: Math.hypot(e[0], e[1], e[2]), v: true, k: null }); this.count++; }
   build() {
     const [d0, d1] = this.D, b0 = d0 * .16, b1 = d1 * .14, lod = [[-2, -1, d0 - b0, d0], [d0 - b0, d0, d1 - b1, d1], [d1 - b1, d1, 1e6, 1e6 + 1]], n = this.count; this.cells = []; this.dyn = [];
-    const mk = (g, mat, cap, leaf, name) => { const im = new THREE.InstancedMesh(g, mat, cap); im.name = name; im.castShadow = im.receiveShadow = true; im.matrixAutoUpdate = false; if (leaf) im.userData.leaf = true; this.group.add(im); return im; };
+    const mk = (g, mat, cap, leaf, name) => { const im = new THREE.InstancedMesh(g, mat, cap); im.name = name; im.castShadow = im.receiveShadow = true; im.matrixAutoUpdate = false; if (leaf) im.userData.leaf = true; im.userData.nv = im.userData.na = cap; im.onBeforeRender = function (r, s, cam) { this.count = cam.isOrthographicCamera ? this.userData.na : this.userData.nv; }; this.group.add(im); return im; };
+    { const b = [this.G[0].leaf, this.G[0].bark].map(g => { g.computeBoundingBox(); return g.boundingBox; }); this.R = Math.max(...b.flatMap(q => [-q.min.x, q.max.x, -q.min.z, q.max.z])) * .92; this.H = Math.max(b[0].max.y, b[1].max.y); } this.far = [];
     this.G.forEach((g, i) => { for (const e of [g.leaf, g.bark]) { e.setAttribute('aLod', konst(lod[i], 4)); } this.cells.push(g.leaf.attributes.aCell = null); g.leaf.setAttribute('aCell', konst([0, 0], 2)); });
     for (let i = 0; i < 2; i++) { const L = mk(this.G[i].leaf, this.lm, n, true, 'leaf' + i), B = mk(this.G[i].bark, this.bm, n, false, 'bark' + i); for (const o of [L, B]) { o.frustumCulled = false; o.count = 0; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); } L.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); L.instanceColor.setUsage(THREE.DynamicDrawUsage); B.instanceMatrix = L.instanceMatrix; this.dyn.push({ L, B, r: (i ? d1 : d0) + 4, lo: i ? d0 - b0 - 4 : -1 }); }
     const C = new Map(); for (const t of this.items) { const k = Math.floor(t.x / 400) + ',' + Math.floor(t.z / 400); (C.get(k) || C.set(k, []).get(k)).push(t); }
-    for (const l of C.values()) { const L = mk(this.G[2].leaf, this.lm, l.length, true, 'leaf2'), B = mk(this.G[2].bark, this.bm, l.length, false, 'bark2'); l.forEach((t, i) => { L.setMatrixAt(i, t.m); L.setColorAt(i, t.c); }); B.instanceMatrix = L.instanceMatrix; L.computeBoundingSphere(); B.boundingSphere = L.boundingSphere; }
+    for (const l of C.values()) { const L = mk(this.G[2].leaf, this.lm, l.length, true, 'leaf2'), B = mk(this.G[2].bark, this.bm, l.length, false, 'bark2'); const F = { L, B, l, dirty: false }; l.forEach((t, i) => { L.setMatrixAt(i, t.m); L.setColorAt(i, t.c); t.k = F; }); L.instanceMatrix.setUsage(THREE.DynamicDrawUsage); L.instanceColor.setUsage(THREE.DynamicDrawUsage); B.instanceMatrix = L.instanceMatrix; L.computeBoundingSphere(); B.boundingSphere = L.boundingSphere; this.far.push(F); }
     this.sets = [1]; return this.group;
+  }
+  /* 被牆擋住的樹排到名單後段：主鏡頭只畫前段，影子與倒影仍畫全部 */
+  cull(C) {
+    let ch = false; for (const t of this.items) { const r = this.R * t.s, v = !C || C.seen(t.x - r, t.z - r, t.x + r, t.z + r, t.y + this.H * t.s); if (v !== t.v) { t.v = v; t.k.dirty = ch = true; } } if (!ch) return; this.last.x = 1e9;
+    for (const F of this.far) { if (!F.dirty) continue; F.dirty = false; const M = F.L.instanceMatrix, K = F.L.instanceColor; let n = 0; for (const w of [true, false]) { for (const t of F.l) if (t.v === w) { M.array.set(t.m.elements, n * 16); K.array[n * 3] = t.c.r; K.array[n * 3 + 1] = t.c.g; K.array[n * 3 + 2] = t.c.b; n++; } if (w) F.L.userData.nv = F.B.userData.nv = n; } M.needsUpdate = K.needsUpdate = true; }
   }
   cell(a, b) { for (const g of this.G) { const e = g.leaf.attributes.aCell; e.array[0] = a; e.array[1] = b; e.needsUpdate = true; } }
   update(p) {
     if (this.last.distanceToSquared(p) < 4) return; this.last.copy(p);
-    for (const d of this.dyn) { let n = 0; const M = d.L.instanceMatrix, K = d.L.instanceColor, r2 = d.r * d.r, l2 = d.lo > 0 ? d.lo * d.lo : -1; for (const t of this.items) { const x = t.x - p.x, y = t.y - p.y, z = t.z - p.z, q = x * x + y * y + z * z; if (q > r2 || q < l2) continue; M.array.set(t.m.elements, n * 16); K.array[n * 3] = t.c.r; K.array[n * 3 + 1] = t.c.g; K.array[n * 3 + 2] = t.c.b; n++; }
-      d.L.count = d.B.count = n; d.L.visible = d.B.visible = n > 0; if (n) { M.clearUpdateRanges(); M.addUpdateRange(0, n * 16); M.needsUpdate = true; K.clearUpdateRanges(); K.addUpdateRange(0, n * 3); K.needsUpdate = true; } }
+    for (const d of this.dyn) { let n = 0; const M = d.L.instanceMatrix, K = d.L.instanceColor, r2 = d.r * d.r, l2 = d.lo > 0 ? d.lo * d.lo : -1; for (const w of [true, false]) { for (const t of this.items) { if (t.v !== w) continue; const x = t.x - p.x, y = t.y - p.y, z = t.z - p.z, q = x * x + y * y + z * z; if (q > r2 || q < l2) continue; M.array.set(t.m.elements, n * 16); K.array[n * 3] = t.c.r; K.array[n * 3 + 1] = t.c.g; K.array[n * 3 + 2] = t.c.b; n++; } if (w) d.L.userData.nv = d.B.userData.nv = n; }
+      d.L.count = d.B.count = d.L.userData.na = d.B.userData.na = n; d.L.visible = d.B.visible = n > 0; if (n) { M.clearUpdateRanges(); M.addUpdateRange(0, n * 16); M.needsUpdate = true; K.clearUpdateRanges(); K.addUpdateRange(0, n * 3); K.needsUpdate = true; } }
   }
 }
 GG.Grove = Grove;

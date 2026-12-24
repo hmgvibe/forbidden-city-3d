@@ -340,7 +340,7 @@ class Builder {
       const m = new THREE.Mesh(g, mats[b.mat]);
       const sh = GG.SHADOW[b.mat] || {};
       m.castShadow = sh.cast !== false && !(b.lod && sh.castDetail !== true); m.receiveShadow = sh.receive !== false;
-      m.matrixAutoUpdate = false; m.userData.lod = b.lod; m.userData.layer = b.layer; m.name = b.mat + '/' + b.ck + '/' + b.layer;
+      m.matrixAutoUpdate = false; m.userData.lod = b.lod; m.userData.layer = b.layer; m.name = b.mat + '/' + b.ck + '/' + b.layer; if (GG.cellsOf) m.userData.oc = GG.cellsOf(b.pos, b.idx, b.ni);
       const G = out[b.layer] || (out[b.layer] = new THREE.Group()); G.add(m);
       if (b.lod && opts.lod) opts.lod.push(m);
       b.pos = b.nor = b.uv = b.col = b.idx = null;
@@ -390,7 +390,7 @@ class Scatter {
       };
       if (this.near) s.near = mk(this.near, this.mat, this.cast);
       if (this.far) s.far = mk(this.far, this.farMat || this.mat, this.castFar);
-      const r = (s.near || s.far).boundingSphere; s.c.copy(r.center); s.r = r.radius; this.sets.push(s);
+      if (GG.cellsOfSet && this.cell < 1e5) { const oc = GG.cellsOfSet(c.M, c.n, [this.near, this.far]); for (const m of [s.near, s.far]) if (m) m.userData.oc = oc; } const r = (s.near || s.far).boundingSphere; s.c.copy(r.center); s.r = r.radius; this.sets.push(s);
     }
     if (this.keep && !this.src) this.src = []; this.cells = null; return this.group;
   }

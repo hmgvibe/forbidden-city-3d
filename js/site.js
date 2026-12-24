@@ -43,7 +43,7 @@ GG.terrace = function (B, rects, y0, h, o) {
         for (const s of seg) { const s0 = dir > 0 ? s[0] : s[1], s1 = dir > 0 ? s[1] : s[0], mk = v => ax ? [c, v] : [v, c]; B.begin(ax ? c : (s0 + s1) / 2, ax ? (s0 + s1) / 2 : c); GG.rail(B, [mk(s0), mk(s1)], y0 + h, { chi: o.chi !== false, skip1: Math.abs(s1 - b) < .01 }); } } }
   }
   for (const r of rects) { B.begin((r[0] + r[2]) / 2, (r[1] + r[3]) / 2); B.quad(o.top || 'slab', [r[0], y0 + h + .004, r[3]], [r[2], y0 + h + .004, r[3]], [r[2], y0 + h + .004, r[1]], [r[0], y0 + h + .004, r[1]], [r[0], -r[3], r[2], -r[1]], C(o.topCol || 0xf2efe6));
-    if (o.phys !== false) { GG.floor(B, r[0], r[1], r[2], r[3], y0 + h); GG.solid(B, r[0], r[1], r[2], r[3], 0, y0 + h - .06); } }
+    if (o.phys !== false) { GG.floor(B, r[0], r[1], r[2], r[3], y0 + h); GG.solid(B, r[0], r[1], r[2], r[3], 0, y0 + h - .06, 1); } }
 };
 
 /* ---------- 宮牆：下肩城磚、紅牆、琉璃牆帽 ---------- */
@@ -59,7 +59,7 @@ GG.wall = function (B, x0, z0, x1, z1, h, t, o) {
     const sl = Math.hypot(w, ch), p = .34; for (const s of [1, -1]) { const A = [-X * s, y - .02, w * s], D = [X * s, y - .02, w * s], E = [X * s, y + ch * .86, .09 * s], F = [-X * s, y + ch * .86, .09 * s]; B.quad('tile', A, D, E, F, [u0 / p, 0, (u0 + l) / p, sl / (p * .8)], tc); B.quad('glaze', [A[0], y - .1, A[2]], [D[0], y - .1, D[2]], D, A, [0, 0, 1, 1], GG.mul(tc, .85), .9); }
     B.box('glaze', -X, y + ch * .74, -.11, X, y + ch, .11, tc, { f: 'tns' });
     if (i === 0) B.quad('glaze', [-X, y - .05, -w], [-X, y - .05, w], [-X, y + ch * .86, .09], [-X, y + ch * .86, -.09], [0, 0, 1, 1], tc); if (i === k - 1) B.quad('glaze', [X, y - .05, w], [X, y - .05, -w], [X, y + ch * .86, -.09], [X, y + ch * .86, .09], [0, 0, 1, 1], tc);
-    if (o.phys !== false) { if (Math.abs(Math.sin(2 * a)) < .02) GG.solid(B, -l / 2, -T, l / 2, T, 0, h); else { const p = B.world(-l / 2, 0, 0), q = B.world(l / 2, 0, 0); PH.segs.push([p[0], p[2], q[0], q[2], T, 0, h]); } }
+    if (o.phys !== false) { if (Math.abs(Math.sin(2 * a)) < .02) GG.solid(B, -l / 2, -T, l / 2, T, 0, h, wh); else { const p = B.world(-l / 2, 0, 0), q = B.world(l / 2, 0, 0); PH.segs.push([p[0], p[2], q[0], q[2], T, 0, h]); } }
     B.pop();
   }
 };
@@ -68,7 +68,7 @@ GG.wall = function (B, x0, z0, x1, z1, h, t, o) {
 GG.gate = function (B, o) {
   const L = o.w, T = Math.max(1.5, o.d), h = o.h || 6, big = o.big === undefined ? T >= 2.6 && L > 4.6 : o.big, ow = o.ow || clamp(L * .46, 1.8, 4.2), ph = big ? h * .60 : h * .66, oh = Math.min(ph - .25, ow * 1.18 + .4), tile = o.tile || 'Y', X = L / 2 - (big ? .35 : .1), Z = big ? Math.min(T / 2 - .3, 1.5) : Math.min(T / 2, .9);
   B.begin(o.x, o.z); B.push().move(o.x, o.y || 0, o.z).rotY(o.rot || 0);
-  for (const s of [-1, 1]) { const a = s < 0 ? -X : ow / 2, b = s < 0 ? -ow / 2 : X; B.box('marble', a - .05, 0, -Z - .08, b + .05, .8, Z + .08, C(0xefece4), { f: 'nsewt' }); B.box('plaster', a, .8, -Z, b, ph, Z, C(RED), { f: 'nsew' }); GG.solid(B, a, -Z, b, Z, 0, h);
+  for (const s of [-1, 1]) { const a = s < 0 ? -X : ow / 2, b = s < 0 ? -ow / 2 : X; B.box('marble', a - .05, 0, -Z - .08, b + .05, .8, Z + .08, C(0xefece4), { f: 'nsewt' }); B.box('plaster', a, .8, -Z, b, ph, Z, C(RED), { f: 'nsew' }); GG.solid(B, a, -Z, b, Z, 0, h, ph);
     if (big) for (const q of [1, -1]) { const m = (a + b) / 2, r = Math.min((b - a) * .33, .7), y = ph * .55; const D = [[m - r, y], [m, y - r * 1.3], [m + r, y], [m, y + r * 1.3]].map(p => [p[0], p[1], q * (Z + .03)]); q > 0 ? B.quad('glaze', D[0], D[1], D[2], D[3], [0, 0, 1, 1], C(0xd8952a)) : B.quad('glaze', D[2], D[1], D[0], D[3], [0, 0, 1, 1], C(0xd8952a)); } }
   B.box('plaster', -ow / 2, oh, -Z, ow / 2, ph, Z, C(RED), { f: 'nsb', sky: .6 });
   const g = uvOf('GATE'), mm = (g[0] + g[2]) / 2; // 門扇內開
@@ -109,7 +109,7 @@ GG.cityWall = function (B, ax, a0, a1, c, out, o) {
   const H = 9.9, L = a1 - a0, k = Math.ceil(L / 48), br = C(0xe2ded6);
   for (let i = 0; i < k; i++) { const p = lerp(a0, a1, (i + .5) / k), l = L / k, x = ax === 'x' ? p : c, z = ax === 'x' ? c : p; B.begin(x, z); B.push().move(x, 0, z).rotY(ax === 'x' ? (out > 0 ? 0 : Math.PI) : (out > 0 ? Math.PI / 2 : -Math.PI / 2)); const X = l / 2, u = i * l;
     B.quad('brick', [-X, 0, 4.31], [X, 0, 4.31], [X, H, 3.33], [-X, H, 3.33], [u, 0, u + l, H], br); B.quad('brick', [X, 0, -4.31], [-X, 0, -4.31], [-X, H, -3.33], [X, H, -3.33], [u, 0, u + l, H], br); B.quad('slab', [-X, H, 3.33], [X, H, 3.33], [X, H, -3.33], [-X, H, -3.33], [u, 0, u + l, 6.66], C(0xb9b5ab));
-    GG.floor(B, -X, -3.3, X, 3.3, H); GG.solid(B, -X, -4, X, 4, 0, H - .06); B.pop(); }
+    GG.floor(B, -X, -3.3, X, 3.3, H); GG.solid(B, -X, -4, X, 4, 0, H - .06); GG.occlude(B, -X, -3.33, X, 3.33, 0, H); B.pop(); }
   const s = out, p0 = a0 + (o.t0 || 0), p1 = a1 - (o.t1 || 0), A = (o, u, v) => ax === 'x' ? [u, c + o, v, c + o] : [c + o, u, c + o, v]; GG.parapet(B, ...A(3.1 * s, p0, p1), H, { merlon: 1, h: .82 });
   let cur = p0; for (const g of (o.gaps || []).slice().sort((a, b) => a[0] - b[0]).concat([[p1, p1]])) { if (g[0] - cur > .5) GG.parapet(B, ...A(-3.1 * s, cur, g[0]), H, { h: .85 }); cur = g[1]; if (g[1] > g[0]) { // 馬道頂平臺
       const m = (g[0] + g[1]) / 2, l = (g[1] - g[0]) / 2, q = A(-6.05 * s, m, m); B.begin(q[0], q[1]); B.push().move(q[0], 0, q[1]).rotY(ax === 'x' ? 0 : PI2); B.box('brick', -l, 0, -2.3, l, H, 2.3, C(0xe2ded6), { f: 'nsew' }); B.quad('slab', [-l, H + .003, 3], [l, H + .003, 3], [l, H + .003, -3], [-l, H + .003, -3], [0, 0, 2 * l, 6], C(0xb9b5ab)); GG.floor(B, -l, -3.2, l, 3.2, H); GG.solid(B, -l, -2.3, l, 2.3, 0, H - .06); B.pop(); const e = A(-8.1 * s, g[0], g[1]); GG.parapet(B, ...e, H, { h: .85 }); } }
@@ -136,7 +136,7 @@ GG.gateBlock = function (B, o) {
   // 石座、黃琉璃腰檐
   const seg = (z, s) => { const xs = [-X].concat(A.slice().sort((p, q) => p[0] - q[0]).flatMap(a => [a[0] - a[1] / 2 - .3, a[0] + a[1] / 2 + .3]).map(v => v * 1), [X]); for (let i = 0; i < xs.length; i += 2) B.box('marble', xs[i], 0, z - .1, xs[i + 1], 1.15, z + .1, C(0xe6e1d6), { f: 'nstew' }); }; seg(Z); seg(-Z); for (const s of [-1, 1]) B.box('marble', s * X - .1, 0, -Z, s * X + .1, 1.15, Z, C(0xe6e1d6), { f: 'ewt' });
   for (const s of [1, -1]) B.box('glaze', -X - .12, h - .5, s * Z - .14, X + .12, h - .14, s * Z + .14, C(GG.TILE.Y), { f: 'nstb' }); for (const s of [1, -1]) B.box('glaze', s * X - .14, h - .5, -Z, s * X + .14, h - .14, Z, C(GG.TILE.Y), { f: 'ewtb' });
-  GG.floor(B, -X, -Z, X, Z, h); const xs = [-X].concat(A.slice().sort((p, q) => p[0] - q[0]).flatMap(a => [a[0] - a[1] / 2, a[0] + a[1] / 2]), [X]); for (let i = 0; i < xs.length; i += 2) GG.solid(B, xs[i], -Z, xs[i + 1], Z, 0, h - .06); for (const a of A) GG.solid(B, a[0] - a[1] / 2, -Z, a[0] + a[1] / 2, Z, a[2] + a[1] * .4, h - .06);
+  GG.floor(B, -X, -Z, X, Z, h); const xs = [-X].concat(A.slice().sort((p, q) => p[0] - q[0]).flatMap(a => [a[0] - a[1] / 2, a[0] + a[1] / 2]), [X]); for (let i = 0; i < xs.length; i += 2) GG.solid(B, xs[i], -Z, xs[i + 1], Z, 0, h - .06, 1); for (const a of A) GG.solid(B, a[0] - a[1] / 2, -Z, a[0] + a[1] / 2, Z, a[2] + a[1] * .4, h - .06);
   B.pop(); occ(o.x, o.z, o.rot && Math.abs(Math.sin(o.rot)) > .5 ? o.d : o.w, o.rot && Math.abs(Math.sin(o.rot)) > .5 ? o.w : o.d);
 };
 
