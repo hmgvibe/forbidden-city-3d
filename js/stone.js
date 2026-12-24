@@ -44,5 +44,7 @@ GG.stoneInstances = function (q) {
   const panelF = mk(b => { box(b, -.5, 0, -.07, .5, .57, .07, 'nst', PANEL); box(b, -.5, .74, -.08, .5, .86, .08, 'nstb'); for (const x of [-.5, 0, .5]) box(b, x - .05, .57, -.045, x + .05, .74, .045, 'nsew'); });
   const o = k => ({ dist: k * q.lod, cell: 60 });
   S.post = new GG.Scatter('post', post, postF, M.rail, o(30)); S.panel = new GG.Scatter('panel', panel, panelF, M.rail, o(30)); S.postS = new GG.Scatter('postS', seat, seat, M.rail, o(30)); delete S.postc;
+  // 古鏡柱礎：方石與地面平，圓盤凹弧收上柱腳（單位為柱半徑）
+  S.colb = new GG.Scatter('colb', mk(b => { turn(b, 0, 0, [[1.68, .046, 0, .62], [1.66, .062, .05, .76], [1.62, .076, .10, .84], [1.50, .096, .22, .86], [1.37, .134, .38, .86], [1.26, .198, .54, .86], [1.185, .275, .71, .86], [1.15, .340, .86, .80], [1.135, .372, .94, .70], [1.05, .390, 1, .42]], PLAIN, 40, 1, 1); box(b, -2.05, -.05, -2.05, 2.05, .050, 2.05, 'tnsew', PLAIN, md); }), null, M.rail, { dist: 60 * q.lod, cell: 60, castFar: false, colored: true });
 };
 })();

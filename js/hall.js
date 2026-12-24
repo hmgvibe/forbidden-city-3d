@@ -154,11 +154,13 @@ function infill(B, code, x0, x1, z, y0, y1, o) {
 GG.infill = infill;
 
 /* 柱 */
+const tmpK = new THREE.Color();
 function column(B, x, z, y0, y1, r, o) {
-  o = o || {}; const seg = o.major ? 14 : r < .2 ? 6 : 8, bh = o.bh || 0, sk = o.sky || .8;
+  o = o || {}; const hd = GG.Q && GG.Q.taa, seg = o.major ? (hd ? 30 : 14) : r < .2 ? (hd ? 10 : 6) : hd ? 16 : 8, bh = o.bh || 0, sk = o.sky || .8;
   B.cyl('paint', x, y0, y1 - bh, z, r, seg, C(o.col || GG.COL.column), { sky: sk, sky1: sk * .72 });
   if (bh) { const ld = B.lod; if (o.lite) { B.lod = 1; B.lastKey = ''; } const u = uvOf('COLHEAD'); B.cyl('atlas', x, y1 - bh, y1, z, r * 1.01, seg, WHITE, { u0: u[0], u1: u[2], v0: u[1], v1: u[3], sky: .55 }); if (o.lite) { B.lod = ld; B.lastKey = ''; } }
-  if (o.major) B.lathe('marble', x, y0, z, [[r * 1.5, 0], [r * 1.46, .05], [r * 1.12, .12]], seg, C(0xd8d2c4), { sky: .85 });
+  if (GG.SC.colb) inst(B, 'colb', x, y0, z, [r, 0, 0], [0, Math.max(r, .34), 0], [0, 0, r], tmpK.setScalar(clamp(.44 + (sk - .4) * 1.25, .44, 1))); // 古鏡柱礎，殿內較暗
+  else if (o.major) B.lathe('marble', x, y0, z, [[r * 1.5, 0], [r * 1.46, .05], [r * 1.12, .12]], seg, C(0xd8d2c4), { sky: .85 });
 }
 GG.column = column;
 
