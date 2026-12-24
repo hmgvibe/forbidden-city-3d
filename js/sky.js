@@ -69,7 +69,7 @@ GG.Sky = class {
     this.dome = new THREE.Mesh(g, mk(0)); this.dome.frustumCulled = false; this.dome.renderOrder = 1000; this.dome.name = 'sky'; scene.add(this.dome);
     this.envScene = new THREE.Scene(); this.envDome = new THREE.Mesh(g, mk(1)); this.envDome.frustumCulled = false; this.envScene.add(this.envDome);
     this.pm = new THREE.PMREMGenerator(renderer); this.sun = new THREE.Vector3(); this.key = new THREE.Vector3();
-    this.light = new THREE.DirectionalLight(0xffffff, 4); scene.add(this.light, this.light.target); this.csm = new GG.CSM(renderer, scene, q); this.csm.setLeaf(GG.T.leaf); if (q.probe) this.probe = new GG.Probe(renderer, scene, q, this.pm);
+    this.light = new THREE.DirectionalLight(0xffffff, 4); scene.add(this.light, this.light.target); this.csm = new GG.CSM(renderer, scene, q); this.csm.leaf = GG.leafDepth(GG.T.leaves); if (q.probe) this.probe = new GG.Probe(renderer, scene, q, this.pm);
     this.live = false; this.precip = null; this.state = {};
   }
   /* 依時辰、季節、天氣更新 */

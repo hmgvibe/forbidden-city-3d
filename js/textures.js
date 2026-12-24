@@ -13,11 +13,11 @@ function tex(c, o) {
   t.anisotropy = o.aniso || GG.ANISO || 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
   return t;
 }
-/* 高度場 → 緊湊法線貼圖（可平鋪）：rg 法線、b 粗糙度、a 凹處遮蔽。o.rough 可給粗糙度場，o.cav 為遮蔽強度 */
+/* 高度場 → 緊湊法線貼圖（可平鋪）：rg 法線、b 粗糙度、a 凹處遮蔽。o.rough 可給粗糙度場，o.cav 為遮蔽強度，o.up 表示列序由下而上 */
 function normalMap(H, w, h, k, o) {
-  o = o || {}; const d = new Uint8Array(w * h * 4), R = o.rough, cav = o.cav === undefined ? 1.6 : o.cav, r = Math.max(2, Math.round(w / 170)), L1 = blurWrap(H, w, h, r);
-  for (let j = 0; j < h; j++) { const ju = (j + h - 1) % h * w, jd = (j + 1) % h * w, j0 = j * w; let q = (h - 1 - j) * w * 4; for (let i = 0; i < w; i++, q += 4) {
-    const nx = (H[j0 + (i ? i - 1 : w - 1)] - H[j0 + (i + 1 < w ? i + 1 : 0)]) * k, ny = (H[jd + i] - H[ju + i]) * k, L = 1 / Math.sqrt(nx * nx + ny * ny + 1);
+  o = o || {}; const d = new Uint8Array(w * h * 4), R = o.rough, cav = o.cav === undefined ? 1.6 : o.cav, up = o.up ? 1 : 0, r = Math.max(2, Math.round(w / 170)), L1 = blurWrap(H, w, h, r);
+  for (let j = 0; j < h; j++) { const ju = (j + h - 1) % h * w, jd = (j + 1) % h * w, j0 = j * w; let q = (up ? j : h - 1 - j) * w * 4; for (let i = 0; i < w; i++, q += 4) {
+    const nx = (H[j0 + (i ? i - 1 : w - 1)] - H[j0 + (i + 1 < w ? i + 1 : 0)]) * k, ny = (up ? H[ju + i] - H[jd + i] : H[jd + i] - H[ju + i]) * k, L = 1 / Math.sqrt(nx * nx + ny * ny + 1);
     d[q] = (nx * L * .5 + .5) * 255; d[q + 1] = (ny * L * .5 + .5) * 255; d[q + 2] = R ? clamp(R[j0 + i], 0, 1) * 255 : 128; d[q + 3] = clamp(1 - (L1[j0 + i] - H[j0 + i]) * cav, .2, 1) * 255; } }
   return dataTex(d, w, h, Object.assign({ linear: true }, o));
 }
@@ -231,7 +231,7 @@ GG.buildAtlas = function (S) {
 
 /* ================= 各式表面 ================= */
 GG.buildTextures = function (q) {
-  const T = {}, N = q.tex, noise = GG.tileNoise, A = GG.buildAtlas(q.atlas); T.atlas = A.map; T.atlasE = A.emissive;
+  const T = {}, photo = GG.hasSurf && GG.hasSurf(), N = q.tex, noise = GG.tileNoise, A = GG.buildAtlas(q.atlas); T.atlas = A.map; T.atlasE = A.emissive;
   /* 琉璃瓦：4 隴 × 4 壟；u 每 1 = 4 隴，v 每 1 = 4 片瓦 */
   { const w = 512, h = 512, H = new Float32Array(w * h), n1 = noise(w, h, 8, 4, 3), n2 = noise(w, h, 32, 2, 5), r = GG.rng(9), shade = []; for (let i = 0; i < 32; i++) shade.push([.86 + r() * .2, r()]);
     const c = pixels(w, h, (i, j, o) => {
@@ -247,23 +247,23 @@ GG.buildTextures = function (q) {
   /* 椽望：u 每 1 = 4 椽，v 沿坡 */
   { const c = cv(256, 64), x = c.getContext('2d'); x.fillStyle = '#a8402e'; x.fillRect(0, 0, 256, 64); for (let i = 0; i < 4; i++) { const X = i * 64 + 14; const g = x.createLinearGradient(X, 0, X + 36, 0); g.addColorStop(0, '#1c5a45'); g.addColorStop(.35, '#4aa986'); g.addColorStop(.7, '#2f8565'); g.addColorStop(1, '#154434'); x.fillStyle = 'rgba(20,4,2,.6)'; x.fillRect(X - 5, 0, 46, 64); x.fillStyle = g; x.fillRect(X, 0, 36, 64); } T.rafter = tex(c, { aniso: 8 }); }
   /* 宮牆紅漿 */
-  { const w = N, n = noise(w, w, 4, 5, 11), n2 = noise(w, w, 24, 3, 12), n3 = noise(w, w, 2, 3, 13); T.plaster = tex(pixels(w, w, (i, j, o) => { const q = j * w + i, a = n[q], b = n2[q], c0 = n3[q]; let v = 200 + (a - .5) * 70 + (b - .5) * 34 + (c0 - .5) * 40; const pk = Math.max(0, b * a - .36) * 300; o[0] = v + pk * .6; o[1] = v * .985 + pk * 1.0; o[2] = v * .97 + pk * 1.1; })); }
+  if (!photo) { const w = N, n = noise(w, w, 4, 5, 11), n2 = noise(w, w, 24, 3, 12), n3 = noise(w, w, 2, 3, 13); T.plaster = tex(pixels(w, w, (i, j, o) => { const q = j * w + i, a = n[q], b = n2[q], c0 = n3[q]; let v = 200 + (a - .5) * 70 + (b - .5) * 34 + (c0 - .5) * 40; const pk = Math.max(0, b * a - .36) * 300; o[0] = v + pk * .6; o[1] = v * .985 + pk * 1.0; o[2] = v * .97 + pk * 1.1; })); }
   /* 漢白玉 */
-  { const w = N, n = noise(w, w, 3, 5, 21), n2 = noise(w, w, 16, 4, 22), n3 = noise(w, w, 64, 2, 23); T.marble = tex(pixels(w, w, (i, j, o) => { const q = j * w + i, a = n[q], b = n2[q]; const v = 214 + (a - .5) * 44 + (b - .5) * 40 + (n3[q] - .5) * 24, st = Math.max(0, a - .55) * 120 * b; o[0] = v - st * .3; o[1] = v - 3 - st * .6; o[2] = v - 11 - st * 1.5; })); }
+  if (!photo) { const w = N, n = noise(w, w, 3, 5, 21), n2 = noise(w, w, 16, 4, 22), n3 = noise(w, w, 64, 2, 23); T.marble = tex(pixels(w, w, (i, j, o) => { const q = j * w + i, a = n[q], b = n2[q]; const v = 214 + (a - .5) * 44 + (b - .5) * 40 + (n3[q] - .5) * 24, st = Math.max(0, a - .55) * 120 * b; o[0] = v - st * .3; o[1] = v - 3 - st * .6; o[2] = v - 11 - st * 1.5; })); }
   /* 條石板（御道、台明、墁地） 4m */
-  { const w = N, n = noise(w, w, 4, 5, 31), n2 = noise(w, w, 32, 3, 32), H = new Float32Array(w * w), rows = 4, shade = GG.rng(5), S = []; for (let i = 0; i < 64; i++) S.push(shade());
+  if (!photo) { const w = N, n = noise(w, w, 4, 5, 31), n2 = noise(w, w, 32, 3, 32), H = new Float32Array(w * w), rows = 4, shade = GG.rng(5), S = []; for (let i = 0; i < 64; i++) S.push(shade());
     const c = pixels(w, w, (i, j, o) => { const fy = j / w * rows, m = Math.floor(fy), v0 = fy - m, fx = i / w * 2 + (m & 1) * .37 + m * .11, k = Math.floor(fx), u0 = fx - k, e = Math.min(u0 * 2, (1 - u0) * 2, v0, 1 - v0), q = j * w + i, jt = e < .012 ? .55 : e < .03 ? .85 : 1, s = S[((k % 2) + m * 2 + 8) % 64]; let v = (182 + s * 34 + (n[q] - .5) * 50 + (n2[q] - .5) * 30) * jt; H[q] = Math.min(1, e / .02) * .6 + n2[q] * .18; o[0] = v; o[1] = v * .985; o[2] = v * .95; }); T.slab = tex(c, { aniso: 16 }); T.slabN = normalMap(H, w, w, 2.2, { aniso: 16 }); }
   /* 青白石面（無縫，3m）：細鏨痕、磨光處與水漬 */
-  { const w = N, n = noise(w, w, 4, 5, 33), n2 = noise(w, w, 48, 3, 34), n3 = noise(w, w, 9, 3, 35), H = new Float32Array(w * w), Ro = new Float32Array(w * w), F = Math.PI * 2 * 64 / w; T.flag = tex(pixels(w, w, (i, j, o) => { const q = j * w + i, a = n[q], b = n2[q], c = n3[q], ch = Math.sin((i + j * 2) * F + c * 14) * clamp((c - .42) * 5, 0, 1); H[q] = b * .34 + a * .3 + ch * .05; Ro[q] = .5 + (b - .5) * .5 - clamp((a - .52) * 1.6, 0, .28); const v = 196 + (a - .5) * 46 + (b - .5) * 40 + ch * 5, st = Math.max(0, c - .56) * 90; o[0] = v - st * .4; o[1] = v * .995 - st * .55; o[2] = v * .975 - st * .95; }), { aniso: 16 }); T.flagN = normalMap(H, w, w, 3.2, { aniso: 16, rough: Ro }); }
+  if (!photo) { const w = N, n = noise(w, w, 4, 5, 33), n2 = noise(w, w, 48, 3, 34), n3 = noise(w, w, 9, 3, 35), H = new Float32Array(w * w), Ro = new Float32Array(w * w), F = Math.PI * 2 * 64 / w; T.flag = tex(pixels(w, w, (i, j, o) => { const q = j * w + i, a = n[q], b = n2[q], c = n3[q], ch = Math.sin((i + j * 2) * F + c * 14) * clamp((c - .42) * 5, 0, 1); H[q] = b * .34 + a * .3 + ch * .05; Ro[q] = .5 + (b - .5) * .5 - clamp((a - .52) * 1.6, 0, .28); const v = 196 + (a - .5) * 46 + (b - .5) * 40 + ch * 5, st = Math.max(0, c - .56) * 90; o[0] = v - st * .4; o[1] = v * .995 - st * .55; o[2] = v * .975 - st * .95; }), { aniso: 16 }); T.flagN = normalMap(H, w, w, 3.2, { aniso: 16, rough: Ro }); }
   /* 墁地城磚 4.8m：十字縫 */
   const bricks = (seed, nx, ny, base, jitter, joint, k, moss) => { const w = N, n = noise(w, w, 5, 5, seed), n2 = noise(w, w, 48, 2, seed + 1), H = new Float32Array(w * w), r = GG.rng(seed), S = []; for (let i = 0; i < nx * ny; i++) S.push(r());
     const jx = joint * nx, jy = joint * ny; const c = pixels(w, w, (i, j, o) => { const fy = j / w * ny, m = Math.floor(fy), v0 = fy - m, fx = i / w * nx + (m & 1) * .5, kk = Math.floor(fx) % nx, u0 = fx - Math.floor(fx), ex = Math.min(u0, 1 - u0) / jx, ey = Math.min(v0, 1 - v0) / jy, e = Math.min(ex, ey), q = j * w + i, s = S[m * nx + kk]; let v = base[0] + (s - .5) * jitter + (n[q] - .5) * 46 + (n2[q] - .5) * 30; const g = clamp(e, 0, 1), wear = (n[q] > .6 ? .2 : 0); H[q] = Math.min(1, e * .7) * (.8 + s * .4) + n2[q] * .25 - wear; const mo = moss && g < 1 ? (1 - g) * Math.max(0, n[q] - .45) * 4 : 0; v *= .62 + .38 * g; o[0] = v * base[1] - mo * 26; o[1] = v * base[2] - mo * 2; o[2] = v * base[3] - mo * 34; }); return [tex(c, { aniso: 16 }), normalMap(H, w, w, k, { aniso: 16 })]; };
-  [T.pave, T.paveN] = bricks(41, 10, 20, [166, 1, .99, .96], 24, .0022, 2.6, true);
-  [T.cityBrick, T.cityBrickN] = bricks(51, 8, 32, [146, 1, .995, .975], 66, .0022, 2.4, false);
+  if (!photo) [T.pave, T.paveN] = bricks(41, 10, 20, [166, 1, .99, .96], 24, .0022, 2.6, true);
+  if (!photo) [T.cityBrick, T.cityBrickN] = bricks(51, 8, 32, [146, 1, .995, .975], 66, .0022, 2.4, false);
   /* 金磚 */
-  { const w = 512, n = noise(w, w, 6, 4, 61); T.goldBrick = tex(pixels(w, w, (i, j, o) => { const fx = i / w * 4, fy = j / w * 4, u = fx % 1, v = fy % 1, e = Math.min(u, 1 - u, v, 1 - v), s = GG.hash2(Math.floor(fx) + 3, Math.floor(fy) + 7); const k = (62 + s * 16 + (n[j * w + i] - .5) * 24) * (e < .012 ? .5 : 1); o[0] = k; o[1] = k * .93; o[2] = k * .84; }), { aniso: 16 }); }
+  if (!photo) { const w = 512, n = noise(w, w, 6, 4, 61); T.goldBrick = tex(pixels(w, w, (i, j, o) => { const fx = i / w * 4, fy = j / w * 4, u = fx % 1, v = fy % 1, e = Math.min(u, 1 - u, v, 1 - v), s = GG.hash2(Math.floor(fx) + 3, Math.floor(fy) + 7); const k = (62 + s * 16 + (n[j * w + i] - .5) * 24) * (e < .012 ? .5 : 1); o[0] = k; o[1] = k * .93; o[2] = k * .84; }), { aniso: 16 }); }
   /* 草地、土 */
-  { const w = N, n = noise(w, w, 6, 5, 71), n2 = noise(w, w, 96, 2, 72); T.grass = tex(pixels(w, w, (i, j, o) => { const q = j * w + i, a = n[q], b = n2[q], v = .55 + a * .5 + (b - .5) * .7; o[0] = 104 * v + a * 26; o[1] = 118 * v + a * 20; o[2] = 58 * v; })); }
+  if (!photo) { const w = N, n = noise(w, w, 6, 5, 71), n2 = noise(w, w, 96, 2, 72); T.grass = tex(pixels(w, w, (i, j, o) => { const q = j * w + i, a = n[q], b = n2[q], v = .55 + a * .5 + (b - .5) * .7; o[0] = 104 * v + a * 26; o[1] = 118 * v + a * 20; o[2] = 58 * v; })); }
   /* 水面法線 */
   { const w = 256, a = noise(w, w, 5, 5, 81, .55), b = noise(w, w, 9, 4, 82, .55), H = new Float32Array(w * w); for (let i = 0; i < H.length; i++) H[i] = 1 - Math.abs(a[i] * 2 - 1) * .7 + b[i] * .4; T.waterN = normalMap(H, w, w, 2.4, { aniso: 4 }); }
   /* 井口天花（可平鋪） */
@@ -296,7 +296,7 @@ GG.buildTextures = function (q) {
     for (const X of [0, w - 34]) for (let j = 0; j < 16; j++) { const v = 118 + R() * 34; x.fillStyle = '#4a4842'; x.fillRect(X, j * 64, 34, 64); x.fillStyle = `rgb(${v | 0},${v * .99 | 0},${v * .95 | 0})`; x.fillRect(X + 2, j * 64 + 2, 30, 60); z.fillStyle = '#202020'; z.fillRect(X, j * 64, 34, 64); z.fillStyle = '#e0e0e0'; z.fillRect(X + 2, j * 64 + 2, 30, 60); }
     T.pebble = tex(c, { aniso: 16 }); T.pebbleN = normalMap(canvasHeight(hc), w, h, 2.2, { aniso: 8 }); }
   /* 湖石皺紋：豎向脊狀噪聲 */
-  { const w = 512, a = noise(w, w, 7, 5, 401, .55), b = noise(w, w, 20, 3, 402), H = new Float32Array(w * w); for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) { const q = j * w + i, r = 1 - Math.abs(a[q] * 2 - 1); H[q] = r * r * .62 + b[q] * .5; } T.rockN = normalMap(H, w, w, 3.6, { aniso: 4 }); T.rock = tex(pixels(w, w, (i, j, o) => { const q = j * w + i, h = H[q], v = 92 + h * 118; o[0] = v; o[1] = v * .99; o[2] = v * .955; })); }
+  if (!photo) { const w = 512, a = noise(w, w, 7, 5, 401, .55), b = noise(w, w, 20, 3, 402), H = new Float32Array(w * w); for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) { const q = j * w + i, r = 1 - Math.abs(a[q] * 2 - 1); H[q] = r * r * .62 + b[q] * .5; } T.rockN = normalMap(H, w, w, 3.6, { aniso: 4 }); T.rock = tex(pixels(w, w, (i, j, o) => { const q = j * w + i, h = H[q], v = 92 + h * 118; o[0] = v; o[1] = v * .99; o[2] = v * .955; })); }
   /* 九龍壁 */
   { const w = 2048, h = 256, c = cv(w, h), x = c.getContext('2d'), R = GG.rng(99), g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#1d58a0'); g.addColorStop(.55, '#2b7fae'); g.addColorStop(1, '#1f8a6a'); x.fillStyle = g; x.fillRect(0, 0, w, h); for (let i = 0; i < 260; i++) cloud(x, R() * w, R() * h * .7, 12 + R() * 12, R() > .5 ? '#3a84c4' : '#4aa6b8', '#cfe6ea', 1.6);
     for (let i = 0; i < 90; i++) { x.strokeStyle = i % 3 ? '#8fd0c0' : '#e8f4ec'; x.lineWidth = 3; x.beginPath(); const X = i * 24; x.arc(X, h - 6 - (i % 3) * 14, 18, Math.PI, 0); x.stroke(); } for (let i = 0; i < 6; i++) { x.fillStyle = ['#2d6b4c', '#8a6a3a', '#3f7f6a'][i % 3]; const X = [w * .115, w * .335, w * .445, w * .555, w * .665, w * .885][i]; x.beginPath(); x.moveTo(X - 34, h); x.lineTo(X - 14, h * .3); x.lineTo(X, h * .12); x.lineTo(X + 16, h * .36); x.lineTo(X + 36, h); x.fill(); }
@@ -306,12 +306,16 @@ GG.buildTextures = function (q) {
   /* 樹葉卡片：闊葉、針葉、柳、花、銀杏 */
   const leafTex = fn => { const c = cv(256, 256), x = c.getContext('2d'); fn(x, GG.rng(123)); return tex(c, { repeat: false, aniso: 4 }); };
   const blob = (x, R, n, f, sp) => { for (let i = 0; i < n; i++) { const a = R() * TAU, q = Math.sqrt(R()) * (sp || 108); f(128 + Math.cos(a) * q, 128 + Math.sin(a) * q, a, R()); } };
+  if (!GG.hasLeaf()) {
   T.leaf = leafTex((x, R) => blob(x, R, 420, (px, py, a, r) => { const v = 130 + r * 120; x.fillStyle = `rgb(${v},${v},${v * .92})`; x.save(); x.translate(px, py); x.rotate(R() * TAU); x.beginPath(); x.ellipse(0, 0, 9, 4.2, 0, 0, TAU); x.fill(); x.restore(); }));
   T.needle = leafTex((x, R) => blob(x, R, 260, (px, py, a, r) => { const v = 110 + r * 130; x.strokeStyle = `rgb(${v},${v},${v * .95})`; x.lineWidth = 2.6; for (let k = 0; k < 5; k++) { const g = -Math.PI / 2 + (k - 2) * .35 + (px - 128) * .006; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(g) * 15, py + Math.sin(g) * 15); x.stroke(); } }, 104));
   T.willow = leafTex((x, R) => { for (let i = 0; i < 26; i++) { const X = 14 + i * 9 + R() * 6, L = 150 + R() * 100; for (let y = 0; y < L; y += 6) { const v = 140 + R() * 110; x.fillStyle = `rgb(${v},${v},${v * .85})`; x.save(); x.translate(X + Math.sin(y * .02 + i) * 6, y); x.rotate(R() > .5 ? .5 : -.5); x.beginPath(); x.ellipse(3, 4, 2.1, 7.5, 0, 0, TAU); x.fill(); x.restore(); } } });
+  }
+  GG.buildLeafAtlas(T);
   T.lotus = leafTex((x, R) => { x.fillStyle = '#c8c8c0'; x.beginPath(); x.arc(128, 128, 118, .2, TAU - .2); x.lineTo(128, 128); x.fill(); x.strokeStyle = '#8a8a80'; x.lineWidth = 3; for (let i = 0; i < 14; i++) { const a = i * TAU / 14; x.beginPath(); x.moveTo(128, 128); x.lineTo(128 + Math.cos(a) * 112, 128 + Math.sin(a) * 112); x.stroke(); } });
   /* 雪花／塵點／光暈 */
   { const c = cv(64, 64), x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.35, 'rgba(255,255,255,.7)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); T.dot = tex(c, { repeat: false }); }
+  if (photo) GG.bakeSurfaces(T, q);
   return T;
 };
 

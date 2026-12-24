@@ -151,6 +151,17 @@ GG.buildSplat = function (D, extra) {
   extra({ poly, rect, line, G, ST, DT });
   const t = GG.mkTex(cv, { linear: true, repeat: false }); t.generateMipmaps = true; GG.splat.value = t; GG.splatCanvas = cv; return t;
 };
+/* 植樹後補上樹池泥土與 alpha＝樹冠投影（秋葉分布） */
+GG.pits = [];
+GG.readSplat = () => { const cv = GG.splatCanvas, w = cv.width, h = cv.height; GG.splatPx = { w, h, d: cv.getContext('2d').getImageData(0, 0, w, h).data, a: null }; };
+GG.finishSplat = function () {
+  const S = GG.SPLAT, { w: W, h: H, d: src } = GG.splatPx, d = new Uint8Array(W * H * 4), A = new Float32Array(W * H), a8 = GG.splatPx.a = new Uint8Array(W * H), RR = { locust: 6.0, ginkgo: 4.4, cypress: 1.6, pine: 2.6, lace: 2.4, willow: 4.6, bloom: 3 };
+  const disc = (x, z, r, f) => { const cx = (x - S.x) * W / S.w, cy = (z - S.z) * H / S.h, rx = r * W / S.w, ry = r * H / S.h; for (let j = Math.max(0, Math.floor(cy - ry)); j <= Math.min(H - 1, cy + ry); j++) for (let i = Math.max(0, Math.floor(cx - rx)); i <= Math.min(W - 1, cx + rx); i++) { const t = Math.hypot((i + .5 - cx) / rx, (j + .5 - cy) / ry); if (t < 1) f(j * W + i, t); } };
+  for (const [x, z, k] of GG.treePos) { const w = k === 'cypress' || k === 'pine' || k === 'lace' ? .32 : 1; disc(x, z, RR[k] || 3, (p, t) => { A[p] = Math.min(1, A[p] + (1 - t * t) * w); }); }
+  for (const [x, z] of GG.pits) disc(x, z, 1.05, (p, t) => { src[p * 4 + 2] = Math.max(src[p * 4 + 2], 255 * Math.min(1, (1.12 - t) * 2.2)); });
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const q = (j * W + i) * 4, p = ((H - 1 - j) * W + i) * 4; d[p] = src[q]; d[p + 1] = src[q + 1]; d[p + 2] = src[q + 2]; d[p + 3] = a8[q >> 2] = A[q >> 2] * 255; }
+  const old = GG.splat.value; GG.splat.value = GG.dataTex(d, W, H, { linear: true, repeat: false, aniso: 4 }); if (old) old.dispose();
+};
 /* 帶洞地面 */
 /* ---------- 御道與甬路：青白石板逐塊鋪砌，中列大石、兩側牙石，板邊倒角相接成縫 ---------- */
 const WAYS = GG.WAYS = [ // [x0,z0,x1,z1,中列板寬(0＝單列),板長範圍]

@@ -47,6 +47,8 @@ vec3 gFog(vec3 c, vec3 wp, vec3 cam){ vec3 v=wp-cam; float d=length(v); vec3 r=v
   float ya=max(cam.y,0.), yb=max(wp.y,0.), dy=yb-ya, hk=abs(dy)>.5? (exp(-uFogH*ya)-exp(-uFogH*yb))/(uFogH*dy) : exp(-uFogH*ya);
   float f=1.-exp(-d*uFogD*hk); float s=pow(max(dot(r,uSunDir),0.),6.); return mix(c, mix(uFogC,uFogS,s*.85), clamp(f,0.,1.)); }`;
 GG.GLSL = { NOISE, NOISE3, FOGP };
+/* 每塊磚石以世界座標編號取隨機值，鋪得再大也不重複 */
+const BRK = 'vec2 gId(vec2 u, vec2 n, vec4 f){ float r=floor(u.y*n.y), k=mod(r,4.); return vec2(floor(u.x*n.x+(k<.5?f.x:k<1.5?f.y:k<2.5?f.z:f.w)),r); }\nvec3 gTint(vec2 id, float a, float w){ float p=gHash(id), q=gHash(id+17.3); vec3 c=vec3(1.+(p-.5)*a); c*=mix(vec3(1.),vec3(1.06,1.,.90),step(1.-w,q)); c*=mix(vec3(1.),vec3(.92,.98,1.05),step(q,w*.8)); return c*(1.+step(.975,p)*.16-step(p,.03)*.14); }';
 
 /* 高畫質：取用上一幀的間接光、深度與畫面 */
 const HDP = q => `
@@ -74,14 +76,11 @@ function patch(mat, kind, o) {
   mat.onBeforeCompile = function (s) {
     const q = GG.Q, hd = !!q.taa, prb = !!q.probe; Object.assign(s.uniforms, U, o.uniforms || {});
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-      varying vec3 vWP; varying vec3 vWN; uniform float uTime,uWind; ${leaf ? 'attribute float aSway; varying float vLeafV;' : ''} ${o.cav ? 'varying vec2 vCav;' : ''} ${o.vpars || ''}`)
+      varying vec3 vWP; varying vec3 vWN; uniform float uTime,uWind; ${leaf ? GG.FLORA.vpars + NOISE : ''} ${o.cav ? 'varying vec2 vCav;' : ''} ${o.vpars || ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
       ${o.cav ? 'vCav=uv;' : ''} ${o.vert || ''}
-      ${leaf ? `{ vec3 ip=vec3(0.);
-        #ifdef USE_INSTANCING
-        ip=instanceMatrix[3].xyz;
-        #endif
-        float ph=ip.x*.13+ip.z*.17; float w=(sin(uTime*1.1+ph+position.y*.35)+.5*sin(uTime*2.7+ph*2.+position.x))*aSway*uWind; transformed.x+=w*.12; transformed.z+=w*.08*cos(uTime*.8+ph); transformed.y-=abs(w)*.02; vLeafV=ph; }` : ''}`)
+      ${leaf ? GG.FLORA.wind+' vLf=vec3(aLeaf.y,aLeaf.z,gHash(ip.xz*.37)); if(vFd.x<=0.||vFd.y>=1.) transformed=vec3(0.);' : ''}`)
+      .replace('#include <uv_vertex>', '#include <uv_vertex>\n' + (leaf ? GG.FLORA.uv : ''))
       .replace('#include <fog_vertex>', `{ vec4 q=vec4(transformed,1.);
         #ifdef USE_INSTANCING
         q=instanceMatrix*q;
@@ -95,8 +94,8 @@ function patch(mat, kind, o) {
     f = f.replace('#include <common>', `#include <common>
       #define GG_LIT
       #define GG_SN ${leaf ? 'uSunDir' : 'gN0'}
-      varying vec3 vWP; varying vec3 vWN; uniform float uSnow,uWet,uNight,uLampOn,uTime,uClipY; uniform vec4 uLamp[${NL}]; uniform vec3 uLampC,uBounce; ${leaf ? 'varying float vLeafV;' : ''} ${o.cav ? 'varying vec2 vCav;' : ''}
-      ${NOISE} ${o.n3 ? NOISE3 : ''} ${FOGP} ${GG.shadowGLSL(q)} ${hd ? HDP(q) : ''} ${prb ? PRB : ''} ${o.pars || ''}`);
+      varying vec3 vWP; varying vec3 vWN; uniform float uSnow,uWet,uNight,uLampOn,uTime,uClipY; uniform vec4 uLamp[${NL}]; uniform vec3 uLampC,uBounce; ${leaf ? 'varying vec2 vFd; varying vec3 vLf; uniform sampler2D tLN; uniform vec3 uC2;' : ''} ${o.cav ? 'varying vec2 vCav;' : ''}
+      ${NOISE} ${BRK} ${o.n3 ? NOISE3 : ''} ${FOGP} ${GG.shadowGLSL(q)} ${hd ? HDP(q) : ''} ${prb ? PRB : ''} ${o.pars || ''}`);
     f = f.replace('#include <clipping_planes_fragment>', 'if(vWP.y<uClipY) discard;');
     f = f.replace('#include <color_fragment>', `float gSky=1., gCv=1., gRg=-1.;
       #ifdef USE_COLOR_ALPHA
@@ -105,8 +104,17 @@ function patch(mat, kind, o) {
       #if defined(USE_COLOR)||defined(USE_COLOR_ALPHA)
       diffuseColor.rgb*=vColor.rgb;
       #endif
+      ${leaf ? GG.FLORA.fade + 'diffuseColor.rgb*=vLf.x*mix(vec3(1.),uC2,smoothstep(.25,.95,vLf.z*.75+vLf.y*.45));' : ''}
       ${o.color || ''}`);
-    if (leaf) f = f.replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal); vec3 nonPerturbedNormal=normal;');
+    if (leaf) f = f.replace('#include <alphatest_fragment>', `
+      #ifdef ALPHA_TO_COVERAGE
+      { float af=diffuseColor.a; diffuseColor.a=clamp((af-alphaTest)/max(fwidth(af),.0001)+.55,0.,1.); if(diffuseColor.a<=.01) discard; }
+      #else
+      if(diffuseColor.a<alphaTest) discard;
+      #endif`);
+    if (leaf) f = f.replace('#include <map_fragment>', 'diffuseColor*=texture2D(map,vMapUv,GG_LB);').replace('#define GG_LIT', '#define GG_LIT\n#define GG_LB ' + (hd ? '-1.2' : '-.5'));
+    if (leaf) f = f.replace('#include <normal_fragment_begin>', `vec3 normal=normalize(vNormal); vec3 nonPerturbedNormal=normal;
+      { vec3 q0=dFdx(-vViewPosition), q1=dFdy(-vViewPosition); vec2 s0=dFdx(vMapUv), s1=dFdy(vMapUv); vec3 cr=cross(q0,q1); float cl=length(cr), w=length(q0)*length(q1); if(cl>w*.02&&w>0.){ vec3 fn=cr/cl, a=cross(q1,fn), b=cross(fn,q0), Tg=a*s0.x+b*s1.x, Bg=a*s0.y+b*s1.y; float k=1./sqrt(max(max(dot(Tg,Tg),dot(Bg,Bg)),1e-20)); vec2 d=texture2D(tLN,vMapUv,GG_LB).xy*2.-1.; normal=normalize(normal+(Tg*d.x+Bg*d.y)*k*.85); } }`);
     f = f.replace('#include <normal_fragment_maps>', o.normal || (mat.normalMap ? PK : ''));
     if (o.emissive) f = f.replace('#include <emissivemap_fragment>', o.emissive);
     // 濕潤與積雪
@@ -137,7 +145,7 @@ function patch(mat, kind, o) {
       float gOcc=mix(.26,1.,pow(gSky,1.5))*gCv;
       reflectedLight.indirectDiffuse+=uBounce*(.62-.38*gWN.y)*smoothstep(.0,.55,gSky)*BRDF_Lambert(material.diffuseContribution)${hd ? '*.7' : ''};
       ${leaf ? '' : `if(uNight>.01&&abs(vWP.x)<396.&&vWP.z>-600.&&vWP.z<412.){ float pool=smoothstep(.34,.72,gN(vWP.xz*.055)); float vert=1.-abs(gWN.y); reflectedLight.indirectDiffuse+=material.diffuseContribution*vec3(1.,.50,.20)*uNight*(.035+.34*vert*(.35+.65*pool)*exp(-max(vWP.y-8.,0.)*.045)); }`}
-      ${leaf ? `{ vec3 vd=normalize(vWP-cameraPosition); float bk=pow(max(dot(vd,uSunDir),0.),3.); reflectedLight.directDiffuse+=directionalLights[0].color*gSh*diffuseColor.rgb*vec3(1.08,1.12,.58)*(.07+.30*bk); }` : ''}
+      ${leaf ? `{ vec3 vd=normalize(vWP-cameraPosition); float bk=pow(max(dot(vd,uSunDir),0.),3.); reflectedLight.directDiffuse+=directionalLights[0].color*gSh*diffuseColor.rgb*vec3(1.08,1.12,.58)*(.09+.34*bk+.24*max(-dot(gWN,uSunDir),0.)); }` : ''}
       if(uLampOn>0.){ vec3 L=vec3(0.); float Ls=0.; for(int i=0;i<${NL};i++){ vec3 d=uLamp[i].xyz-vWP; float r2=dot(d,d); if(r2>900.) continue; d=normalize(d); float a=uLamp[i].w/(1.+r2*.22)*(1.-r2/900.); L+=a*(max(dot(gWN,d),0.)*.85+.15); vec3 h=normalize(d+normalize(cameraPosition-vWP)); Ls+=a*D_GGX(max(pow2(material.roughness),.02),max(dot(gWN,h),0.))*max(dot(gWN,d),0.); } reflectedLight.directDiffuse+=L*uLampC*uLampOn*material.diffuseContribution; reflectedLight.directSpecular+=min(Ls,8.)*uLampC*uLampOn*material.specularColorBlended*.6; }`);
     f = f.replace('#include <aomap_fragment>', hd ? `{ vec4 gL=gSSL(vWP); float gV=gL.a<0.?1.:gL.a; reflectedLight.indirectDiffuse*=gOcc*mix(1.,gV,.92); if(gL.a>=0.) reflectedLight.indirectDiffuse+=gL.rgb*material.diffuseContribution*${leaf ? '.8' : 'mix(1.,gCv,.5)'}; reflectedLight.indirectSpecular*=mix(1.,gV,min(material.roughness*1.4,1.))*mix(1.,gCv,.7); }`
       : 'reflectedLight.indirectDiffuse*=gOcc; reflectedLight.indirectSpecular*=mix(1.,gCv,.7);');
@@ -158,15 +166,16 @@ GG.buildMaterials = function (T, q) {
   M.tile = S({ map: rep(T.tile, .25), normalMap: rep(T.tileN, .25), normalScale: nm(1.15), roughness: .36 }, 'roof', { key: 'tile',
     color: `{ float n=gF(vWP.xz*.23+vWP.y*.31), m=gF(vWP.xz*1.7+vWP.y); diffuseColor.rgb*=.98+n*.5; diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.92,.76,.6),smoothstep(.52,.8,n)*.5); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.4)))*vec3(1.05,1.,.92),smoothstep(.62,.86,m)*.28); }` });
   M.glaze = S({ roughness: .34 }, 'roof', { key: 'glaze', color: `diffuseColor.rgb*=.78+gF(vWP.xz*2.1+vWP.yy*1.7)*.42;` });
-  M.plaster = S({ map: rep(T.plaster, 1 / 6), roughness: .93 }, 'wall', { key: 'plaster',
-    color: `{ vec2 p=vec2(vWP.x+vWP.z,vWP.y); float n=gF(p*vec2(.35,.5)), st=gN(vec2(p.x*2.3,p.y*.16)), big=gF(p*.07+4.); diffuseColor.rgb*=.82+n*.36; diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.66,.58,.60),smoothstep(.5,.9,st)*.32); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.22,1.16,1.10)+.015,smoothstep(.55,.8,big)*.38); }` });
+  const ph = T.photo, two = (k, z) => ph ? `diffuseColor.rgb*=texture2D(map,vMapUv*${k}+${z}).rgb/.604;` : '';
+  M.plaster = S(Object.assign({ map: rep(T.plaster, ph ? 1 / 2.4 : 1 / 6), roughness: .93 }, ph ? { normalMap: rep(T.plasterN, 1 / 2.4), normalScale: nm(.8) } : {}), 'wall', { key: 'plaster',
+    color: `{ ${two('.23', '.37')} vec2 p=vec2(vWP.x+vWP.z,vWP.y); float n=gF(p*vec2(.35,.5)), st=gN(vec2(p.x*2.3,p.y*.16)), big=gF(p*.07+4.); diffuseColor.rgb*=.86+n*.28; diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.66,.58,.60),smoothstep(.5,.9,st)*.32); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.22,1.16,1.10)+.015,smoothstep(.55,.8,big)*.38); float ft=1.-smoothstep(0.,.9,vWP.y-1.+gN(p*1.7)*.5); diffuseColor.rgb*=1.-ft*.14; }` });
   M.paint = S({ roughness: .46 }, 'wall', { key: 'paint', color: `diffuseColor.rgb*=.88+gF(vWP.xz*1.3+vWP.y*.9)*.24;` });
-  const marb = `{ float n=gF(vWP.xz*.4+vWP.yy*.6), st=gN(vec2((vWP.x+vWP.z)*3.1,vWP.y*.5)); diffuseColor.rgb*=.94+n*.2; diffuseColor.rgb*=mix(vec3(1.),vec3(.86,.82,.75),smoothstep(.5,.95,st)*.5*(1.-abs(normalize(vWN).y))); diffuseColor.rgb*=mix(.74,1.,smoothstep(0.,.55,vWP.y+gN(vWP.xz*2.)*.2)); }`;
-  M.marble = S({ map: rep(T.marble, 1 / 5), roughness: .74 }, 'stone', { key: 'marble', color: marb });
-  M.slab = S({ map: rep(T.slab, 1 / 4), normalMap: rep(T.slabN, 1 / 4), normalScale: nm(.7), roughness: .78 }, 'ground', { key: 'slab', ssr: 1, color: `diffuseColor.rgb*=.84+gF(vWP.xz*.12)*.32;` });
+  const marb = `{ ${two('.31', '.21')} float n=gF(vWP.xz*.4+vWP.yy*.6), st=gN(vec2((vWP.x+vWP.z)*3.1,vWP.y*.5)); diffuseColor.rgb*=.92+n*.2; diffuseColor.rgb*=mix(vec3(1.),vec3(.80,.77,.71),smoothstep(.45,.95,st)*.55*(1.-abs(normalize(vWN).y))); diffuseColor.rgb*=mix(.72,1.,smoothstep(0.,.55,vWP.y+gN(vWP.xz*2.)*.2)); diffuseColor.rgb*=mix(vec3(.70,.67,.61),vec3(1.),smoothstep(.45,.95,gSky)); }`;
+  M.marble = S(Object.assign({ map: rep(T.marble, ph ? 1 / 2.4 : 1 / 5), roughness: .70 }, ph ? { normalMap: rep(T.marbleN, 1 / 2.4), normalScale: nm(.8) } : {}), 'stone', { key: 'marble', color: marb });
+  M.slab = S({ map: rep(T.slab, 1 / 4), normalMap: rep(T.slabN, 1 / 4), normalScale: nm(ph ? 1 : .7), roughness: .76 }, 'ground', { key: 'slab', ssr: 1, color: `{ float mac=gF(vWP.xz*.12); diffuseColor.rgb*=gTint(gId(vMapUv,vec2(2.,4.),vec4(0.,.37,.74,.11)),.20,.10)*(.86+mac*.28); }` });
   /* 御道石：每塊自成幾何，貼圖座標各自錯開，石縫由倒角形成 */
-  M.flag = S({ map: rep(T.flag, 1 / 3), normalMap: rep(T.flagN, 1 / 3), normalScale: nm(.8), roughness: .74 }, 'ground', { key: 'flag', ssr: 1, color: `diffuseColor.rgb*=.86+gF(vWP.xz*.21)*.28;` });
-  M.brick = S({ map: rep(T.cityBrick, 1 / 3.84), normalMap: rep(T.cityBrickN, 1 / 3.84), normalScale: nm(.9), roughness: .92 }, 'wall', { key: 'brick', color: `{ vec2 p=vec2(vWP.x+vWP.z,vWP.y); float n=gF(p*.13), st=gN(vec2(p.x*.9,p.y*.09)); diffuseColor.rgb*=.74+n*.5; diffuseColor.rgb*=mix(1.,.7,smoothstep(.55,.95,st)*.6); }` });
+  M.flag = S({ map: rep(T.flag, 1 / 3), normalMap: rep(T.flagN, 1 / 3), normalScale: nm(ph ? 1 : .8), roughness: .70 }, 'ground', { key: 'flag', ssr: 1, color: `{ float mac=gF(vWP.xz*.21); diffuseColor.rgb*=.86+mac*.28; }` });
+  M.brick = S({ map: rep(T.cityBrick, 1 / 3.84), normalMap: rep(T.cityBrickN, 1 / 3.84), normalScale: nm(ph ? 1 : .9), roughness: .92 }, 'wall', { key: 'brick', color: `{ vec2 p=vec2(vWP.x+vWP.z,vWP.y); float n=gF(p*.13), st=gN(vec2(p.x*.9,p.y*.09)); diffuseColor.rgb*=gTint(gId(vMapUv,vec2(8.,32.),vec4(0.,.5,0.,.5)),.22,.10)*(.84+n*.34); diffuseColor.rgb*=mix(1.,.74,smoothstep(.55,.95,st)*.6); }` });
   M.atlas = S({ map: T.atlas, roughness: .6, alphaTest: .5, emissive: 0xffffff, emissiveMap: T.atlasE, emissiveIntensity: 1 }, 'wall', { key: 'atlas',
     emissive: `{ vec4 e=texture2D(emissiveMap,vEmissiveMapUv); float rnd=gHash(floor(vWP.xz*.09)+3.); totalEmissiveRadiance=e.rgb*e.rgb*uNight*(rnd>.36?1.15:.1); }` });
   /* 鎏金：高處磨亮、凹處積垢，局部露出銅胎 */
@@ -181,28 +190,31 @@ GG.buildMaterials = function (T, q) {
         roughnessFactor=clamp(mix(.50-.20*smoothstep(.3,.9,cx)+(m-.5)*.22+(g-.5)*.14,.88,pat),.22,1.); metalnessFactor=mix(.92,.12,pat); if(far>0.) normal=gBmp(normal,(m*.0034+g*.0013+pat*.0010)*far); gCv*=mix(1.,.42,ca); }` });
   M.rafter = S({ map: rep(T.rafter, .25, 1), roughness: .7 }, 'nosnow', { key: 'rafter' });
   M.coffer = S({ map: T.coffer, roughness: .62 }, 'nosnow', { key: 'coffer' });
-  M.floor = S({ map: rep(T.goldBrick, 1 / 2.56), roughness: .16, color: new THREE.Color(1.7, 1.66, 1.6) }, 'nosnow', { key: 'floor', ssr: 1 });
-  M.relief = S({ map: T.relief, normalMap: T.reliefN, normalScale: nm(1.2), roughness: .72 }, 'stone', { key: 'relief' });
-  M.carve = S({ map: T.carve, normalMap: T.carveN, normalScale: nm(1.25), roughness: .74 }, 'stone', { key: 'carve', color: marb });
+  M.floor = S(Object.assign({ map: rep(T.goldBrick, 1 / 2.56), roughness: .16, color: new THREE.Color(1.7, 1.66, 1.6) }, ph ? { normalMap: rep(T.goldBrickN, 1 / 2.56), normalScale: nm(.8), roughness: .17, color: new THREE.Color(1.25, 1.22, 1.16) } : {}), 'nosnow', { key: 'floor', ssr: 1, color: `{ vec2 id=gId(vMapUv,vec2(4.),vec4(0.)); diffuseColor.rgb*=gTint(id,.30,.10); }`, surf: `{ vec2 id=gId(vMapUv,vec2(4.),vec4(0.)); roughnessFactor=clamp(roughnessFactor*(.80+gHash(id+5.)*.5)+smoothstep(.45,.8,gF(vWP.xz*1.3))*.12,.05,1.); normal=normalize(normal+(viewMatrix*vec4((gHash(id+2.)-.5)*.006,0.,(gHash(id+9.)-.5)*.006,0.)).xyz); }` });
+  const det = ph ? { uniforms: { tDet: v(T.marble) }, pars: 'uniform sampler2D tDet;' } : {}, dt = ph ? '{ vec3 an=abs(normalize(vWN)); vec2 wu=an.y>.7?vWP.xz:an.x>an.z?vWP.zy:vWP.xy; diffuseColor.rgb*=texture2D(tDet,wu*.42).rgb/.70; }' : '';
+  M.relief = S({ map: T.relief, normalMap: T.reliefN, normalScale: nm(1.2), roughness: .70 }, 'stone', Object.assign({ key: 'relief', color: dt + 'diffuseColor.rgb*=mix(vec3(.66,.63,.57),vec3(1.),smoothstep(.25,.8,texture2D(normalMap,vNormalMapUv).a));' }, det));
+  M.carve = S({ map: T.carve, normalMap: T.carveN, normalScale: nm(1.25), roughness: .72 }, 'stone', Object.assign({ key: 'carve', color: dt + marb.replace(two('.31', '.21'), '') }, det));
   M.pebble = S({ map: T.pebble, normalMap: T.pebbleN, normalScale: nm(.9), roughness: .8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }, 'ground', { key: 'pebble', color: `diffuseColor.rgb*=.8+gF(vWP.xz*.4)*.4;` });
   M.nine = S({ map: T.nine, normalMap: T.nineN, normalScale: nm(1), roughness: .3 }, 'wall', { key: 'nine' });
   M.gray = S({ map: rep(T.tile, .25), normalMap: rep(T.tileN, .25), normalScale: nm(.9), roughness: .85 }, 'roof', { key: 'gray', color: `diffuseColor.rgb*=.8+gF(vWP.xz*.6)*.4;` });
-  M.rock = S({ map: rep(T.rock, 1 / 2.2), normalMap: rep(T.rockN, 1 / 2.2), normalScale: nm(1.1), roughness: .93 }, 'stone', { key: 'rock', color: `{ float n=gF(vWP.xz*1.6+vWP.yy*1.3); diffuseColor.rgb*=.86+n*.75; diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.80,.86,.74),smoothstep(.55,.8,gF(vWP.xz*.7+4.))*.5*(1.-smoothstep(.2,1.6,vWP.y))); }` });
+  const rockC = `{ float n=gF(vWP.xz*1.6+vWP.yy*1.3); diffuseColor.rgb*=.86+n*${ph ? '.40' : '.75'}; diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.80,.86,.74),smoothstep(.55,.8,gF(vWP.xz*.7+4.))*.5*(1.-smoothstep(.2,1.6,vWP.y))); diffuseColor.rgb*=mix(.42,1.,smoothstep(.10,.70,gSky)); }`;
+  M.rock = S(Object.assign({ roughness: .90 }, ph ? { normalMap: T.rockN } : { map: rep(T.rock, 1 / 2.2), normalMap: rep(T.rockN, 1 / 2.2), normalScale: nm(1.1) }), 'stone', { key: 'rock', uniforms: { tRk: v(T.rock) }, pars: 'uniform sampler2D tRk;', color: ph ? `vec3 tw=pow(abs(normalize(vWN)),vec3(5.)); tw/=tw.x+tw.y+tw.z; vec3 tp=vWP*.62; diffuseColor.rgb*=texture2D(tRk,tp.zy).rgb*tw.x+texture2D(tRk,tp.xz+.31).rgb*tw.y+texture2D(tRk,tp.xy+.57).rgb*tw.z;` + rockC : rockC,
+    normal: ph ? `{ vec4 a=texture2D(normalMap,tp.zy), b=texture2D(normalMap,tp.xz+.31), c=texture2D(normalMap,tp.xy+.57); vec3 wn=normalize(vWN), m=vec3(0.); m.zy+=(a.xy*2.-1.)*tw.x; m.xz+=(b.xy*2.-1.)*tw.y; m.xy+=(c.xy*2.-1.)*tw.z; normal=normalize((viewMatrix*vec4(normalize(wn+m*1.1),0.)).xyz); gRg=a.z*tw.x+b.z*tw.y+c.z*tw.z; gCv=a.w*tw.x+b.w*tw.y+c.w*tw.z; }` : '' });
   M.glow = new THREE.MeshBasicMaterial({ vertexColors: true });
   // 地面：以全區 splat 圖混合 磚/草/石/土；顏色與法線同步混合，磚縫不會錯位
-  M.ground = S({ map: rep(T.pave, 1 / 4.8), normalMap: rep(T.paveN, 1 / 4.8), normalScale: nm(.85), roughness: .9 }, 'ground', { key: 'ground', ssr: 1, uniforms: { tSplat: GG.splat, tGrass: v(T.grass), tSlab: v(T.slab), tSlabN: v(T.slabN), uGrassC: GG.U.uGrassC = v(new THREE.Color(.8, 1, .7)) },
-    pars: 'uniform sampler2D tSplat,tGrass,tSlab,tSlabN; uniform vec3 uGrassC;',
-    normal: `{ vec4 nt=texture2D(normalMap,vNormalMapUv), ns=texture2D(tSlabN,vWP.xz*vec2(.25,-.25)); nt=mix(nt,ns,gS); vec3 mn=vec3(nt.xy*2.-1.,0.); mn.xy*=normalScale*(1.-max(gG,gD)*.85); mn.z=sqrt(max(.02,1.-dot(mn.xy,mn.xy))); normal=normalize(tbn*mn); gRg=mix(nt.z,.9,max(gG,gD)); gCv=mix(nt.a,1.,max(gG,gD)*.8); }`,
-    color: `vec2 sp=(vWP.xz-vec2(-460.,-1240.))/vec2(920.,2040.); vec4 sw=(sp.x>0.&&sp.x<1.&&sp.y>0.&&sp.y<1.)?texture2D(tSplat,vec2(sp.x,1.-sp.y)):vec4(0.,0.,1.,1.);
-      float gn=gF(vWP.xz*.8); float gG=smoothstep(.35,.6,sw.r+(gn-.5)*.35), gS=smoothstep(.4,.6,sw.g), gD=smoothstep(.35,.65,sw.b+(gn-.5)*.3);
-      { vec3 b=diffuseColor.rgb; float mac=gF(vWP.xz*.05), mid=gF(vWP.xz*.31); b*=.86+mac*.34+(mid-.5)*.16; b=mix(b,b*vec3(.95,1.,.90),smoothstep(.6,.8,mid)*.35);
-        vec3 g=texture2D(tGrass,vWP.xz*.16).rgb*uGrassC*(.7+gF(vWP.xz*.09)*.7); vec3 st=texture2D(tSlab,vWP.xz*vec2(.25,-.25)).rgb*vec3(.95,.93,.88)*(.8+mid*.3); vec3 dt=vec3(.40,.385,.35)*(.7+gn*.5);
-        b=mix(b,dt,gD); b=mix(b,st,gS); b=mix(b,g,gG); diffuseColor.rgb=b; }` });
+  const G2 = GG.U.uGrassC = v(new THREE.Color(.8, 1, .7)); GG.U.uDry = v(0); GG.U.uLit = v(0);
+  M.ground = S({ map: rep(T.pave, 1 / 4.8), normalMap: rep(T.paveN, 1 / 4.8), normalScale: nm(ph ? 1 : .85), roughness: .88 }, 'ground', { key: 'ground', ssr: 1, uniforms: Object.assign({ tSplat: GG.splat, tGrass: v(T.grass), tSlab: v(T.slab), tSlabN: v(T.slabN), uGrassC: G2 }, ph ? { tDry: v(T.dry), tLit: v(T.litter) } : {}),
+    pars: 'uniform sampler2D tSplat,tGrass,tSlab,tSlabN' + (ph ? ',tDry,tLit' : '') + '; uniform vec3 uGrassC; uniform float uDry,uLit; float gLf;',
+    normal: `{ vec4 nt=texture2D(normalMap,vNormalMapUv), ns=texture2D(tSlabN,vWP.xz*vec2(.25,-.25)); float so=max(gG,gD); nt=mix(nt,ns,gS); vec2 id=gId(vMapUv,vec2(10.,20.),vec4(0.,.5,0.,.5)); vec3 mn=vec3(nt.xy*2.-1.,0.); mn.xy=(mn.xy*normalScale+(vec2(gHash(id+3.),gHash(id+8.))-.5)*.05*(1.-gS))*(1.-so*.85)*(1.-gLf*.8); mn.z=sqrt(max(.02,1.-dot(mn.xy,mn.xy))); normal=normalize(tbn*mn); gRg=mix(nt.z,.86,max(so,gLf)); gCv=mix(nt.a,1.,max(so,gLf)*.8); }`,
+    color: `vec2 sp=(vWP.xz-vec2(-460.,-1240.))/vec2(920.,2040.); vec4 sw=(sp.x>0.&&sp.x<1.&&sp.y>0.&&sp.y<1.)?texture2D(tSplat,vec2(sp.x,1.-sp.y)):vec4(0.,0.,1.,0.);
+      float gn=gF(vWP.xz*.8), gf=gF(vWP.xz*5.3); float gG=smoothstep(.40,.56,sw.r+(gn-.5)*.30+(gf-.5)*.22), gS=smoothstep(.44,.56,sw.g), gD=smoothstep(.35,.65,sw.b+(gn-.5)*.3+(gf-.5)*.14); gLf=0.;
+      { vec3 b=diffuseColor.rgb; float mac=gF(vWP.xz*.05), mid=gF(vWP.xz*.31); b*=gTint(gId(vMapUv,vec2(10.,20.),vec4(0.,.5,0.,.5)),.26,.12); b*=.86+mac*.30+(mid-.5)*.14; b=mix(b,b*vec3(.90,.98,.84),smoothstep(.6,.8,mid)*.35);
+        ${ph ? `vec3 g=texture2D(tGrass,vWP.xz*.5).rgb*texture2D(tGrass,vWP.zx*.117+.3).rgb/.33; vec3 dy=texture2D(tDry,vWP.xz*.5).rgb; g=mix(g,dy*1.05,uDry); g*=uGrassC*(.72+gF(vWP.xz*.09)*.55); vec3 dt=dy*vec3(.92,.88,.80)*(.55+gn*.4);`
+        : `vec3 g=texture2D(tGrass,vWP.xz*.16).rgb*uGrassC*(.7+gF(vWP.xz*.09)*.7); vec3 dt=vec3(.40,.385,.35)*(.7+gn*.5);`}
+        vec3 st=texture2D(tSlab,vWP.xz*vec2(.25,-.25)).rgb*vec3(.95,.93,.88)*(.8+mid*.3)*gTint(gId(vWP.xz*vec2(.25,-.25),vec2(2.,4.),vec4(0.,.37,.74,.11)),.2,.1);
+        b=mix(b,dt,gD); b=mix(b,st,gS); b=mix(b,g,gG);
+        ${ph ? `if(uLit>0.){ float cl=gN(vWP.xz*2.3)*.6+gN(vWP.xz*9.1)*.4; gLf=uLit*smoothstep(.62,.80,sw.a*.72+cl*.42+gG*.10); vec4 lt=texture2D(tLit,vWP.xz*.62); gLf*=smoothstep(.28,.40,lt.a+dot(lt.rgb,vec3(.4))); b=mix(b,lt.rgb*vec3(1.25,1.10,.72),gLf); }` : ''} diffuseColor.rgb=b; }` });
   M.lantern = M.atlas;
-  // 樹葉
-  const L = (t, k) => S({ map: t, alphaTest: .42, side: THREE.DoubleSide, roughness: .78, alphaToCoverage: q.msaa > 0 }, 'leaf', { key: 'leaf' + k });
-  M.leaf = L(T.leaf, 1); M.needle = L(T.needle, 1); M.willow = L(T.willow, 1);
-  M.bark = S({ roughness: .95 }, 'wall', { key: 'bark', color: `diffuseColor.rgb*=.6+gN(vec2((vWP.x+vWP.z)*9.,vWP.y*1.4))*.7;` });
   M.cloth = S({ roughness: .85, side: THREE.DoubleSide }, 'nosnow', { key: 'cloth' });
   M.fur = S({ roughness: .95 }, 'nosnow', { key: 'fur' });
   Object.assign(GG.SHADOW, { pebble: { cast: false }, ground: { cast: false }, flag: { cast: false }, slab: { castDetail: true }, floor: { cast: false }, rafter: { cast: false }, coffer: { cast: false }, relief: { cast: false }, glow: { cast: false, receive: false }, marble: {}, metal: { castDetail: true }, bronze: { castDetail: true } });

@@ -52,7 +52,6 @@ GG.CSM = class {
   }
   /* 投影者以圖層標記：1 不透明、2 葉片。須在場景變動後呼叫 */
   tag() { this.scene.traverse(o => { if (!o.isMesh) return; o.layers.disable(1); o.layers.disable(2); if (o.castShadow) o.layers.enable(o.userData.leaf ? 2 : 1); }); }
-  setLeaf(map) { const m = this.leaf = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide, map, alphaTest: .4 }); m.colorWrite = false; }
   allDue() { for (const c of this.c) c.due = true; }
   place(i, focus, R, K) {
     const c = this.cam[i], [rx, ry, s] = this.rect[i], last = i === this.n - 1 && this.n > 1, far = last ? 2600 : 700, tx = 2 * R / s; c.left = -R; c.right = R; c.top = R; c.bottom = -R; c.near = 1; c.far = far; c.updateProjectionMatrix();
