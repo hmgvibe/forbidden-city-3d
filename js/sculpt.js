@@ -46,19 +46,19 @@ class Clay {
     }
     if (o.floor !== undefined) for (let q = 0; q < nz; q++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const n = i + j * sy + q * sz; F[n] = Math.max(F[n], o.floor - (y0 + j * h)); }
     const id = new Int32Array(N).fill(-1), P = [], G = [], CO = [], I = [], fs = (x, y, z) => { const a = clamp((x - x0) / h, 0, nx - 1.001), b = clamp((y - y0) / h, 0, ny - 1.001), c = clamp((z - z0) / h, 0, nz - 1.001), i = a | 0, j = b | 0, k = c | 0, u = a - i, v = b - j, w = c - k, n = i + j * sy + k * sz; return ((F[n] * (1 - u) + F[n + 1] * u) * (1 - v) + (F[n + sy] * (1 - u) + F[n + sy + 1] * u) * v) * (1 - w) + ((F[n + sz] * (1 - u) + F[n + sz + 1] * u) * (1 - v) + (F[n + sz + sy] * (1 - u) + F[n + sz + sy + 1] * u) * v) * w; };
-    const co = [0, 1, sy, sy + 1, sz, sz + 1, sz + sy, sz + sy + 1], ed = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]], pr = o.ao || .3;
+    const co = [0, 1, sy, sy + 1, sz, sz + 1, sz + sy, sz + sy + 1], ed = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]], pr = o.ao || .3, ce = o.cv || pr * .16, UV = [];
     for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
       const n = i + j * sy + k * sz; let m = 0; for (let e = 0; e < 8; e++) if (F[n + co[e]] < 0) m |= 1 << e; if (m === 0 || m === 255) continue;
       let X = 0, Y = 0, Z = 0, q = 0; for (const e of ed) { const a = m >> e[0] & 1, b = m >> e[1] & 1; if (a === b) continue; const fa = F[n + co[e[0]]], fb = F[n + co[e[1]]], t = fa / (fa - fb), A = e[0], S = e[1]; X += lerp(A & 1, S & 1, t); Y += lerp(A >> 1 & 1, S >> 1 & 1, t); Z += lerp(A >> 2, S >> 2, t); q++; }
       X = x0 + (i + X / q) * h; Y = y0 + (j + Y / q) * h; Z = z0 + (k + Z / q) * h; id[n] = P.length / 3; P.push(X, Y, Z);
-      const e = h * .9; let a = fs(X + e, Y, Z) - fs(X - e, Y, Z), b = fs(X, Y + e, Z) - fs(X, Y - e, Z), c = fs(X, Y, Z + e) - fs(X, Y, Z - e); const l = Math.hypot(a, b, c) || 1; a /= l; b /= l; c /= l; G.push(a, b, c);
+      const e = h * .9; let a = fs(X + e, Y, Z) - fs(X - e, Y, Z), b = fs(X, Y + e, Z) - fs(X, Y - e, Z), c = fs(X, Y, Z + e) - fs(X, Y, Z - e); const l = Math.hypot(a, b, c) || 1; a /= l; b /= l; c /= l; G.push(a, b, c); if (o.cav) UV.push(clamp((fs(X - a * ce, Y - b * ce, Z - c * ce) + ce) / ce * 1.5, 0, 1), clamp((ce - fs(X + a * ce, Y + b * ce, Z + c * ce)) / ce * 1.5, 0, 1));
       let oc = 0; for (const s of [.22, .5, 1]) { const g = pr * s; oc += clamp((g - fs(X + a * g, Y + b * g, Z + c * g)) / g, 0, 1.4) * .42; }
       const ao = clamp(1 - oc, .12, 1), sk = clamp(ao * (.66 + .4 * b), .1, 1), w = (o.tone || .5) + (1 - (o.tone || .5)) * ao; let g = n; for (const s of co) if (F[n + s] < F[g]) g = n + s; g *= 3; CO.push(C[g] / 255 * w, C[g + 1] / 255 * w, C[g + 2] / 255 * w, sk);
     }
     for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
       const n = i + j * sy + k * sz, a = F[n] < 0; for (const [s, u, v] of [[sx, sy, sz], [sy, sz, sx], [sz, sx, sy]]) { if (a === F[n + s] < 0) continue; const p = id[n - u - v], q = id[n - v], r = id[n], t = id[n - u]; if (p < 0 || q < 0 || r < 0 || t < 0) continue; a ? I.push(p, q, r, p, r, t) : I.push(p, r, q, p, t, r); }
     }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Int8BufferAttribute(G.map(v => Math.round(v * 127)), 3, true)); g.setAttribute('color', new THREE.Uint8BufferAttribute(CO.map(v => Math.round(clamp(v, 0, 1) * 255)), 4, true)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(P.length / 3 * 2).map((_, i) => i & 1 ? P[(i >> 1) * 3 + 1] : P[(i >> 1) * 3] + P[(i >> 1) * 3 + 2]), 2)); g.setIndex(I); g.computeBoundingSphere(); g.computeBoundingBox(); return g;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Int8BufferAttribute(G.map(v => Math.round(v * 127)), 3, true)); g.setAttribute('color', new THREE.Uint8BufferAttribute(CO.map(v => Math.round(clamp(v, 0, 1) * 255)), 4, true)); g.setAttribute('uv', new THREE.Float32BufferAttribute(o.cav ? UV : new Float32Array(P.length / 3 * 2).map((_, i) => i & 1 ? P[(i >> 1) * 3 + 1] : P[(i >> 1) * 3] + P[(i >> 1) * 3 + 2]), 2)); g.setIndex(I); g.computeBoundingSphere(); g.computeBoundingBox(); return g;
   }
 }
 GG.Clay = Clay;
@@ -206,8 +206,8 @@ GG.catGeo = (o) => cat(o).mesh(o.head ? .0062 : .0095, { ao: .03, tone: .6 });
 GG.buildSculpts = function (q) {
   const S = GG.SC, M = GG.M, hi = q.key === 'low' ? 1.5 : 1, far = 34 * q.lod;
   const add = (n, near, fr, mat, o) => { S[n] = new GG.Scatter(n, near, fr, M[mat], Object.assign({ dist: far, max: 320, cell: 40, colored: true }, o)); };
-  for (const [n, f] of [['lionM', false], ['lionF', true]]) { const c = lion(f), a = c.mesh(.038 * hi), b = c.mesh(.095); add(n + 'b', a, b, 'bronze', { dist: far * 1.2 }); add(n + 'g', a, b, 'metal', { dist: far * 1.2 }); }
-  { const c = crane(); add('crane', c.mesh(.022 * hi), c.mesh(.055), 'bronze'); } { const c = tortoise(); add('tortoise', c.mesh(.024 * hi), c.mesh(.06), 'bronze'); }
+  for (const [n, f] of [['lionM', false], ['lionF', true]]) { const c = lion(f), a = c.mesh(.038 * hi, { cav: 1 }), b = c.mesh(.095, { cav: 1 }); add(n + 'b', a, b, 'bronze', { dist: far * 1.2 }); add(n + 'g', a, b, 'metal', { dist: far * 1.2 }); }
+  { const c = crane(); add('crane', c.mesh(.022 * hi, { cav: 1, cv: .03 }), c.mesh(.055, { cav: 1, cv: .05 }), 'bronze'); } { const c = tortoise(); add('tortoise', c.mesh(.024 * hi, { cav: 1, cv: .035 }), c.mesh(.06, { cav: 1, cv: .06 }), 'bronze'); }
   { const c = chi(), a = c.mesh(.027 * hi, { tone: .72, ao: .10 }).scale(1.3, 1.25, 1.42), b = c.mesh(.15, { tone: .8, ao: .10 }).scale(1.3, 1.25, 1.42); const f = S.chi.far; S.chi = new GG.Scatter('chi', a, b, M.marble, { dist: 14 * q.lod, max: 85 * q.lod, cell: 48, castFar: false }); S.chi.keep = true; S.chiF = new GG.Scatter('chiF', null, f, M.marble, { dist: 85 * q.lod, max: 430, cell: 48, castFar: false }); GG.SC.chiF.beyond = true; }
   // 屋脊：近景泥塑、遠景簡形；大殿的鴟吻與垂獸另用細模，可看得更遠
   { const A = { ao: .16, tone: .62 }, D = q.lod, G = M.glaze, sc = (n, a, b, d, m, cell, cf) => { S[n] = new GG.Scatter(n, a, b, G, { dist: d * D, max: m * D, cell, colored: true, castFar: !!cf }); }, cw = chiwen(), dr = drape(), z = g => g.scale(1, 1, .66);

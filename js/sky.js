@@ -55,6 +55,7 @@ void main(){
     vec3 mf=mix(uFogC,uZen,.32); c=mix(c,mix(mf,c,.45),smoothstep(r1+.002,r1-.002,d.y)*uMtn); c=mix(c,mix(mf,c,.16)*.94,smoothstep(r2+.0015,r2-.0015,d.y)*uMtn);
     float east=smoothstep(.45,.95,d.x); float cx=floor(az*120.); float bh=gHash(vec2(cx,3.)); bh=pow(bh,3.)*.055+.004; float tall=smoothstep(.06,.0,abs(az-.33)); bh+=step(.75,gHash(vec2(cx,9.)))*.05*tall; c=mix(c,mix(mf,c,.42),step(d.y,bh)*east*.75*uMtn); }
   if(d.y<0.){ vec3 g=uEnv>.5?uGround:uFogC; c=mix(c,g,smoothstep(0.,uEnv>.5?-.12:-.02,d.y)); }
+  if(uEnv>.5){ float l=dot(c,vec3(.25,.6,.15)); c=mix(vec3(l)*vec3(.98,1.,1.04),c,.34); }
   gl_FragColor=vec4(c,1.);
 }`;
 const SKY_VS = 'varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.); gl_Position=p.xyww; }';
@@ -68,9 +69,8 @@ GG.Sky = class {
     this.dome = new THREE.Mesh(g, mk(0)); this.dome.frustumCulled = false; this.dome.renderOrder = 1000; this.dome.name = 'sky'; scene.add(this.dome);
     this.envScene = new THREE.Scene(); this.envDome = new THREE.Mesh(g, mk(1)); this.envDome.frustumCulled = false; this.envScene.add(this.envDome);
     this.pm = new THREE.PMREMGenerator(renderer); this.sun = new THREE.Vector3(); this.key = new THREE.Vector3();
-    const L = this.light = new THREE.DirectionalLight(0xffffff, 4), F = this.far = new THREE.DirectionalLight(0xffffff, 0);
-    for (const [l, s, nb, b, rad] of [[L, q.shadow, .05, -.00035, 1.6], [F, q.shadowFar, .38, -.0007, 1.4]]) { l.castShadow = true; l.shadow.mapSize.set(s, s); l.shadow.autoUpdate = false; l.shadow.normalBias = nb; l.shadow.bias = b; l.shadow.radius = rad; scene.add(l); scene.add(l.target); }
-    this.focus = new THREE.Vector3(1e9, 0, 0); this.nearR = 0; this.dirty = true; this.precip = null; this.state = {};
+    this.light = new THREE.DirectionalLight(0xffffff, 4); scene.add(this.light, this.light.target); this.csm = new GG.CSM(renderer, scene, q); this.csm.setLeaf(GG.T.leaf); if (q.probe) this.probe = new GG.Probe(renderer, scene, q, this.pm);
+    this.live = false; this.precip = null; this.state = {};
   }
   /* 依時辰、季節、天氣更新 */
   apply(e) {
@@ -91,26 +91,18 @@ GG.Sky = class {
     U.uSnow.value = snow; U.uWet.value = e.weather === 'rain' ? 1 : 0; U.uNight.value = smooth(5, -4, alt) * 1.0; GG.lampNight = smooth(4, -5, alt); U.uWind.value = e.weather === 'rain' ? 2.1 : 1;
     U.uBounce.value.copy(sunC).multiply(new THREE.Color(.62, .56, .48)).multiplyScalar(this.keyI * Math.max(.12, this.key.y) * .62 * (snow ? 1.5 : 1));
     this.light.color.copy(moonUp ? new THREE.Color(.62, .76, 1) : sunC); this.light.intensity = this.keyI; this.exposure = ex * 1.1; this.scene.environmentIntensity = envI * lerp(.74, 1.15, night);
-    this.refreshEnv(); this.focus.x = 1e9; this.farAt = performance.now() + (this.focus0 ? 320 : 0); this.focus0 = 1; this.farDirty = true; this.buildPrecip(e.weather);
+    this.light.position.copy(this.key).multiplyScalar(100); this.light.target.position.set(0, 0, 0); this.light.updateMatrixWorld(); this.light.target.updateMatrixWorld(); this.refreshEnv(); this.csm.allDue(); if (this.probe) this.probe.all = true; this.buildPrecip(e.weather);
   }
   refreshEnv() { const old = this.rt; this.envDome.material.uniforms.uT.value = this.dome.material.uniforms.uT.value; this.rt = this.pm.fromScene(this.envScene, .02, .1, 10); this.scene.environment = this.rt.texture; if (old) old.dispose(); }
-  /* 陰影：近級隨視點移動、遠級覆蓋全城；僅在需要時重繪 */
-  update(dt, cam, focus, camH) {
-    this.dome.material.uniforms.uT.value += dt; const K = this.key, R = clamp(48 + Math.max(0, camH - 4) * 1.5, 48, 320), moved = this.focus.distanceTo(focus) > R * .16 || Math.abs(R - this.nearR) > this.nearR * .16;
-    if (moved || this.dirty) {
-      this.focus.copy(focus); this.nearR = R; const c = this.light.shadow.camera, tx = 2 * R / this.light.shadow.mapSize.x; this.light.shadow.normalBias = Math.max(.05, tx * 1.5); c.left = -R; c.right = R; c.top = R; c.bottom = -R; c.near = 1; c.far = 700; c.updateProjectionMatrix();
-      // 對齊紋素避免閃爍
-      const m = new THREE.Matrix4().lookAt(K, new THREE.Vector3(), new THREE.Vector3(0, 1, 0)), inv = m.clone().invert(), p = focus.clone().applyMatrix4(inv); p.x = Math.round(p.x / tx) * tx; p.y = Math.round(p.y / tx) * tx; p.applyMatrix4(m);
-      this.light.target.position.copy(p); this.light.position.copy(p).addScaledVector(K, 350); this.light.target.updateMatrixWorld(); this.light.updateMatrixWorld(); this.light.shadow.needsUpdate = true;
-    }
-    if (this.dirty || this.farDirty && performance.now() >= this.farAt) { this.farDirty = false; const F = this.far, c = F.shadow.camera, s = 590; c.left = -s; c.right = s; c.top = s; c.bottom = -s; c.near = 1; c.far = 2600; c.updateProjectionMatrix(); F.target.position.set(0, 0, -90); F.position.copy(F.target.position).addScaledVector(K, 1300); F.target.updateMatrixWorld(); F.updateMatrixWorld(); F.shadow.needsUpdate = true; this.dirty = false; }
+  update(dt, cam, dir, hy) {
+    this.dome.material.uniforms.uT.value += dt; this.csm.update(cam, dir, hy, this.key, this.live);
     if (this.precip) { const u = this.precip.material.uniforms; u.uT.value += dt; u.uCam.value.copy(cam.position); }
   }
   buildPrecip(w) {
     const want = w === 'rain' || w === 'snow' ? w : null; if (this.pw === want) return; this.pw = want; if (this.precip) { this.scene.remove(this.precip); this.precip.geometry.dispose(); this.precip.material.dispose(); this.precip = null; } if (!want) return;
     const n = want === 'rain' ? this.q.rain : this.q.snow, r = GG.rng(5), g = new THREE.InstancedBufferGeometry(), rain = want === 'rain', a = new Float32Array(n * 4); for (let i = 0; i < n * 4; i++) a[i] = r();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('aR', new THREE.InstancedBufferAttribute(a, 4)); g.instanceCount = n;
-    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: { value: 0 }, uCam: { value: new THREE.Vector3() }, uC: U.uFogC, uK: { value: new THREE.Color(rain ? .75 : 1, rain ? .8 : 1, rain ? .9 : 1.03) } },
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, ...GG.REACT, uniforms: { uT: { value: 0 }, uCam: { value: new THREE.Vector3() }, uC: U.uFogC, uK: { value: new THREE.Color(rain ? .75 : 1, rain ? .8 : 1, rain ? .9 : 1.03) } },
       vertexShader: `attribute vec4 aR; uniform float uT; uniform vec3 uCam; varying vec2 vU; varying float vA; void main(){ float R=${rain ? '16.' : '22.'}; vec3 v=vec3(aR.x,aR.y,aR.z)*R*2.; float sp=${rain ? '17.+aR.w*5.' : '1.1+aR.w*.9'}; v.y-=uT*sp; ${rain ? 'v.x+=uT*1.6;' : 'v.x+=sin(uT*.7+aR.w*40.)*.9+uT*.7; v.z+=cos(uT*.6+aR.x*40.)*.8;'} vec3 q=mod(v-uCam,R*2.)-R; vec4 mv=viewMatrix*vec4(uCam+q,1.); ${rain ? 'mv.xy+=vec2(position.x*.006+position.y*.02,position.y*.34);' : 'mv.xy+=position.xy*(.014+aR.w*.022);'} vU=position.xy; vA=smoothstep(R,R*.5,length(q))*smoothstep(.6,2.2,length(q)); gl_Position=projectionMatrix*mv; }`,
       fragmentShader: `varying vec2 vU; varying float vA; uniform vec3 uC,uK; void main(){ float a=${rain ? '(1.-abs(vU.x))*(1.-vU.y*vU.y)*.30' : 'smoothstep(1.,.15,length(vU))*.92'}; gl_FragColor=vec4(mix(uC,uK,.6)*uK*(.35+.65*length(uC)),a*vA); }` });
     this.precip = new THREE.Mesh(g, m); this.precip.frustumCulled = false; this.precip.renderOrder = 2000; this.scene.add(this.precip);

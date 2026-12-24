@@ -13,16 +13,19 @@ function tex(c, o) {
   t.anisotropy = o.aniso || GG.ANISO || 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
   return t;
 }
-/* 高度場 → 法線貼圖（可平鋪） */
+/* 高度場 → 緊湊法線貼圖（可平鋪）：rg 法線、b 粗糙度、a 凹處遮蔽。o.rough 可給粗糙度場，o.cav 為遮蔽強度 */
 function normalMap(H, w, h, k, o) {
-  const c = cv(w, h), x = c.getContext('2d'), im = x.createImageData(w, h), d = im.data;
-  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-    const l = H[j * w + (i + w - 1) % w], r = H[j * w + (i + 1) % w], u = H[((j + h - 1) % h) * w + i], b = H[((j + 1) % h) * w + i];
-    let nx = (l - r) * k, ny = (b - u) * k; const L = 1 / Math.sqrt(nx * nx + ny * ny + 1), q = (j * w + i) * 4;
-    d[q] = (nx * L * .5 + .5) * 255; d[q + 1] = (ny * L * .5 + .5) * 255; d[q + 2] = (L * .5 + .5) * 255; d[q + 3] = 255;
-  }
-  x.putImageData(im, 0, 0); return tex(c, Object.assign({ linear: true }, o));
+  o = o || {}; const d = new Uint8Array(w * h * 4), R = o.rough, cav = o.cav === undefined ? 1.6 : o.cav, r = Math.max(2, Math.round(w / 170)), L1 = blurWrap(H, w, h, r);
+  for (let j = 0; j < h; j++) { const ju = (j + h - 1) % h * w, jd = (j + 1) % h * w, j0 = j * w; let q = (h - 1 - j) * w * 4; for (let i = 0; i < w; i++, q += 4) {
+    const nx = (H[j0 + (i ? i - 1 : w - 1)] - H[j0 + (i + 1 < w ? i + 1 : 0)]) * k, ny = (H[jd + i] - H[ju + i]) * k, L = 1 / Math.sqrt(nx * nx + ny * ny + 1);
+    d[q] = (nx * L * .5 + .5) * 255; d[q + 1] = (ny * L * .5 + .5) * 255; d[q + 2] = R ? clamp(R[j0 + i], 0, 1) * 255 : 128; d[q + 3] = clamp(1 - (L1[j0 + i] - H[j0 + i]) * cav, .2, 1) * 255; } }
+  return dataTex(d, w, h, Object.assign({ linear: true }, o));
 }
+function blurWrap(H, w, h, r) { const A = new Float32Array(w * h), B = new Float32Array(w * h), n = 1 / (2 * r + 1);
+  for (let j = 0; j < h; j++) { let s = 0; const q = j * w; for (let i = -r; i <= r; i++) s += H[q + (i + w) % w]; for (let i = 0; i < w; i++) { A[q + i] = s * n; s += H[q + (i + r + 1) % w] - H[q + (i - r + w) % w]; } }
+  for (let i = 0; i < w; i++) { let s = 0; for (let j = -r; j <= r; j++) s += A[(j + h) % h * w + i]; for (let j = 0; j < h; j++) { B[j * w + i] = s * n; s += A[(j + r + 1) % h * w + i] - A[(j - r + h) % h * w + i]; } } return B; }
+function dataTex(d, w, h, o) { o = o || {}; const t = new THREE.DataTexture(d, w, h, THREE.RGBAFormat, THREE.UnsignedByteType); t.colorSpace = o.linear ? THREE.NoColorSpace : THREE.SRGBColorSpace; if (o.repeat !== false) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = o.aniso || GG.ANISO || 8; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; }
+GG.dataTex = dataTex; GG.blurWrap = blurWrap;
 function canvasHeight(c) {
   const w = c.width, h = c.height, d = c.getContext('2d').getImageData(0, 0, w, h).data, H = new Float32Array(w * h);
   for (let i = 0; i < H.length; i++) H[i] = d[i * 4] / 255;
@@ -250,6 +253,8 @@ GG.buildTextures = function (q) {
   /* 條石板（御道、台明、墁地） 4m */
   { const w = N, n = noise(w, w, 4, 5, 31), n2 = noise(w, w, 32, 3, 32), H = new Float32Array(w * w), rows = 4, shade = GG.rng(5), S = []; for (let i = 0; i < 64; i++) S.push(shade());
     const c = pixels(w, w, (i, j, o) => { const fy = j / w * rows, m = Math.floor(fy), v0 = fy - m, fx = i / w * 2 + (m & 1) * .37 + m * .11, k = Math.floor(fx), u0 = fx - k, e = Math.min(u0 * 2, (1 - u0) * 2, v0, 1 - v0), q = j * w + i, jt = e < .012 ? .55 : e < .03 ? .85 : 1, s = S[((k % 2) + m * 2 + 8) % 64]; let v = (182 + s * 34 + (n[q] - .5) * 50 + (n2[q] - .5) * 30) * jt; H[q] = Math.min(1, e / .02) * .6 + n2[q] * .18; o[0] = v; o[1] = v * .985; o[2] = v * .95; }); T.slab = tex(c, { aniso: 16 }); T.slabN = normalMap(H, w, w, 2.2, { aniso: 16 }); }
+  /* 青白石面（無縫，3m）：細鏨痕、磨光處與水漬 */
+  { const w = N, n = noise(w, w, 4, 5, 33), n2 = noise(w, w, 48, 3, 34), n3 = noise(w, w, 9, 3, 35), H = new Float32Array(w * w), Ro = new Float32Array(w * w), F = Math.PI * 2 * 64 / w; T.flag = tex(pixels(w, w, (i, j, o) => { const q = j * w + i, a = n[q], b = n2[q], c = n3[q], ch = Math.sin((i + j * 2) * F + c * 14) * clamp((c - .42) * 5, 0, 1); H[q] = b * .34 + a * .3 + ch * .05; Ro[q] = .5 + (b - .5) * .5 - clamp((a - .52) * 1.6, 0, .28); const v = 196 + (a - .5) * 46 + (b - .5) * 40 + ch * 5, st = Math.max(0, c - .56) * 90; o[0] = v - st * .4; o[1] = v * .995 - st * .55; o[2] = v * .975 - st * .95; }), { aniso: 16 }); T.flagN = normalMap(H, w, w, 3.2, { aniso: 16, rough: Ro }); }
   /* 墁地城磚 4.8m：十字縫 */
   const bricks = (seed, nx, ny, base, jitter, joint, k, moss) => { const w = N, n = noise(w, w, 5, 5, seed), n2 = noise(w, w, 48, 2, seed + 1), H = new Float32Array(w * w), r = GG.rng(seed), S = []; for (let i = 0; i < nx * ny; i++) S.push(r());
     const jx = joint * nx, jy = joint * ny; const c = pixels(w, w, (i, j, o) => { const fy = j / w * ny, m = Math.floor(fy), v0 = fy - m, fx = i / w * nx + (m & 1) * .5, kk = Math.floor(fx) % nx, u0 = fx - Math.floor(fx), ex = Math.min(u0, 1 - u0) / jx, ey = Math.min(v0, 1 - v0) / jy, e = Math.min(ex, ey), q = j * w + i, s = S[m * nx + kk]; let v = base[0] + (s - .5) * jitter + (n[q] - .5) * 46 + (n2[q] - .5) * 30; const g = clamp(e, 0, 1), wear = (n[q] > .6 ? .2 : 0); H[q] = Math.min(1, e * .7) * (.8 + s * .4) + n2[q] * .25 - wear; const mo = moss && g < 1 ? (1 - g) * Math.max(0, n[q] - .45) * 4 : 0; v *= .62 + .38 * g; o[0] = v * base[1] - mo * 26; o[1] = v * base[2] - mo * 2; o[2] = v * base[3] - mo * 34; }); return [tex(c, { aniso: 16 }), normalMap(H, w, w, k, { aniso: 16 })]; };

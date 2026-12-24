@@ -93,6 +93,15 @@ class Bucket {
   }
 }
 
+/* 銅器、鎏金：以鄰點法線估計凸凹，寫入 uv（x 凸度、y 凹度），供著色器決定磨亮與積鏽 */
+function curvUV(b) {
+  const n = b.n, K = new Map(), id = new Int32Array(n), P = b.pos, N = b.nor; let m = 0; for (let i = 0; i < n; i++) { const k = Math.round(P[i * 3] * 400) + ',' + Math.round(P[i * 3 + 1] * 400) + ',' + Math.round(P[i * 3 + 2] * 400); let q = K.get(k); if (q === undefined) K.set(k, q = m++); id[i] = q; }
+  const M = new Float32Array(m * 3), S = new Float32Array(m), W = new Float32Array(m); for (let i = 0; i < n; i++) { const q = id[i] * 3; M[q] += N[i * 4]; M[q + 1] += N[i * 4 + 1]; M[q + 2] += N[i * 4 + 2]; } for (let i = 0; i < m; i++) { const l = Math.hypot(M[i * 3], M[i * 3 + 1], M[i * 3 + 2]) || 1; M[i * 3] /= l; M[i * 3 + 1] /= l; M[i * 3 + 2] /= l; }
+  for (let i = 0; i < b.ni; i += 3) for (let e = 0; e < 3; e++) { const a = b.idx[i + e], c = b.idx[i + (e + 1) % 3], dx = P[c * 3] - P[a * 3], dy = P[c * 3 + 1] - P[a * 3 + 1], dz = P[c * 3 + 2] - P[a * 3 + 2], l = Math.hypot(dx, dy, dz); if (l < 1e-4) continue; const A = id[a], B = id[c], w = 1 / Math.max(l, .01); S[A] -= (M[A * 3] * dx + M[A * 3 + 1] * dy + M[A * 3 + 2] * dz) / l * w; W[A] += w; S[B] += (M[B * 3] * dx + M[B * 3 + 1] * dy + M[B * 3 + 2] * dz) / l * w; W[B] += w; }
+  for (let i = 0; i < n; i++) { const q = id[i], k = W[q] ? S[q] / W[q] : 0; b.uv[i * 2] = clamp(k * 2.2, 0, 1); b.uv[i * 2 + 1] = clamp(-k * 2.6, 0, 1); }
+}
+const CAV = { bronze: 1, metal: 1 };
+
 const CHUNK = GG.CHUNK = 120;
 
 class Builder {
@@ -319,7 +328,7 @@ class Builder {
   flush(mats, opts) {
     opts = opts || {}; const out = {};
     for (const b of this.map.values()) {
-      if (!b.ni) continue;
+      if (!b.ni) continue; if (CAV[b.mat]) curvUV(b);
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(b.pos.slice(0, b.n * 3), 3));
       g.setAttribute('normal', new THREE.BufferAttribute(b.nor.slice(0, b.n * 4), 4, true));
@@ -342,7 +351,7 @@ class Builder {
   /* 單一材質幾何（供實例化使用） */
   geometry(mat) {
     let r = null;
-    for (const b of this.map.values()) if (b.mat === mat) {
+    for (const b of this.map.values()) if (b.mat === mat) { if (CAV[mat]) curvUV(b);
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.BufferAttribute(b.pos.slice(0, b.n * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(b.nor.slice(0, b.n * 4), 4, true));
       g.setAttribute('uv', new THREE.BufferAttribute(b.uv.slice(0, b.n * 2), 2)); g.setAttribute('color', new THREE.BufferAttribute(b.col.slice(0, b.n * 4), 4, true));

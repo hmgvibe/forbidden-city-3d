@@ -152,6 +152,24 @@ GG.buildSplat = function (D, extra) {
   const t = GG.mkTex(cv, { linear: true, repeat: false }); t.generateMipmaps = true; GG.splat.value = t; GG.splatCanvas = cv; return t;
 };
 /* 帶洞地面 */
+/* ---------- 御道與甬路：青白石板逐塊鋪砌，中列大石、兩側牙石，板邊倒角相接成縫 ---------- */
+const WAYS = GG.WAYS = [ // [x0,z0,x1,z1,中列板寬(0＝單列),板長範圍]
+  [-1.72, 325, 1.72, 760, 2.6], [-1.72, 230, 1.72, 299, 2.6], [-1.72, 92, 1.72, 197, 2.6], [-1.72, -204, 1.72, -171, 2.6], [-1.72, -594, 1.72, -576, 2.6], [-1.72, -461, 1.72, -429, 2.6], [-2.5, -684, 2.5, -594, 3.9],
+  ...[-15.5, 15.5].flatMap(x => [[x - .8, 325, x + .8, 362], [x - .8, 96, x + .8, 197]]), ...[160, 125].flatMap(z => [[-97, z - .8, -1.74, z + .8], [1.74, z - .8, 97, z + .8]]), [-109, 299.6, 109, 301.4], [-95, -174.8, -1.74, -173], [1.74, -174.8, 95, -173],
+  [184.3, 220, 187.3, 262, 2.2], [-221, 220, -218, 262, 2.2], [291.8, -234, 294.8, -150, 2.2], [-222.8, -176, -219.8, -160, 2.2]
+];
+GG.flagStone = function (B, x0, z0, x1, z1, y, R, o) {
+  o = o || {}; const b = o.bevel || .016, dp = o.drop || .014, t = () => y + (R() - .5) * (o.rough === undefined ? .007 : o.rough), h = [t(), t(), t(), t()], v = .80 + R() * .30, w = R(), c = w < .16 ? C(0xd8cdb8) : w < .5 ? C(0xcfd0cb) : C(0xc2c6c6), col = GG.mul(c, v), dk = GG.mul(c, v * .62), ou = R() * 3, ov = R() * 3, sw = R() < .5, f = R() < .5 ? -1 : 1;
+  const uv = (x, z) => sw ? [ou + z * f, ov + x] : [ou + x * f, ov - z], P = [[x0, z1], [x1, z1], [x1, z0], [x0, z0]], I = [[x0 + b, z1 - b], [x1 - b, z1 - b], [x1 - b, z0 + b], [x0 + b, z0 + b]], k = B.bucket('flag'); k.need(20, 30);
+  const V = (p, yy, nx, ny, nz, cc, s) => { const u = uv(p[0], p[1]); return B.vert(k, p[0], yy, p[1], nx, ny, nz, u[0], u[1], cc, s); }, nx = (h[0] + h[3] - h[1] - h[2]) / 2 / (x1 - x0), nz = (h[2] + h[3] - h[0] - h[1]) / 2 / (z1 - z0) * 1;
+  const q = I.map((p, i) => V(p, h[i], nx, 1, nz, col, 1)); B.tri(k, q[0], q[1], q[2]); B.tri(k, q[0], q[2], q[3]);
+  [[0, 1, 0, 1], [1, 2, 1, 0], [2, 3, 0, -1], [3, 0, -1, 0]].forEach(([i, j, ax, az]) => { const a = V(P[i], y - dp, ax, 1.1, az, dk, .5), e = V(P[j], y - dp, ax, 1.1, az, dk, .5), g = V(I[j], h[j], ax, 1.6, az, col, .95), m = V(I[i], h[i], ax, 1.6, az, col, .95); B.tri(k, a, e, g); B.tri(k, a, g, m); });
+};
+GG.buildWay = function (B, holes) {
+  const R = GG.rng(1420), wet = (x, z) => holes.some(h => GG.inPoly(h, x, z)), Y = .034;
+  const strip = (x0, z0, x1, z1, l0, l1) => { const ew = x1 - x0 > z1 - z0, a = ew ? x0 : z0, e = ew ? x1 : z1; let p = a; while (p < e - .01) { let l = l0 + R() * (l1 - l0); if (e - p - l < l0 * .6) l = e - p; const X0 = ew ? p : x0, X1 = ew ? p + l : x1, Z0 = ew ? z0 : p, Z1 = ew ? z1 : p + l, cx = (X0 + X1) / 2, cz = (Z0 + Z1) / 2; p += l; if (wet(cx, cz) || wet(X0, Z0) || wet(X1, Z1) || wet(X0, Z1) || wet(X1, Z0)) continue; B.begin(cx, cz); GG.flagStone(B, X0, Z0, X1, Z1, Y, R); } };
+  for (const [x0, z0, x1, z1, m] of WAYS) { const ew = x1 - x0 > z1 - z0, W = ew ? z1 - z0 : x1 - x0; if (!m) { strip(x0, z0, x1, z1, .9, 1.7); continue; } const e = (W - m) / 2; if (ew) { strip(x0, z0 + e, x1, z1 - e, 1.1, 1.6); strip(x0, z0, x1, z0 + e, .9, 1.9); strip(x0, z1 - e, x1, z1, .9, 1.9); } else { strip(x0 + e, z0, x1 - e, z1, 1.1, 1.65); strip(x0, z0, x0 + e, z1, .9, 1.9); strip(x1 - e, z0, x1, z1, .9, 1.9); } }
+};
 GG.groundPlane = function (B, holes, waterY) {
   const O = 1700; B.begin(0, 0); B.poly('ground', [[-O, -O - 200], [O, -O - 200], [O, O], [-O, O]], holes, 0, W3, 1);
   for (const h of holes) { // 駁岸

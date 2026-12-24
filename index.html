@@ -91,9 +91,12 @@
     <div class="seg" id="s-snd" role="group" aria-label="聲音"></div>
     <h2><label for="sens">環視靈敏度</label></h2>
     <input id="sens" type="range" min="0.3" max="2.2" step="0.05" value="1">
+    <h2>飛覽時抬頭低頭</h2>
+    <div class="seg" id="s-fly" role="group" aria-label="飛覽時抬頭低頭"></div>
+    <p class="note" id="fly-note"></p>
     <h2>操作</h2>
     <dl class="kbd desk">
-      <dt>W A S D</dt><dd>行走或飛行</dd><dt>滑鼠</dt><dd>點畫面鎖定後環視，Esc 放開</dd><dt>Shift</dt><dd>快步、加速</dd><dt>空白鍵</dt><dd>跳躍；飛覽時上升</dd><dt>C</dt><dd>飛覽時下降</dd><dt>滾輪</dt><dd>步行時望遠；飛覽時調速</dd><dt>F</dt><dd>步行與飛覽切換</dd><dt>M</dt><dd>輿圖</dd><dt>I</dt><dd>目前景點介紹</dd><dt>T</dt><dd>導覽</dd><dt>E</dt><dd>摸貓</dd><dt>H</dt><dd>隱藏介面</dd>
+      <dt>W A S D</dt><dd>行走或飛行</dd><dt>滑鼠</dt><dd>點畫面鎖定後環視，Esc 放開</dd><dt>Shift</dt><dd>快步、加速</dd><dt>空白鍵</dt><dd>跳躍；飛覽時上升</dd><dt>C</dt><dd>飛覽時下降</dd><dt>Q E</dt><dd>飛覽時轉向</dd><dt>滾輪</dt><dd>步行時望遠；飛覽時調速</dd><dt>F</dt><dd>步行與飛覽切換</dd><dt>M</dt><dd>輿圖</dd><dt>I</dt><dd>目前景點介紹</dd><dt>T</dt><dd>導覽</dd><dt>E</dt><dd>摸貓</dd><dt>H</dt><dd>隱藏介面</dd>
     </dl>
     <dl class="kbd touch">
       <dt>左下拖曳</dt><dd>行走或飛行</dd><dt>右側滑動</dt><dd>環視</dd><dt>輕點</dt><dd>靠近時摸貓</dd>
@@ -124,6 +127,7 @@
 <script src="js/core.js"></script>
 <script src="js/textures.js"></script>
 <script src="js/materials.js"></script>
+<script src="js/shadow.js"></script>
 <script src="js/sculpt.js"></script>
 <script src="js/roof.js"></script>
 <script src="js/hall.js"></script>

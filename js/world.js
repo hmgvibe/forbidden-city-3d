@@ -108,7 +108,7 @@ GG.World = class {
     const D = window.GG_DATA, B = this.B, q = this.q, E = GG.build, S = [], add = (n, w, f) => S.push([n, w, f]); const holes = this.holes = D.water.concat([[[-267, -50.6], [-267, -43.8], [-250.4, -43.8], [-250.4, -50.6]]], MOAT);
     add('燒製琉璃、繪製彩畫', 14, () => { GG.T = GG.buildTextures(q); });
     add('備料開工', 3, () => { GG.buildSplat(D, s => this.splat(s)); GG.buildMaterials(GG.T, q); GG.buildInstances(); GG.buildSculpts(q); buildTrees(q); });
-    add('平整地基，疏濬護城河', 2, () => { GG.groundPlane(B, holes, WY); GG.buildHill(B); this.moatEdge(B); });
+    add('平整地基，疏濬護城河', 2, () => { GG.groundPlane(B, holes, WY); GG.buildWay(B, holes); GG.buildHill(B); this.moatEdge(B); });
     add('砌築三臺，豎立太和、中和、保和三殿', 8, () => { E.outer(B); });
     add('築城牆、午門與角樓', 8, () => { E.wumen(B); E.walls(B); });
     add('營建乾清宮、交泰殿、坤寧宮', 6, () => { E.inner(B); });
@@ -124,15 +124,13 @@ GG.World = class {
     return S;
   }
   splat(s) {
-    const { rect, line, G, ST } = s; rect(-1.7, 325, 1.7, 760, ST); rect(-1.7, 230, 1.7, 299, ST); rect(-1.7, 92, 1.7, 197, ST); rect(-1.7, -204, 1.7, -171, ST); rect(-1.7, -594, 1.7, -576, ST); rect(-1.7, -461, 1.7, -429, ST); rect(-2.5, -684, 2.5, -594, ST);
-    for (const x of [-15.5, 15.5]) { rect(x - .8, 325, x + .8, 362, ST); rect(x - .8, 96, x + .8, 197, ST); } for (const z of [160, 125]) rect(-97, z - .8, 97, z + .8, ST); rect(-109, 299.6, 109, 301.4, ST); rect(-95, -174.8, 95, -173, ST);
-    for (const x of [185.8, -219.5]) rect(x - 1.5, 220, x + 1.5, 262, ST); rect(291.8, -234, 294.8, -150, ST); rect(-222.8, -176, -219.8, -160, ST);
+    const { rect, line, G, ST } = s;
     rect(-212, -1210, 215, -686, G); for (const p of GG.hillPaths) line(p, 4.2, ST); rect(-20, -735, 24, -686, '#000'); rect(-32, -1210, 42, -1095, '#000');
   }
   moatEdge(B) { for (const P of MOAT) { const n = P.length; let ar = 0; for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n]; ar += a[0] * b[1] - b[0] * a[1]; } const o = ar > 0 ? 1 : -1; for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = (b[1] - a[1]) / l * o * .3, nz = -(b[0] - a[0]) / l * o * .3; GG.parapet(B, a[0] + nx, a[1] + nz, b[0] + nx, b[1] + nz, 0, { h: .95 }); } } }
   commit() {
     const G = this.B.flush(GG.M, { lod: this.lod }); this.tris = this.B.tris; for (const k in G) { this.scene.add(G[k]); this.layers[k] = G[k]; } this.B = null;
-    for (const k in GG.SC) { const s = GG.SC[k]; if (s.count) (s.layer && this.layers[s.layer] || this.scene).add(s.build()); else { s.sets = []; s.group = new THREE.Group(); } }
+    for (const k in GG.SC) { const s = GG.SC[k]; if (s.count) { (s.layer && this.layers[s.layer] || this.scene).add(s.build()); if (/^L_/.test(k)) for (const m of s.group.children) m.userData.leaf = true; } else { s.sets = []; s.group = new THREE.Group(); } }
     this.plaques(); const FAR = { coffer: 170, floor: 190, bronze: 300, rafter: 400, relief: 420, pebble: 200, cloth: 200 }; this.mid = []; this.scene.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.name && !o.userData.lod) { const f = FAR[o.name.split('/')[0]]; if (f) { o.userData.far = f; this.mid.push(o); } } if (o.isMesh && o.name && /^(gray|plaster|glaze|ground)\//.test(o.name)) { const c = o.geometry.boundingSphere.center; if (Math.abs(c.x) > 470 || c.z > 700 || c.z < -1240) o.castShadow = false; } });
   }
   plaques() {
