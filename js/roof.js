@@ -19,7 +19,7 @@ function slope(B, s) {
   { const a = pt(0, 0), b = pt(0, .02); s.v1 = E.DL * k0 / (Math.hypot(a[1] - b[1], a[2] - b[2]) / .02); s.two = s.fascia !== false && s.vs > s.v1 * 1.6; }
   if (s.vs > 0) { // 椽望底面：外段望板承飛椽，內段檐椽
     const rows = s.two ? [[0, s.v1, -E.TB * k0, 1, .74, .62], [s.v1, s.vs, -th, 2, .66, .46]] : [[0, s.vs, -th, 2, .74, .46]];
-    for (const [a, b, dy, n, k1, k2] of rows) B.grid('rafter', nuBase, n, (i, j, p) => { const v = lerp(a, b, j), q = pt(i * 2 - 1, v, dy); p[0] = q[0]; p[1] = q[1]; p[2] = q[2] - (a ? 0 : .03 * (1 - j)); p[3] = q[3] / (pitch * 1.05) + .5; p[4] = v * 8; p[5] = lerp(k1, k2, j); }, C(0xffffff), true);
+    for (const [a, b, dy, n0, k1, k2] of rows) { const n = Math.max(n0, Math.ceil((b - a) * s.nv * 1.02)); B.grid('rafter', nuBase, n, (i, j, p) => { const v = lerp(a, b, j), q = pt(i * 2 - 1, v, dy); p[0] = q[0]; p[1] = q[1]; p[2] = q[2] - (a ? 0 : .03 * (1 - j)); p[3] = q[3] / (pitch * 1.05) + .5; p[4] = v * 8; p[5] = lerp(k1, k2, j); }, C(0xffffff), true); }
   }
   if (s.fascia !== false) GG.eaveRow(B, s, e, bands[0][2]);
 }

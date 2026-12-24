@@ -60,16 +60,16 @@ GG.inst = inst;
 /* ---------- 欄杆：折線 pts=[[x,z] 或 [x,y,z]] ---------- */
 GG.rail = function (B, pts, y, o) {
   o = o || {}; const sp = o.sp || 1.55, H = o.h || 1, P = pts.map(p => p.length === 3 ? p : [p[0], y, p[1]]), n = P.length;
-  const post = (p, dir) => { inst(B, 'post', p[0], p[1], p[2], [1, 0, 0], [0, H, 0], [0, 0, 1]); if (H > .9 && GG.SC.postc) inst(B, 'postc', p[0], p[1], p[2], [1, 0, 0], [0, H, 0], [0, 0, 1]); if (o.chi && dir) for (const n of ['chi', 'chiF']) inst(B, n, p[0] + dir[0] * .12, p[1] - .22, p[2] + dir[1] * .12, [dir[1], 0, -dir[0]], [0, 1, 0], [dir[0], 0, dir[1]]); };
+  let pk = 0; const post = (p, dir) => { if (o.lion && GG.SC.plion0) { const S = GG.SC.postS ? 'postS' : 'post', y = GG.SC.postS ? 1.068 : 1.43; inst(B, S, p[0], p[1], p[2], [1, 0, 0], [0, H, 0], [0, 0, 1]); inst(B, 'plion' + (pk++ & 1), p[0], p[1] + y * H, p[2], [-dir[1], 0, dir[0]], [0, 1, 0], [-dir[0], 0, -dir[1]]); return; } inst(B, 'post', p[0], p[1], p[2], [1, 0, 0], [0, H, 0], [0, 0, 1]); if (H > .9 && GG.SC.postc) inst(B, 'postc', p[0], p[1], p[2], [1, 0, 0], [0, H, 0], [0, 0, 1]); if (o.chi && dir) for (const n of ['chi', 'chiF']) inst(B, n, p[0] + dir[0] * .12, p[1] - .22, p[2] + dir[1] * .12, [dir[1], 0, -dir[0]], [0, 1, 0], [dir[0], 0, dir[1]]); };
   for (let i = 0; i < n - 1; i++) {
     const a = P[i], b = P[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], L = Math.hypot(dx, dz); if (L < .3) continue;
     const k = Math.max(1, Math.round(L / sp)), nx = dz / L * (o.side || 1), nz = -dx / L * (o.side || 1);
     for (let j = 0; j < k; j++) {
       const t = j / k, p = [a[0] + dx * t, a[1] + dy * t, a[2] + dz * t];
-      if (!(i === 0 && j === 0 && o.skip0)) post(p, o.chi ? [nx, nz] : null);
+      if (!(i === 0 && j === 0 && o.skip0)) post(p, o.chi || o.lion ? [nx, nz] : null);
       const s = 1 - .22 * k / L; inst(B, 'panel', p[0] + dx * .5 / k, p[1] + dy * .5 / k, p[2] + dz * .5 / k, [dx / k * s, dy / k * s, dz / k * s], [0, H, 0], [nx, 0, nz]);
     }
-    if (i === n - 2 && !o.skip1) post(b, o.chi ? [nx, nz] : null);
+    if (i === n - 2 && !o.skip1) post(b, o.chi || o.lion ? [nx, nz] : null);
     if (o.solid !== false) { const p = B.world(a[0], a[1], a[2]), q = B.world(b[0], b[1], b[2]); PH.segs.push([p[0], p[2], q[0], q[2], .16, Math.min(p[1], q[1]) - .1, Math.max(p[1], q[1]) + 1.2]); }
   }
 };
@@ -176,8 +176,8 @@ function entablature(B, W, D, y, o) {
       if (o.queti && (o.quetiF ? o.quetiF.indexOf(i) >= 0 : true)) { const q = uvOf('QUETI'), qw = Math.min(w * .27, 1.5), qh = qw * .42; for (const s of [0, 1]) { const X0 = s ? b - o.r : a + o.r, X1 = s ? X0 - qw : X0 + qw, lo = Math.min(X0, X1), hi = Math.max(X0, X1), uv = s ? [q[2], q[1], q[0], q[3]] : q; B.quad('atlas', [lo, y - bh - qh, hd + .05], [hi, y - bh - qh, hd + .05], [hi, y - bh, hd + .05], [lo, y - bh, hd + .05], uv, WHITE, .65); B.quad('atlas', [hi, y - bh - qh, hd - .05], [lo, y - bh - qh, hd - .05], [lo, y - bh, hd - .05], [hi, y - bh, hd - .05], [uv[2], uv[1], uv[0], uv[3]], WHITE, .4); } }
     }
     if (dg > 0) { // 斗栱帶：遠景貼圖＋近景立體
-      const u = uvOf('DOUGONG'), sp = o.dsp || dg * .82, cnt = Math.max(2, Math.round(L / sp)), s = L / cnt, nq = Math.max(1, Math.round(cnt / 8)), ow = o.d3 ? .04 : dg * .55;
-      for (let k = 0; k < nq; k++) { const a = -L / 2 + L * k / nq, b = -L / 2 + L * (k + 1) / nq; const ea = k === 0 ? ow : 0, eb = k === nq - 1 ? ow : 0; B.quad('atlas', [a, y, hd + .06], [b, y, hd + .06], [b + eb, y + dg, hd + .06 + ow], [a - ea, y + dg, hd + .06 + ow], u, o.d3 ? GG.mul(WHITE, .55) : WHITE, [.5, .5, .36, .36]); B.quad('atlas', [a - ea, y + dg, hd + .06 + ow], [b + eb, y + dg, hd + .06 + ow], [b, y + dg + .5, hd + .06], [a, y + dg + .5, hd + .06], uvOf('SW_G'), GG.mul(WHITE, .5), .3); }
+      const u = uvOf('DOUGONG'), sp = o.dsp || dg * .82, cnt = Math.max(2, Math.round(L / sp)), s = L / cnt, nq = Math.max(1, Math.round(cnt / 8)), ow = o.d3 ? .04 : dg * .55, gp = x => o.gap ? o.gap(L / 2 - Math.abs(x)) : .5;
+      for (let k = 0; k < nq; k++) { const a = -L / 2 + L * k / nq, b = -L / 2 + L * (k + 1) / nq; const ea = k === 0 ? ow : 0, eb = k === nq - 1 ? ow : 0; B.quad('atlas', [a, y, hd + .06], [b, y, hd + .06], [b + eb, y + dg, hd + .06 + ow], [a - ea, y + dg, hd + .06 + ow], u, o.d3 ? GG.mul(WHITE, .55) : WHITE, [.5, .5, .36, .36]); { const A = a - ea, E = b + eb, ns = o.gap && nq < 9 ? 4 : o.gap && (k < 2 || k > nq - 3) ? 3 : 1; for (let i = 0; i < ns; i++) { const p = lerp(A, E, i / ns), q = lerp(A, E, (i + 1) / ns), p1 = lerp(a, b, i / ns), q1 = lerp(a, b, (i + 1) / ns); B.quad('atlas', [p, y + dg, hd + .06 + ow], [q, y + dg, hd + .06 + ow], [q1, y + dg + gp(q1), hd + .06], [p1, y + dg + gp(p1), hd + .06], uvOf('SW_G'), GG.mul(WHITE, .5), .3); } } }
       if (o.d3) for (let k = 0; k <= cnt; k++) { if (k === cnt && i > 1) continue; if (k === 0 && i > 1) continue; const x = -L / 2 + k * s; if (o.skipDg && o.skipDg(i, x)) continue; GG.inst(B, (dg >= 1.0 ? 'dg3' : 'dg2') + ((k + i) & 1 ? 'a' : 'b'), x, y, hd + .04, [s * .98, 0, 0], [0, dg, 0], [0, 0, dg * .95]); }
     }
   });
@@ -226,7 +226,11 @@ GG.hall = function (B, s) {
   // 檐下
   lay('beams');
   const bType = s.beam || (major ? 'HEXI' : 'XUAN');
-  entablature(B, W, D, h, { bh, dg, beam: bType, xs, zs, major, two: porch > 0 || s.open || s.inside, queti: major && (porch || s.open) && s.queti !== false, quetiF: around || s.open ? null : [0], r, d3: s.d3 === undefined ? major || (dg >= .32 && !s.lite && !!GG.Q.join) : s.d3, dsp: s.dsp });
+  /* 斗栱頂到望板底的填板：高度隨屋面曲線與翼角起翹而變，既不漏天也不穿瓦 */
+  const gapFn = (v, H, off, A, Z, flat) => { const c = s.c || .36, th = (s.ro && s.ro.th) || (major ? .42 : .32), li = flat ? 0 : s.lift === undefined ? (major ? 1.15 : .5) : s.lift, y = off + H * GG.roofProf(v, c) - th * .55, Lc = Math.min(A, Z) * .62 + 1, k0 = v >= .55 ? 0 : Math.pow(1 - v / .55, 1.6); return q => Math.max(.03, y + li * k0 * (q >= Lc ? 0 : Math.pow(1 - Math.max(0, q) / Lc, 2.1))); };
+  const gapMain = (w, d) => { const Z = d / 2 + ov, H = s.rise, v = Math.min(ov / Z, 1); const off = .28 - v * H * (1 - (s.c || .36)) * .92, sk = s.roof === 'skirt' && s.ro; if (sk && sk.d) return gapFn(Math.min(1, ov / sk.d), sk.H || H, off, w / 2 + ov, Z); return gapFn(v, H, off, w / 2 + ov, Z, s.roof === 'gable' || s.roof === 'juanpeng'); };
+  const gapLow = () => { const ins = s.dbl.d, run = ins + ov - .1, sH = s.dbl.sH || (ins + ov) * .5; return gapFn(ov / run, sH, .28 - ov * (sH / run) * .72, W / 2 + ov, D / 2 + ov); };
+  entablature(B, W, D, h, { gap: s.dbl ? gapLow() : gapMain(W, D), bh, dg, beam: bType, xs, zs, major, two: porch > 0 || s.open || s.inside, queti: major && (porch || s.open) && s.queti !== false, quetiF: around || s.open ? null : [0], r, d3: s.d3 === undefined ? major || (dg >= .32 && !s.lite && !!GG.Q.join) : s.d3, dsp: s.dsp });
   const hiC = s.inside && s.ceil && ar0; if (s.inside) { const w = wbox(B, -hx, zB, hx, zP); GG.ROOMS.push([w[0], w[1], w[2], w[3], w[4] - .5, w[4] + (s.ceil || h) + .5]); }
   if (porch && !around && !hiC) { // 廊內天花
     B.quad('coffer', [-W / 2, h - .02, zP], [W / 2, h - .02, zP], [W / 2, h - .02, D / 2], [-W / 2, h - .02, D / 2], [0, 0, Math.round(W / .9), Math.max(1, Math.round(porch / .9))], WHITE, .28); if (s.inside) { B.quad('coffer', [-W / 2, h - .02, zB], [W / 2, h - .02, zB], [W / 2, h - .02, zP], [-W / 2, h - .02, zP], [0, 0, Math.round(W / .9), Math.round((zP - zB) / .9)], WHITE, .16); } }
@@ -252,7 +256,7 @@ GG.hall = function (B, s) {
     lay('body2'); // 上層檐下牆帶
     B.box('paint', -W2 / 2, ye + sH - .6, -D2 / 2, W2 / 2, yU, D2 / 2, C(0x7a2118), { f: 'nsew', sky: .5 }); for (const x of xs2) for (const z of [-D2 / 2, D2 / 2]) column(B, x, z, ye + sH - .4, yU, r * .9, { bh: bh2, sky: .6 });
     if (e.win) sides(B, W2, D2, (i, Ln, hd) => { const q = i < 2 ? xs2 : zs2; for (let k = 0; k < q.length - 1; k++) { const u = uvOf('TRANS'); B.quad('atlas', [q[k] + r, ye + sH + .5, hd + .05], [q[k + 1] - r, ye + sH + .5, hd + .05], [q[k + 1] - r, yU - bh2, hd + .05], [q[k] + r, yU - bh2, hd + .05], u, WHITE, .5); } });
-    entablature(B, W2, D2, yU, { bh: bh2, dg: dg2, beam: bType, xs: xs2, zs: zs2, major, r, d3: s.d3 === undefined ? major || (dg >= .32 && !s.lite && !!GG.Q.join) : s.d3, dsp: s.dsp });
+    entablature(B, W2, D2, yU, { gap: gapMain(W2, D2), bh: bh2, dg: dg2, beam: bType, xs: xs2, zs: zs2, major, r, d3: s.d3 === undefined ? major || (dg >= .32 && !s.lite && !!GG.Q.join) : s.d3, dsp: s.dsp });
     lay('roof2'); const Z = D2 / 2 + ov, H = s.rise, yE = eaveAt(y3, Z, H, s.c || .36); topY = yE + H;
     GG.roof(B, Object.assign({}, rp, { type: s.roof, A: W2 / 2 + ov, Z, H, y: yE }));
   } else {

@@ -31,6 +31,7 @@ GG.stoneInstances = function (q) {
     turn(b, 0, 0, [[.108, .958, 0, .8], [.130, .975, .12, .8], [.132, .990, .26], [.104, 1.012, .5, .7], [.128, 1.032, .74], [.133, 1.050, .9], [.122, 1.066, 1, .85]], PETAL, 20, 1, 1);
     turn(b, 0, 0, [[.117, 1.062, 0, .85], [.120, 1.075, .04], [.120, 1.352, .90], [.114, 1.384, .97]], HEAD, 22, 1, 1); turn(b, 0, 0, [[.114, 1.384, .1], [.096, 1.408, .3], [.060, 1.426, .6], [.0005, 1.434, 1]], PLAIN, 16, 1, 1);
   });
+  const seat = mk(b => { box(b, -.12, 0, -.12, .12, .90, .12, 'nsew', SHAFT); box(b, -.128, .885, -.128, .128, .915, .128, 'bnsew'); box(b, -.142, .915, -.142, .142, .958, .142, 'tbnsew'); turn(b, 0, 0, [[.108, .958, 0, .8], [.130, .975, .12, .8], [.132, .990, .26], [.104, 1.012, .5, .7], [.128, 1.032, .74], [.140, 1.050, .9], [.140, 1.068, 1, .9]], PETAL, 20, 1, 1); turn(b, 0, 0, [[.140, 1.068, .1], [.0005, 1.069, 1]], PLAIN, 16, 1, 1); });
   const postF = mk(b => { box(b, -.12, 0, -.12, .12, .94, .12, 'nsew', SHAFT); turn(b, 0, 0, [[.135, .94, 0], [.118, 1.0, .1], [.118, 1.37, .96], [.0005, 1.43, 1]], HEAD, 6, 1, 1); });
   const O = (cy, a, h, c) => [[a, cy - h + c], [a, cy + h - c], [a - c, cy + h], [-a + c, cy + h], [-a, cy + h - c], [-a, cy - h + c], [-a + c, cy - h], [a - c, cy - h]];
   const lit = (ny) => ny > 0 ? 1 : ny < -.01 ? .55 : .92;
@@ -42,6 +43,6 @@ GG.stoneInstances = function (q) {
   });
   const panelF = mk(b => { box(b, -.5, 0, -.07, .5, .57, .07, 'nst', PANEL); box(b, -.5, .74, -.08, .5, .86, .08, 'nstb'); for (const x of [-.5, 0, .5]) box(b, x - .05, .57, -.045, x + .05, .74, .045, 'nsew'); });
   const o = k => ({ dist: k * q.lod, cell: 60 });
-  S.post = new GG.Scatter('post', post, postF, M.rail, o(30)); S.panel = new GG.Scatter('panel', panel, panelF, M.rail, o(30)); delete S.postc;
+  S.post = new GG.Scatter('post', post, postF, M.rail, o(30)); S.panel = new GG.Scatter('panel', panel, panelF, M.rail, o(30)); S.postS = new GG.Scatter('postS', seat, seat, M.rail, o(30)); delete S.postc;
 };
 })();

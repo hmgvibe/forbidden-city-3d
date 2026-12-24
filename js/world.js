@@ -69,7 +69,7 @@ GG.World = class {
   steps() {
     const D = window.GG_DATA, B = this.B, q = this.q, E = GG.build, S = [], add = (n, w, f) => S.push([n, w, f]); const holes = this.holes = D.water.concat([[[-267, -50.6], [-267, -43.8], [-250.4, -43.8], [-250.4, -50.6]]], MOAT);
     add('燒製琉璃、繪製彩畫', 14, () => { GG.T = GG.buildTextures(q); });
-    add('備料開工', 3, () => { GG.buildSplat(D, s => this.splat(s)); GG.buildMaterials(GG.T, q); GG.buildInstances(); GG.buildSculpts(q); GG.buildRegalia(q); GG.buildFlora(q); });
+    add('備料開工', 3, () => { GG.buildSplat(D, s => this.splat(s)); GG.buildMaterials(GG.T, q); GG.buildInstances(); GG.buildSculpts(q); GG.buildCurios(q); GG.buildRegalia(q); GG.buildFlora(q); });
     add('平整地基，疏濬護城河', 2, () => { GG.groundPlane(B, holes, WY); GG.buildWay(B, holes); GG.buildHill(B); this.moatEdge(B); });
     add('砌築三臺，豎立太和、中和、保和三殿', 8, () => { E.outer(B); });
     add('築城牆、午門與角樓', 8, () => { E.wumen(B); E.walls(B); });

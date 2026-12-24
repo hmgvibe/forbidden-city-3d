@@ -48,7 +48,7 @@ const FOGP = `
 uniform vec3 uFogC,uFogS,uSunDir; uniform float uFogD,uFogH;
 vec3 gFog(vec3 c, vec3 wp, vec3 cam){ vec3 v=wp-cam; float d=length(v); vec3 r=v/max(d,.001);
   float ya=max(cam.y,0.), yb=max(wp.y,0.), dy=yb-ya, hk=abs(dy)>.5? (exp(-uFogH*ya)-exp(-uFogH*yb))/(uFogH*dy) : exp(-uFogH*ya);
-  float f=1.-exp(-d*uFogD*hk-max(0.,d-2300.)*.00095); float s=pow(max(dot(r,uSunDir),0.),6.); return mix(c, mix(uFogC,uFogS,s*.85), clamp(f,0.,1.)); }`;
+  float f=1.-exp(-d*uFogD*hk-max(0.,d-2300.)*.00095); float s=pow(max(dot(r,uSunDir),0.),6.); return mix(c, mix(uFogC,uFogS,s*.62), clamp(f,0.,1.)); }`;
 GG.GLSL = { NOISE, NOISE3, FOGP };
 /* 每塊磚石以世界座標編號取隨機值，鋪得再大也不重複 */
 const BRK = 'vec2 gId(vec2 u, vec2 n, vec4 f){ float r=floor(u.y*n.y), k=mod(r,4.); return vec2(floor(u.x*n.x+(k<.5?f.x:k<1.5?f.y:k<2.5?f.z:f.w)),r); }\nvec3 gTint(vec2 id, float a, float w){ float p=gHash(id), q=gHash(id+17.3); vec3 c=vec3(1.+(p-.5)*a); c*=mix(vec3(1.),vec3(1.06,1.,.90),step(1.-w,q)); c*=mix(vec3(1.),vec3(.92,.98,1.05),step(q,w*.8)); return c*(1.+step(.975,p)*.16-step(p,.03)*.14); }';

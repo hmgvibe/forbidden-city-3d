@@ -64,7 +64,7 @@ function grow(lv, R, len, r, p0) {
     for (let i = 1; i <= n; i++) { const up = typeof s.up === 'function' ? s.up(i / n) : s.up || 0; v = norm([v[0] + (R() - .5) * s.j, v[1] + (R() - .5) * s.j * .7 + up / n, v[2] + (R() - .5) * s.j]); p = mad(p, v, st); P.push([p[0], p[1], p[2], r * lerp(1, s.tip, Math.pow(i / n, s.tp || 1))]); D.push(v); }
     wood.push({ P, k }); const at = t => { const f = clamp(t, 0, .999) * n, i = f | 0, g = f - i; return [[0, 1, 2, 3].map(q => lerp(P[i][q], P[i + 1][q], g)), D[i + 1]]; };
     if (s.kids && lv[k + 1]) { let az = az0 + R() * 6.28; const K = rr(s.kids) | 0; for (let c = 0; c < K; c++) { const t = lerp(s.from, s.to, K > 1 ? (c + R() * .7) / (K - .3) : .5), [q, dd] = at(t); az += (s.flat ? PI + (R() - .5) * .7 : 2.4 + (R() - .5) * .9); const a = typeof s.ang === 'function' ? s.ang(t) * (.85 + R() * .3) : rr(s.ang); go(q, around(dd, a, s.flat ? (c % 2 ? 0 : PI) + (R() - .5) * .6 : az), s.len(t) * (.78 + R() * .44), Math.max(.006, q[3] * s.rr), k + 1, az); } }
-    if (s.leaf) for (let i = 0; i < s.leaf; i++) { const t = lerp(s.l0 === undefined ? .25 : s.l0, 1, (i + R() * .9) / s.leaf), [q, dd] = at(t); tips.push({ p: q, d: around(dd, (i === s.leaf - 1 ? .15 : rr(s.la || [.4, 1.1])), R() * 6.28), s: rr(s.ls), up: s.lup || 0, hang: s.hang || 0, sw: .35 + .65 * t }); }
+    if (s.leaf) for (let i = 0; i < s.leaf; i++) { const t = lerp(s.l0 === undefined ? .25 : s.l0, 1, (i + R() * .9) / s.leaf), [q, dd] = at(t); tips.push({ p: q, d: around(dd, (i === s.leaf - 1 ? .15 : rr(s.la || [.4, 1.1])), R() * 6.28), s: rr(s.ls), up: s.lup || 0, hang: s.hang ? s.hang * (.40 + R() * .95) : 0, sw: .35 + .65 * t }); }
   })(p0 || [0, -.25, 0], [0, 1, 0], len, r, 0, R() * 6.28);
   return { wood, tips };
 }
