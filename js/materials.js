@@ -17,6 +17,8 @@ const U = GG.U = {
 
 /* ---- 全域：只有一盞主光（日或月），日影由 shadow.js 的 gShadow 計算 ---- */
 (function () {
+  /* 硬體抗鋸齒會在三角形外的像素中心取值，極細的面（石板倒角、瓦緣）會外插出負值：頂點色與法線一律改在覆蓋範圍內取樣 */
+  for (const c of ['color_pars_vertex', 'color_pars_fragment', 'normal_pars_vertex', 'normal_pars_fragment']) THREE.ShaderChunk[c] = THREE.ShaderChunk[c].replace(/varying vec/g, 'centroid varying vec');
   const S = THREE.ShaderChunk, k = 'lights_fragment_begin', a = S[k].indexOf('#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )'), b = S[k].indexOf('#if ( NUM_RECT_AREA_LIGHTS > 0 )');
   S[k] = S[k].slice(0, a) + `
 #if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )
@@ -93,7 +95,7 @@ function patch(mat, kind, o) {
   mat.onBeforeCompile = function (s) {
     const q = GG.Q, hd = !!q.taa, prb = !!q.probe; Object.assign(s.uniforms, U, o.uniforms || {});
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-      varying vec3 vWP; varying vec3 vWN; uniform float uTime,uWind; ${leaf ? GG.FLORA.vpars + NOISE : ''} ${o.cav ? 'varying vec2 vCav;' : ''} ${o.vpars || ''}`)
+      varying vec3 vWP; centroid varying vec3 vWN; uniform float uTime,uWind; ${leaf ? GG.FLORA.vpars + NOISE : ''} ${o.cav ? 'centroid varying vec2 vCav;' : ''} ${o.vpars || ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
       ${o.cav ? 'vCav=uv;' : ''} ${o.vert || ''}
       ${leaf ? GG.FLORA.wind+' vLf=vec3(aLeaf.y,aLeaf.z,gHash(ip.xz*.37)); if(vFd.x<=0.||vFd.y>=1.) transformed=vec3(0.);' : ''}`)
@@ -111,15 +113,15 @@ function patch(mat, kind, o) {
     f = f.replace('#include <common>', `#include <common>
       #define GG_LIT
       #define GG_SN ${leaf ? 'uSunDir' : 'gN0'}
-      varying vec3 vWP; varying vec3 vWN; uniform float uSnow,uWet,uNight,uLampOn,uTime,uClipY; uniform vec4 uLamp[${NL}]; uniform vec3 uLampC,uBounce; ${leaf ? 'varying vec2 vFd; varying vec3 vLf; uniform sampler2D tLN; uniform vec3 uC2;' : ''} ${o.cav ? 'varying vec2 vCav;' : ''}
+      varying vec3 vWP; centroid varying vec3 vWN; uniform float uSnow,uWet,uNight,uLampOn,uTime,uClipY; uniform vec4 uLamp[${NL}]; uniform vec3 uLampC,uBounce; ${leaf ? 'varying vec2 vFd; varying vec3 vLf; uniform sampler2D tLN; uniform vec3 uC2;' : ''} ${o.cav ? 'centroid varying vec2 vCav;' : ''}
       ${NOISE} ${BRK} ${o.n3 ? NOISE3 : ''} ${FOGP} ${GG.shadowGLSL(q)} ${rl ? rl.pars : ''} ${hd ? HDP(q) : ''} ${prb ? PRB : ''} ${o.pars || ''}`);
     f = f.replace('#include <clipping_planes_fragment>', 'if(vWP.y<uClipY) discard;');
     f = f.replace('#include <color_fragment>', `float gSky=1., gCv=1., gRg=-1., gSpk=0.;
       #ifdef USE_COLOR_ALPHA
-      gSky=vColor.a;
+      gSky=clamp(vColor.a,0.,1.);
       #endif
       #if defined(USE_COLOR)||defined(USE_COLOR_ALPHA)
-      diffuseColor.rgb*=vColor.rgb;
+      diffuseColor.rgb*=max(vColor.rgb,vec3(0.));
       #endif
       ${leaf ? GG.FLORA.fade + 'diffuseColor.rgb*=vLf.x*mix(vec3(1.),uC2,smoothstep(.25,.95,vLf.z*.75+vLf.y*.45));' : ''}
       ${o.color || ''}`);
@@ -172,7 +174,7 @@ function patch(mat, kind, o) {
     f = f.replace('#include <aomap_fragment>', hd ? `{ vec4 gL=gSSL(vWP); float gV=gL.a<0.?1.:gL.a; reflectedLight.indirectDiffuse*=gOcc*mix(1.,gV,.92); if(gL.a>=0.) reflectedLight.indirectDiffuse+=gL.rgb*material.diffuseContribution*${leaf ? '.8' : 'mix(1.,gCv,.5)'}; reflectedLight.indirectSpecular*=mix(1.,gV,min(material.roughness*1.4,1.))*mix(1.,gCv,.7); }`
       : 'reflectedLight.indirectDiffuse*=gOcc; reflectedLight.indirectSpecular*=mix(1.,gCv,.7);');
     if (o.post) f = f.replace('#include <opaque_fragment>', o.post + '\n#include <opaque_fragment>');
-    f = f.replace('#include <fog_fragment>', 'gl_FragColor.rgb=min(gFog(gl_FragColor.rgb,vWP,cameraPosition),vec3(200.));');
+    f = f.replace('#include <fog_fragment>', `gl_FragColor.rgb=min(gFog(gl_FragColor.rgb,vWP,cameraPosition),vec3(${hd ? '200.' : '40.'}));`);
     s.fragmentShader = f;
   };
   mat.customProgramCacheKey = () => 'gg-' + kind + '-' + (o.key || '') + (GG.ver || '');
