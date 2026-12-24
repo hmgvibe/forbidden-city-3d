@@ -7,8 +7,8 @@ const GG = window.GG, U = GG.U;
 GG.QUALITY = {
   low: { turf: 0, city: .5, name: '流暢', atlas: 1, tex: 512, csm: [48, 590], sh: [1024, 2048], lod: .62, pr: 1, msaa: 0, ao: false, reflect: false, trees: .55, rain: 2600, snow: 2600, rays: false },
   mid: { turf: 16, city: .7, eave: 20, name: '均衡', atlas: 1, tex: 1024, csm: [48, 590], sh: [2048, 4096], lod: 1, pr: 1.5, msaa: 4, ao: true, reflect: true, trees: 1, rain: 5200, snow: 6000, rays: true },
-  high: { turf: 28, eave: 34, join: 40, name: '精細', atlas: 2, tex: 1024, csm: [18, 72, 590], sh: [2048, 2048, 4096], pcss: [6, 10], lod: 1.45, pr: 1.5, px: 3.2e6, msaa: 4, taa: true, gi: [1, 6], ssr: 16, probe: 128, reflect: true, trees: 1, rain: 8000, snow: 9000, rays: true },
-  ultra: { turf: 42, eave: 60, join: 64, name: '極致', atlas: 2, tex: 2048, csm: [14, 52, 190, 590], sh: [4096, 4096, 4096, 4096], pcss: [10, 18], lod: 2.1, pr: 2, px: 4.2e6, msaa: 4, taa: true, gi: [2, 8], ssr: 28, probe: 256, vol: 20, reflect: true, trees: 1, rain: 12000, snow: 14000, rays: true }
+  high: { turf: 32, eave: 44, join: 52, name: '精細', atlas: 2, tex: 1024, csm: [18, 72, 590], sh: [2048, 2048, 4096], pcss: [6, 10], lod: 1.7, pr: 1.5, px: 3.2e6, msaa: 4, taa: true, gi: [1, 6], ssr: 16, probe: 128, reflect: true, trees: 1, rain: 8000, snow: 9000, rays: true },
+  ultra: { turf: 52, eave: 84, join: 92, name: '極致', atlas: 2, tex: 2048, csm: [14, 52, 190, 590], sh: [4096, 4096, 4096, 4096], pcss: [10, 18], lod: 2.9, pr: 2, px: 4.2e6, msaa: 4, taa: true, gi: [2, 8], ssr: 28, probe: 256, vol: 20, reflect: true, trees: 1, rain: 12000, snow: 14000, rays: true }
 };
 const VS = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }';
 const sm = (u, fs) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: fs, depthTest: false, depthWrite: false, toneMapped: false });
@@ -124,7 +124,7 @@ GG.Render = class {
   /* 自動調節：有顯示卡計時就看顯示卡，否則看幀時間；解析度為主，繪製距離為輔 */
   tune(ms) {
     const g = this.gpu, T = this.tu || (this.tu = { bad: 0, good: 0, hold: 0, top: 1 }), s0 = this.scale, d0 = this.detail; if (T.hold > 0) { T.hold--; return false; }
-    if (g > 0) { if (g > 17.5) { this.scale = clamp(s0 * clamp(Math.sqrt(14.5 / g), .72, .97), .5, 1); T.good = 0; } else if (g < 11.5 && s0 < 1) { if (++T.good > 1) this.scale = Math.min(1, s0 * Math.min(1.12, Math.sqrt(13.5 / g))); } if (ms > 24 && g < 15) this.detail = Math.max(.6, d0 * .92); else if (ms < 18.5 && g < 14 && d0 < 1) this.detail = Math.min(1, d0 * 1.04); if (g > 22 && this.scale <= .5) this.detail = Math.max(.6, d0 * .92); }
+    if (g > 0) { if (g > 17.5) { T.good = 0; if (T.lg && s0 < T.ls && d0 > .6 && T.lg - g < .35 * T.lg * (1 - s0 * s0 / T.ls / T.ls)) { this.detail = Math.max(.6, d0 * .84); this.scale = T.ls; T.lg = 0; } /* 降解析度沒用，表示卡在頂點：改收細節距離 */ else { T.lg = g; T.ls = s0; this.scale = clamp(s0 * clamp(Math.sqrt(14.5 / g), .72, .97), .5, 1); } } else if (g < 11.5 && s0 < 1) { if (++T.good > 1) this.scale = Math.min(1, s0 * Math.min(1.12, Math.sqrt(13.5 / g))); } if (ms > 24 && g < 15) this.detail = Math.max(.6, d0 * .92); else if (ms < 18.5 && g < 14 && d0 < 1) this.detail = Math.min(1, d0 * 1.04); if (g > 22 && this.scale <= .5) this.detail = Math.max(.6, d0 * .92); }
     else { if (ms > 24) { T.good = 0; if (++T.bad > 1 || ms > 40) { T.bad = 0; T.top = Math.max(.55, s0 * .97); if (s0 > .5) this.scale = Math.max(.5, s0 * (ms > 45 ? .78 : .88)); else this.detail = Math.max(.6, d0 * .9); } } else { T.bad = 0; if (ms < 17.6 && ++T.good > 5) { T.good = 3; if (d0 < 1) this.detail = Math.min(1, d0 * 1.06); else if (s0 < T.top) this.scale = Math.min(T.top, s0 * 1.05); } } }
     if (this.scale !== s0) { T.hold = 1; this.gpu = 0; return true; } return false;
   }

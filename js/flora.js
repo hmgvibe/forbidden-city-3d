@@ -123,11 +123,11 @@ class Grove {
   constructor(kind, G, lm, bm, D) { this.kind = kind; this.G = G; this.lm = lm; this.bm = bm; this.D = D; this.items = []; this.count = 0; this.last = new THREE.Vector3(1e9, 0, 0); this.group = new THREE.Group(); this.group.name = 'F_' + kind; this.layer = ''; }
   add(m, c) { const e = m.elements; this.items.push({ m, c, x: e[12], y: e[13], z: e[14], s: Math.hypot(e[0], e[1], e[2]), v: true, k: null }); this.count++; }
   build() {
-    const [d0, d1] = this.D, b0 = d0 * .16, b1 = d1 * .14, lod = [[-2, -1, d0 - b0, d0], [d0 - b0, d0, d1 - b1, d1], [d1 - b1, d1, 1e6, 1e6 + 1]], n = this.count; this.cells = []; this.dyn = [];
+    const n = this.count, lod = this.ranges(1); this.sc = 1; this.cells = []; this.dyn = [];
     const mk = (g, mat, cap, leaf, name) => { const im = new THREE.InstancedMesh(g, mat, cap); im.name = name; im.castShadow = im.receiveShadow = true; im.matrixAutoUpdate = false; if (leaf) im.userData.leaf = true; im.userData.nv = im.userData.na = cap; im.onBeforeRender = function (r, s, cam) { this.count = cam.isOrthographicCamera ? this.userData.na : this.userData.nv; }; this.group.add(im); return im; };
     { const b = [this.G[0].leaf, this.G[0].bark].map(g => { g.computeBoundingBox(); return g.boundingBox; }); this.R = Math.max(...b.flatMap(q => [-q.min.x, q.max.x, -q.min.z, q.max.z])) * .92; this.H = Math.max(b[0].max.y, b[1].max.y); } this.far = [];
     this.G.forEach((g, i) => { for (const e of [g.leaf, g.bark]) { e.setAttribute('aLod', konst(lod[i], 4)); } this.cells.push(g.leaf.attributes.aCell = null); g.leaf.setAttribute('aCell', konst([0, 0], 2)); });
-    for (let i = 0; i < 2; i++) { const L = mk(this.G[i].leaf, this.lm, n, true, 'leaf' + i), B = mk(this.G[i].bark, this.bm, n, false, 'bark' + i); for (const o of [L, B]) { o.frustumCulled = false; o.count = 0; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); } L.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); L.instanceColor.setUsage(THREE.DynamicDrawUsage); B.instanceMatrix = L.instanceMatrix; this.dyn.push({ L, B, r: (i ? d1 : d0) + 4, lo: i ? d0 - b0 - 4 : -1 }); }
+    for (let i = 0; i < 2; i++) { const L = mk(this.G[i].leaf, this.lm, n, true, 'leaf' + i), B = mk(this.G[i].bark, this.bm, n, false, 'bark' + i); for (const o of [L, B]) { o.frustumCulled = false; o.count = 0; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); } L.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); L.instanceColor.setUsage(THREE.DynamicDrawUsage); B.instanceMatrix = L.instanceMatrix; this.dyn.push({ L, B, r: 0, lo: -1 }); } this.reach(1);
     const C = new Map(); for (const t of this.items) { const k = Math.floor(t.x / 400) + ',' + Math.floor(t.z / 400); (C.get(k) || C.set(k, []).get(k)).push(t); }
     for (const l of C.values()) { const L = mk(this.G[2].leaf, this.lm, l.length, true, 'leaf2'), B = mk(this.G[2].bark, this.bm, l.length, false, 'bark2'); const F = { L, B, l, dirty: false }; l.forEach((t, i) => { L.setMatrixAt(i, t.m); L.setColorAt(i, t.c); t.k = F; }); L.instanceMatrix.setUsage(THREE.DynamicDrawUsage); L.instanceColor.setUsage(THREE.DynamicDrawUsage); B.instanceMatrix = L.instanceMatrix; L.computeBoundingSphere(); B.boundingSphere = L.boundingSphere; this.far.push(F); }
     this.sets = [1]; return this.group;
@@ -137,9 +137,13 @@ class Grove {
     let ch = false; for (const t of this.items) { const r = this.R * t.s, v = !C || C.seen(t.x - r, t.z - r, t.x + r, t.z + r, t.y + this.H * t.s); if (v !== t.v) { t.v = v; t.k.dirty = ch = true; } } if (!ch) return; this.last.x = 1e9;
     for (const F of this.far) { if (!F.dirty) continue; F.dirty = false; const M = F.L.instanceMatrix, K = F.L.instanceColor; let n = 0; for (const w of [true, false]) { for (const t of F.l) if (t.v === w) { M.array.set(t.m.elements, n * 16); K.array[n * 3] = t.c.r; K.array[n * 3 + 1] = t.c.g; K.array[n * 3 + 2] = t.c.b; n++; } if (w) F.L.userData.nv = F.B.userData.nv = n; } M.needsUpdate = K.needsUpdate = true; }
   }
+  ranges(s) { const d0 = this.D[0] * s, d1 = this.D[1] * s, b0 = d0 * .16, b1 = d1 * .14; return [[-2, -1, d0 - b0, d0], [d0 - b0, d0, d1 - b1, d1], [d1 - b1, d1, 1e6, 1e6 + 1]]; }
+  reach(s) { const [d0, d1] = this.D; this.dyn.forEach((d, i) => { d.r = (i ? d1 : d0) * s + 4; d.lo = i ? d0 * s * .84 - 4 : -1; }); }
+  /* 飛高時三級樹的分界一起收近 */
+  scale(s) { if (s === this.sc) return; this.sc = s; const R = this.ranges(s); this.G.forEach((g, i) => { for (const e of [g.leaf, g.bark]) { const a = e.attributes.aLod; a.array.set(R[i]); a.needsUpdate = true; } }); this.reach(s); this.last.x = 1e9; }
   cell(a, b) { for (const g of this.G) { const e = g.leaf.attributes.aCell; e.array[0] = a; e.array[1] = b; e.needsUpdate = true; } }
-  update(p) {
-    if (this.last.distanceToSquared(p) < 4) return; this.last.copy(p);
+  update(p, k) {
+    this.scale(k < .62 ? .58 : k < .8 ? .76 : 1); if (this.last.distanceToSquared(p) < 4) return; this.last.copy(p);
     for (const d of this.dyn) { let n = 0; const M = d.L.instanceMatrix, K = d.L.instanceColor, r2 = d.r * d.r, l2 = d.lo > 0 ? d.lo * d.lo : -1; for (const w of [true, false]) { for (const t of this.items) { if (t.v !== w) continue; const x = t.x - p.x, y = t.y - p.y, z = t.z - p.z, q = x * x + y * y + z * z; if (q > r2 || q < l2) continue; M.array.set(t.m.elements, n * 16); K.array[n * 3] = t.c.r; K.array[n * 3 + 1] = t.c.g; K.array[n * 3 + 2] = t.c.b; n++; } if (w) d.L.userData.nv = d.B.userData.nv = n; }
       d.L.count = d.B.count = d.L.userData.na = d.B.userData.na = n; d.L.visible = d.B.visible = n > 0; if (n) { M.clearUpdateRanges(); M.addUpdateRange(0, n * 16); M.needsUpdate = true; K.clearUpdateRanges(); K.addUpdateRange(0, n * 3); K.needsUpdate = true; } }
   }
@@ -199,7 +203,7 @@ class Turf {
     for (const [a, s, k] of [[g.instanceMatrix, o * 16, this.per * 16], [g.instanceColor, o * 3, this.per * 3], [g.geometry.attributes.aCell, o * 2, this.per * 2], [L.instanceMatrix, o2 * 16, this.lp * 16], [L.instanceColor, o2 * 3, this.lp * 3], [L.geometry.attributes.aCell, o2 * 2, this.lp * 2]]) { a.addUpdateRange(s, k); a.needsUpdate = true; }
   }
   update(p) {
-    const far = p.y - GG.hill(p.x, p.z) > this.R; this.g.visible = !far; this.l.visible = !far && (this.se === 'autumn' || this.se === 'winter'); if (far) return; const cs = this.cs, cx = Math.floor(p.x / cs), cz = Math.floor(p.z / cs), key = cx + ',' + cz; if (key === this.key) return; this.key = key; const r = Math.ceil(this.R / cs), want = new Set(), add = []; for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if ((Math.max(0, Math.abs(i) - .5) ** 2 + Math.max(0, Math.abs(j) - .5) ** 2) * cs * cs < this.R * this.R) { const k = (cx + i) + ',' + (cz + j); want.add(k); if (!this.live.has(k)) add.push([k, cx + i, cz + j]); }
+    const far = p.y - GG.hill(p.x, p.z) > Math.min(this.R, 24); this.g.visible = !far; this.l.visible = !far && (this.se === 'autumn' || this.se === 'winter'); if (far) return; const cs = this.cs, cx = Math.floor(p.x / cs), cz = Math.floor(p.z / cs), key = cx + ',' + cz; if (key === this.key) return; this.key = key; const r = Math.ceil(this.R / cs), want = new Set(), add = []; for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if ((Math.max(0, Math.abs(i) - .5) ** 2 + Math.max(0, Math.abs(j) - .5) ** 2) * cs * cs < this.R * this.R) { const k = (cx + i) + ',' + (cz + j); want.add(k); if (!this.live.has(k)) add.push([k, cx + i, cz + j]); }
     for (const [k, s] of this.live) if (!want.has(k)) { this.free.push(s); this.live.delete(k); } for (const [k, i, j] of add) { if (!this.free.length) break; const s = this.free.pop(); this.live.set(k, s); this.fill(s, i, j); }
   }
 }
