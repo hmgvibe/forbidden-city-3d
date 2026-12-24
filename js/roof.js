@@ -100,7 +100,7 @@ GG.roof = function (B, o) {
     B.sweep('glaze', [[-R, y - .08, 0], [0, y - .08, 0], [R, y - .08, 0]], full ? ridgeProf(w, h) : ridgeProfS(w, h), rcol);
     const s = o.chi || cs || (major ? 2.4 : 1.0); if (s > 0) { chiwen(B, -R + s * .18, y - .12, 0, s, 1, rcol, major); chiwen(B, R - s * .18, y - .12, 0, s, -1, rcol, major); }
   };
-  const vs = d => clamp((o.soffit === undefined ? .95 : o.soffit) / d, 0, .7);
+  const vs = d => clamp(((o.soffit === undefined ? .95 : o.soffit) + 1.4) / d, 0, .8);
 
   if (t === 'wudian') {
     const R = o.R === undefined ? Math.max(.6, A - Z * .88) : o.R, X = v => A - (A - R) * v, Zz = v => Z * (1 - v);
@@ -158,7 +158,7 @@ GG.roof = function (B, o) {
 };
 /* 寶頂 */
 GG.finial = function (B, x, y, z, s, mat, colr) {
-  const c = C(colr || 0xf2c04a), p = [[.34, 0], [.34, .06], [.24, .1], [.2, .16], [.3, .2], [.3, .25], [.2, .29], [.17, .36], [.28, .44], [.34, .56], [.33, .68], [.24, .8], [.12, .88], [.09, .92], [.06, 1], [0, 1.04]].map(q => [q[0] * s, q[1] * s]);
+  const c = C(colr || 0xf2c04a), p = [[.24, -.4], [.28, -.14], [.35, -.1], [.35, .06], [.24, .1], [.2, .16], [.3, .2], [.3, .25], [.2, .29], [.17, .36], [.28, .44], [.34, .56], [.33, .68], [.24, .8], [.12, .88], [.09, .92], [.06, 1], [0, 1.04]].map(q => [q[0] * s, q[1] * s]);
   B.lathe(mat || 'metal', x, y, z, p, 16, c, { sky: 1 });
 };
 GG.roofInstances = function (mk, D) {
