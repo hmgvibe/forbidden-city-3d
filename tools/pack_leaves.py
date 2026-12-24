@@ -117,14 +117,15 @@ def cypress(sp):
     return C
 
 def pine(seed):
-    """松：針葉成束，簇生枝端"""
-    C = Cell(); p, an = curve(500, 1010, U(-.1, .1), 640, U(-.35, .35)); C.line(p, 8, 5, (.42, .32, .24)); tips = [(p[-1], an[-1], 1.)]
-    for i in range(11):
-        t = .12 + i * .075; k = int(t * 14); a = an[k] + (1 if i % 2 else -1) * U(.7, 1.2); l = U(190, 370) * (1.15 - t * .55); b, bn = curve(p[k][0], p[k][1], a, l, -(1 if i % 2 else -1) * .4, 6); C.line(b, 5, 3.5, (.42, .32, .24)); tips.append((b[-1], bn[-1], .9)); tips.append((b[3], bn[3] + U(-.4, .4), .85))
-    yy = None
-    for q, a, k in tips:
-        for j in range(52):
-            u = U(-1, 1); th = a + u * 1.5 + U(-.15, .15); ln = U(120, 175) * k * (1 - .25 * abs(u)); bk = U(0, 38); x0, y0 = q[0] - math.sin(a) * bk, q[1] + math.cos(a) * bk; b, _ = curve(x0, y0, th, ln, U(-.25, .25), 4); d = j / 52; g = .30 + .66 * d; needle(C, b, g, th)
+    """松：兩針一束，枝端七簇各自放射，簇間留空，縮小後仍有針尖的輪廓"""
+    br = (.42, .32, .24); C = Cell(); p, an = curve(505, 1010, U(-.08, .08), 640, U(-.3, .3)); C.line(p, 9, 5, br); tips = [(p[-1], an[-1], 1.10)]
+    for t, g, l in ((.16, 1.25, 270), (.27, -1.2, 285), (.45, 1.02, 270), (.55, -.98, 275), (.76, .80, 200), (.84, -.85, 195)):
+        k = int(t * 14); f, bn = curve(p[k][0], p[k][1], an[k] + g + U(-.12, .12), l * U(.92, 1.08), -math.copysign(.4, g), 6); C.line(f, 5.5, 4, br); tips.append((f[-1], bn[-1], U(.92, 1.04)))
+    for q, a, k in tips[::-1]:
+        F = sorted((U(0, 1), (j + U(-.35, .35)) / 16.5 - 1) for j in range(34))
+        for d, u in F:
+            th = a + u * 1.8; ln = U(185, 245) * k * (1 - .20 * abs(u)); bk = U(0, 46); x0, y0 = q[0] - math.sin(a) * bk, q[1] + math.cos(a) * bk; bd = U(-.22, .22)
+            for e in (-1, 1): w, _ = curve(x0, y0, th + e * U(.012, .045), ln * U(.92, 1.), bd, 4); needle(C, w, .30 + .66 * d, th)
     return C
 
 def needle(C, b, g, th):
@@ -132,7 +133,7 @@ def needle(C, b, g, th):
     if x1 <= x0 or y1 <= y0: return
     yy, xx = np.mgrid[y0:y1, x0:x1].astype('f4'); best = np.full(xx.shape, 9., 'f4'); sd = np.zeros(xx.shape, 'f4'); L = len(P) - 1
     for i in range(L):
-        a, d = P[i], P[i + 1] - P[i]; t = np.clip(((xx - a[0]) * d[0] + (yy - a[1]) * d[1]) / float(d @ d), 0, 1); ex, ey = xx - a[0] - d[0] * t, yy - a[1] - d[1] * t; r = np.hypot(ex, ey) / (2.3 - 1.0 * (i + t) / L); k = r < best; best = np.where(k, r, best)
+        a, d = P[i], P[i + 1] - P[i]; t = np.clip(((xx - a[0]) * d[0] + (yy - a[1]) * d[1]) / float(d @ d), 0, 1); ex, ey = xx - a[0] - d[0] * t, yy - a[1] - d[1] * t; r = np.hypot(ex, ey) / (3.1 - 1.5 * (i + t) / L); k = r < best; best = np.where(k, r, best)
     m = np.clip((1.25 - best) * 1.6, 0, 1)[..., None]; q = (slice(y0, y1), slice(x0, x1)); h = hue(.035); C.c[q] = C.c[q] * (1 - m) + np.array([g * h[0], g * h[1], g * h[2] * .92]) * m; tx, ty = U(-.5, .5), U(-.4, .4); C.n[q] = C.n[q] * (1 - m) + np.array([math.cos(th) * tx, math.sin(th) * tx + ty], 'f4') * m; C.a[q] = np.maximum(C.a[q], m[..., 0])
 
 def willow(sp):

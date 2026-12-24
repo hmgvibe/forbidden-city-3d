@@ -62,8 +62,9 @@ function grow(lv, R, len, r, p0) {
   (function go(p, d, L, r, k, az0) {
     const s = lv[k], n = s.n, st = L / n, P = [[p[0], p[1], p[2], r]], D = [d]; let v = d;
     for (let i = 1; i <= n; i++) { const up = typeof s.up === 'function' ? s.up(i / n) : s.up || 0; v = norm([v[0] + (R() - .5) * s.j, v[1] + (R() - .5) * s.j * .7 + up / n, v[2] + (R() - .5) * s.j]); p = mad(p, v, st); P.push([p[0], p[1], p[2], r * lerp(1, s.tip, Math.pow(i / n, s.tp || 1))]); D.push(v); }
+    if (k < 2 && s.tip > .12) { const e = P[n], c = e[3] * 1.1; P.push([e[0] + v[0] * c, e[1] + v[1] * c, e[2] + v[2] * c, .002]); }   // 斷口封成圓錐
     wood.push({ P, k }); const at = t => { const f = clamp(t, 0, .999) * n, i = f | 0, g = f - i; return [[0, 1, 2, 3].map(q => lerp(P[i][q], P[i + 1][q], g)), D[i + 1]]; };
-    if (s.kids && lv[k + 1]) { let az = az0 + R() * 6.28; const K = rr(s.kids) | 0; for (let c = 0; c < K; c++) { const t = lerp(s.from, s.to, K > 1 ? (c + R() * .7) / (K - .3) : .5), [q, dd] = at(t); az += (s.flat ? PI + (R() - .5) * .7 : 2.4 + (R() - .5) * .9); const a = typeof s.ang === 'function' ? s.ang(t) * (.85 + R() * .3) : rr(s.ang); go(q, around(dd, a, s.flat ? (c % 2 ? 0 : PI) + (R() - .5) * .6 : az), s.len(t) * (.78 + R() * .44), Math.max(.006, q[3] * s.rr), k + 1, az); } }
+    if (s.kids && lv[k + 1]) { let az = az0 + R() * 6.28; const K = rr(s.kids) | 0; for (let c = 0; c < K; c++) { const top = s.lead && c === K - 1, t = top ? .999 : lerp(s.from, s.to, K > 1 ? (c + R() * .7) / (K - .3) : .5), [q, dd] = at(t); az += (s.flat ? PI + (R() - .5) * .7 : 2.4 + (R() - .5) * .9); const a = top ? .22 : typeof s.ang === 'function' ? s.ang(t) * (.85 + R() * .3) : rr(s.ang); go(q, around(dd, a, s.flat ? (c % 2 ? 0 : PI) + (R() - .5) * .6 : az), s.len(t) * (.78 + R() * .44) * (top ? s.lead : 1), Math.max(.006, q[3] * (top ? .92 : s.rr)), k + 1, az); } }
     if (s.leaf) for (let i = 0; i < s.leaf; i++) { const t = lerp(s.l0 === undefined ? .25 : s.l0, 1, (i + R() * .9) / s.leaf), [q, dd] = at(t); tips.push({ p: q, d: around(dd, (i === s.leaf - 1 ? .15 : rr(s.la || [.4, 1.1])), R() * 6.28), s: rr(s.ls), up: s.lup || 0, hang: s.hang ? s.hang * (.40 + R() * .95) : 0, sw: .35 + .65 * t }); }
   })(p0 || [0, -.25, 0], [0, 1, 0], len, r, 0, R() * 6.28);
   return { wood, tips };
@@ -99,7 +100,7 @@ const FORM = {
   // 柏：主幹虬曲有棱，枝短而上攏
   cypress: { len: 10.4, r: .31, lv: [{ n: 13, j: .16, up: .16, tip: .10, kids: 50, from: .19, to: .99, ang: t => (64 - t * 38) * G35, len: t => (1.9 * Math.pow(1.03 - t, .5) + .28) * (.72 + .28 * Math.abs(Math.sin(t * 17))), rr: .30 }, { n: 4, j: .3, up: .75, tip: .3, kids: 3, from: .35, to: .95, ang: [25 * G35, 50 * G35], len: () => .62, rr: .6, leaf: 12, ls: [.40, .62], l0: .22, la: [.3, .9], lup: .55 }, { n: 2, j: .3, up: .5, tip: .4, leaf: 7, l0: .1, ls: [.38, .58], la: [.2, .7], lup: .6 }], bark: { tw: 1.5, th: 2.2, flare: .65, rib: .12, twist: 1.3 } },
   // 油松：枝平展成層
-  pine: { len: 8.2, r: .27, lv: [{ n: 8, j: .34, up: .30, tip: .28, kids: 13, from: .40, to: 1, ang: t => (92 - t * 40) * G35, len: t => 3.1 * Math.pow(1.08 - t, .42), rr: .42 }, { n: 5, j: .36, up: .10, tip: .3, kids: 7, from: .28, to: 1, ang: [35 * G35, 62 * G35], len: t => 1.35 * (1.15 - t * .5), rr: .55, flat: true }, { n: 3, j: .3, up: .45, tip: .4, leaf: 10, l0: .15, ls: [.40, .58], la: [.2, 1.0], lup: .7 }], bark: { tw: 1.2, th: 1.6, flare: .35, rib: .03 } },
+  pine: { len: 8.2, r: .27, lv: [{ n: 8, j: .34, up: .30, tip: .15, lead: 1.5, kids: 15, from: .40, to: 1, ang: t => (92 - t * 40) * G35, len: t => 3.1 * Math.pow(1.08 - t, .42), rr: .42 }, { n: 5, j: .36, up: .10, tip: .3, kids: 7, from: .28, to: 1, ang: [35 * G35, 62 * G35], len: t => 1.35 * (1.15 - t * .5), rr: .55, flat: true }, { n: 3, j: .3, up: .45, tip: .4, leaf: 10, l0: .15, ls: [.40, .58], la: [.2, 1.0], lup: .7 }], bark: { tw: 1.2, th: 1.6, flare: .35, rib: .03 } },
   // 白皮松：近地分幹，斑駁如銀
   lace: { len: 1.5, r: .30, lv: [{ n: 3, j: .08, tip: .86, kids: 5, from: .62, to: 1, ang: [10 * G35, 26 * G35], len: () => 8.6, rr: .60 }, { n: 10, j: .16, up: .22, tip: .12, kids: 14, from: .28, to: .99, ang: t => (68 - t * 28) * G35, len: t => 1.9 * Math.pow(1.05 - t, .5) + .3, rr: .36 }, { n: 3, j: .3, up: .35, tip: .4, leaf: 15, l0: .2, ls: [.42, .60], la: [.3, 1.1], lup: .5 }], bark: { tw: .95, th: 1.9, flare: .30, rib: .03 } },
   willow: { len: 3.6, r: .32, lv: [{ n: 6, j: .16, tip: .82, kids: 6, from: .70, to: 1, ang: [24 * G35, 48 * G35], len: () => 4.1, rr: .55 }, { n: 7, j: .24, up: t => .55 - t * .9, tip: .25, kids: 7, from: .35, to: 1, ang: [35 * G35, 65 * G35], len: t => 2.1 * (1.1 - t * .3), rr: .5 }, { n: 4, j: .25, up: t => -.2 - t * .9, tip: .35, leaf: 4, l0: .2, ls: [.80, 1.15], hang: 2.5 }], bark: { tw: 1.1, th: 1.6, flare: .5, rib: .07 } },
@@ -111,8 +112,8 @@ const KINDS = GG.TREES = {
   locust: { b: 'locust', bc: 0x9f9a92, v: 2, col: { spring: 0xa9c85a, summer: 0x6f9a42, autumn: 0xc9a63c, winter: 0x8a7a68 }, c2: { spring: 0xc4d46a, summer: 0x86a84a, autumn: 0x9a9a3c, winter: 0x7a6c5e }, c: { winter: [3, 3], d: [0, 1] } },
   ginkgo: { b: 'locust', bc: 0xb4b0a8, v: 1, col: { spring: 0xb2cf66, summer: 0x7ba648, autumn: 0xf2bc22, winter: 0x8f8272 }, c2: { spring: 0xc6d878, summer: 0x8fb452, autumn: 0xe0c040, winter: 0x7f7264 }, c: { winter: [3, 3], d: [2, 2] } },
   cypress: { b: 'cypress', bc: 0xa8a69e, v: 2, col: { spring: 0x6f9a45, summer: 0x608c40, autumn: 0x6a8540, winter: 0x6a7f48 }, c2: { spring: 0x92ac50, summer: 0x7d9c46, autumn: 0x8a8e42, winter: 0x86864a }, c: { d: [4, 5] } },
-  pine: { b: 'pine', bc: 0xb0a498, v: 1, col: { spring: 0x60903c, summer: 0x528636, autumn: 0x5f803a, winter: 0x5c7a3e }, c2: { spring: 0x84a058, summer: 0x74944e, autumn: 0x828a4c, winter: 0x7c8450 }, c: { d: [6, 7] } },
-  lace: { b: 'lace', bc: 0xe4e4da, v: 1, col: { spring: 0x6c9848, summer: 0x5f8c40, autumn: 0x6a8642, winter: 0x668046 }, c2: { spring: 0x92a862, summer: 0x809a56, autumn: 0x8c9254, winter: 0x868c58 }, c: { d: [6, 7] } },
+  pine: { b: 'pine', bc: 0xb0a498, v: 1, col: { spring: 0x4f7f3c, summer: 0x437538, autumn: 0x4b6f39, winter: 0x496a3b }, c2: { spring: 0x739452, summer: 0x638648, autumn: 0x70804a, winter: 0x6a764a }, c: { d: [6, 7] } },
+  lace: { b: 'lace', bc: 0xe4e4da, v: 1, col: { spring: 0x5f8c48, summer: 0x528040, autumn: 0x5b7a42, winter: 0x587544 }, c2: { spring: 0x84a05e, summer: 0x729052, autumn: 0x7f8a52, winter: 0x788254 }, c: { d: [6, 7] } },
   willow: { b: 'locust', bc: 0x88827a, v: 1, col: { spring: 0xb6d062, summer: 0x84aa4e, autumn: 0xbfb04c, winter: 0xa8904e }, c2: { spring: 0xc8d870, summer: 0x96b256, autumn: 0x9aa84c, winter: 0x94804a }, c: { winter: [9, 9], d: [8, 8] } },
   bloom: { b: 'cherry', bc: 0xb0a8a4, v: 1, col: { spring: 0xf6c6d2, summer: 0x77a04a, autumn: 0xc07036, winter: 0x7c6a60 }, c2: { spring: 0xffeef0, summer: 0x8cac50, autumn: 0xb8923c, winter: 0x6c5e56 }, c: { winter: [3, 3], spring: [10, 10], d: [11, 11] } }
 };
@@ -136,6 +137,7 @@ class Grove {
   cull(C) {
     let ch = false; for (const t of this.items) { const r = this.R * t.s, v = !C || C.seen(t.x - r, t.z - r, t.x + r, t.z + r, t.y + this.H * t.s); if (v !== t.v) { t.v = v; t.k.dirty = ch = true; } } if (!ch) return; this.last.x = 1e9;
     for (const F of this.far) { if (!F.dirty) continue; F.dirty = false; const M = F.L.instanceMatrix, K = F.L.instanceColor; let n = 0; for (const w of [true, false]) { for (const t of F.l) if (t.v === w) { M.array.set(t.m.elements, n * 16); K.array[n * 3] = t.c.r; K.array[n * 3 + 1] = t.c.g; K.array[n * 3 + 2] = t.c.b; n++; } if (w) F.L.userData.nv = F.B.userData.nv = n; } M.needsUpdate = K.needsUpdate = true; }
+    if (C && this.k) this.update(C.q, this.k);   // 名單當幀補排，免得瞬移後第一幀缺樹
   }
   ranges(s) { const d0 = this.D[0] * s, d1 = this.D[1] * s, b0 = d0 * .16, b1 = d1 * .14; return [[-2, -1, d0 - b0, d0], [d0 - b0, d0, d1 - b1, d1], [d1 - b1, d1, 1e6, 1e6 + 1]]; }
   reach(s) { const [d0, d1] = this.D; this.dyn.forEach((d, i) => { d.r = (i ? d1 : d0) * s + 4; d.lo = i ? d0 * s * .84 - 4 : -1; }); }
@@ -143,7 +145,7 @@ class Grove {
   scale(s) { if (s === this.sc) return; this.sc = s; const R = this.ranges(s); this.G.forEach((g, i) => { for (const e of [g.leaf, g.bark]) { const a = e.attributes.aLod; a.array.set(R[i]); a.needsUpdate = true; } }); this.reach(s); this.last.x = 1e9; }
   cell(a, b) { for (const g of this.G) { const e = g.leaf.attributes.aCell; e.array[0] = a; e.array[1] = b; e.needsUpdate = true; } }
   update(p, k) {
-    this.scale(k < .62 ? .58 : k < .8 ? .76 : 1); if (this.last.distanceToSquared(p) < 4) return; this.last.copy(p);
+    this.k = k; this.scale(k < .62 ? .58 : k < .8 ? .76 : 1); if (this.last.distanceToSquared(p) < 4) return; this.last.copy(p);
     for (const d of this.dyn) { let n = 0; const M = d.L.instanceMatrix, K = d.L.instanceColor, r2 = d.r * d.r, l2 = d.lo > 0 ? d.lo * d.lo : -1; for (const w of [true, false]) { for (const t of this.items) { if (t.v !== w) continue; const x = t.x - p.x, y = t.y - p.y, z = t.z - p.z, q = x * x + y * y + z * z; if (q > r2 || q < l2) continue; M.array.set(t.m.elements, n * 16); K.array[n * 3] = t.c.r; K.array[n * 3 + 1] = t.c.g; K.array[n * 3 + 2] = t.c.b; n++; } if (w) d.L.userData.nv = d.B.userData.nv = n; }
       d.L.count = d.B.count = d.L.userData.na = d.B.userData.na = n; d.L.visible = d.B.visible = n > 0; if (n) { M.clearUpdateRanges(); M.addUpdateRange(0, n * 16); M.needsUpdate = true; K.clearUpdateRanges(); K.addUpdateRange(0, n * 3); K.needsUpdate = true; } }
   }
