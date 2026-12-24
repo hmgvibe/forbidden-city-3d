@@ -121,16 +121,16 @@ GG.buildMaterials = function (T, q) {
     color: `{ vec2 p=vec2(vWP.x+vWP.z,vWP.y); float n=gF(p*vec2(.35,.5)), st=gN(vec2(p.x*2.3,p.y*.16)), big=gF(p*.07+4.); diffuseColor.rgb*=.82+n*.36; diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.66,.58,.60),smoothstep(.5,.9,st)*.32); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.22,1.16,1.10)+.015,smoothstep(.55,.8,big)*.38); }` });
   M.paint = S({ roughness: .46, envMapIntensity: .75 }, 'wall', { key: 'paint', color: `diffuseColor.rgb*=.88+gF(vWP.xz*1.3+vWP.y*.9)*.24;` });
   M.marble = S({ map: rep(T.marble, 1 / 5), roughness: .74 }, 'stone', { key: 'marble',
-    color: `{ float n=gF(vWP.xz*.4+vWP.yy*.6), st=gN(vec2((vWP.x+vWP.z)*3.1,vWP.y*.5)); diffuseColor.rgb*=.86+n*.26; diffuseColor.rgb*=mix(vec3(1.),vec3(.84,.78,.68),smoothstep(.5,.95,st)*.55*(1.-abs(normalize(vWN).y))); diffuseColor.rgb*=mix(.74,1.,smoothstep(0.,.55,vWP.y+gN(vWP.xz*2.)*.2)); }` });
+    color: `{ float n=gF(vWP.xz*.4+vWP.yy*.6), st=gN(vec2((vWP.x+vWP.z)*3.1,vWP.y*.5)); diffuseColor.rgb*=.94+n*.2; diffuseColor.rgb*=mix(vec3(1.),vec3(.86,.82,.75),smoothstep(.5,.95,st)*.5*(1.-abs(normalize(vWN).y))); diffuseColor.rgb*=mix(.74,1.,smoothstep(0.,.55,vWP.y+gN(vWP.xz*2.)*.2)); }` });
   M.slab = S({ map: rep(T.slab, 1 / 4), normalMap: rep(T.slabN, 1 / 4), normalScale: nm(.7), roughness: .78 }, 'ground', { key: 'slab', color: `diffuseColor.rgb*=.84+gF(vWP.xz*.12)*.32;` });
   M.brick = S({ map: rep(T.cityBrick, 1 / 3.84), normalMap: rep(T.cityBrickN, 1 / 3.84), normalScale: nm(.9), roughness: .92 }, 'wall', { key: 'brick', color: `{ vec2 p=vec2(vWP.x+vWP.z,vWP.y); float n=gF(p*.13), st=gN(vec2(p.x*.9,p.y*.09)); diffuseColor.rgb*=.74+n*.5; diffuseColor.rgb*=mix(1.,.7,smoothstep(.55,.95,st)*.6); }` });
   M.atlas = S({ map: T.atlas, roughness: .6, alphaTest: .5, emissive: 0xffffff, emissiveMap: T.atlasE, emissiveIntensity: 1 }, 'wall', { key: 'atlas',
     emissive: `{ vec4 e=texture2D(emissiveMap,vEmissiveMapUv); float rnd=gHash(floor(vWP.xz*.09)+3.); totalEmissiveRadiance=e.rgb*e.rgb*uNight*(rnd>.36?1.15:.1); }` });
   M.metal = S({ roughness: .4, metalness: .88, envMapIntensity: 1.15 }, 'stone', { key: 'metal', color: `diffuseColor.rgb*=.8+gF(vWP.xz*3.+vWP.y*2.)*.4;` });
-  M.bronze = S({ roughness: .55, metalness: .55 }, 'stone', { key: 'bronze', color: `{ float n=gF(vWP.xz*2.6+vWP.yy*2.1); diffuseColor.rgb=mix(diffuseColor.rgb*.55,diffuseColor.rgb*vec3(.86,1.25,1.12),smoothstep(.32,.68,n)); }` });
+  M.bronze = S({ roughness: .55, metalness: .55 }, 'stone', { key: 'bronze', color: `{ float n=gF(vWP.xz*2.6+vWP.yy*2.1); diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.62,.52,.42),diffuseColor.rgb*vec3(.92,1.06,.98),smoothstep(.36,.74,n)); }` });
   M.rafter = S({ map: rep(T.rafter, .25, 1), roughness: .7 }, 'nosnow', { key: 'rafter' });
   M.coffer = S({ map: T.coffer, roughness: .62 }, 'nosnow', { key: 'coffer' });
-  M.floor = S({ map: rep(T.goldBrick, 1 / 2.56), roughness: .16, envMapIntensity: .8 }, 'nosnow', { key: 'floor' });
+  M.floor = S({ map: rep(T.goldBrick, 1 / 2.56), roughness: .16, envMapIntensity: 1.0, color: new THREE.Color(1.7, 1.66, 1.6) }, 'nosnow', { key: 'floor' });
   M.relief = S({ map: T.relief, normalMap: T.reliefN, normalScale: nm(1.2), roughness: .72 }, 'stone', { key: 'relief' });
   M.nine = S({ map: T.nine, normalMap: T.nineN, normalScale: nm(1), roughness: .3 }, 'wall', { key: 'nine' });
   M.gray = S({ map: rep(T.tile, .25), normalMap: rep(T.tileN, .25), normalScale: nm(.9), roughness: .85 }, 'roof', { key: 'gray', color: `diffuseColor.rgb*=.8+gF(vWP.xz*.6)*.4;` });
@@ -140,9 +140,10 @@ GG.buildMaterials = function (T, q) {
   // 地面：以全區 splat 圖混合 磚/草/石/土
   M.ground = S({ map: rep(T.pave, 1 / 4.8), normalMap: rep(T.paveN, 1 / 4.8), normalScale: nm(.85), roughness: .9 }, 'ground', { key: 'ground', uniforms: { tSplat: GG.splat, tGrass: { value: T.grass }, tSlab: { value: T.slab }, uGrassC: GG.U.uGrassC = { value: new THREE.Color(.8, 1, .7) } },
     pars: 'uniform sampler2D tSplat,tGrass,tSlab; uniform vec3 uGrassC;',
+    triplanarN: `{ vec3 mapN=texture2D(normalMap,vNormalMapUv).xyz*2.-1.; mapN.xy*=normalScale*(1.-max(gG,gD)*.9); normal=normalize(tbn*mapN); }`,
     color: `vec2 sp=(vWP.xz-vec2(-460.,-1240.))/vec2(920.,2040.); vec4 sw=(sp.x>0.&&sp.x<1.&&sp.y>0.&&sp.y<1.)?texture2D(tSplat,vec2(sp.x,1.-sp.y)):vec4(0.,0.,1.,1.);
       float gn=gF(vWP.xz*.8); float gG=smoothstep(.35,.6,sw.r+(gn-.5)*.35), gS=smoothstep(.4,.6,sw.g), gD=smoothstep(.35,.65,sw.b+(gn-.5)*.3);
-      { vec3 b=diffuseColor.rgb; float mac=gF(vWP.xz*.05), mid=gF(vWP.xz*.31); b*=1.06+mac*.42+(mid-.5)*.18; b=mix(b,b*vec3(.92,1.,.86),smoothstep(.6,.8,mid)*.35);
+      { vec3 b=diffuseColor.rgb; float mac=gF(vWP.xz*.05), mid=gF(vWP.xz*.31); b*=.86+mac*.34+(mid-.5)*.16; b=mix(b,b*vec3(.92,1.,.86),smoothstep(.6,.8,mid)*.35);
         vec3 g=texture2D(tGrass,vWP.xz*.16).rgb*uGrassC*(.7+gF(vWP.xz*.09)*.7); vec3 st=texture2D(tSlab,vWP.xz*.25).rgb*vec3(.95,.93,.88)*(.8+mid*.3); vec3 dt=vec3(.40,.385,.35)*(.7+gn*.5);
         b=mix(b,dt,gD); b=mix(b,st,gS); b=mix(b,g,gG); diffuseColor.rgb=b; }` });
   M.lantern = M.atlas;

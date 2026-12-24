@@ -253,7 +253,7 @@ GG.buildTextures = function (q) {
   /* 墁地城磚 4.8m：十字縫 */
   const bricks = (seed, nx, ny, base, jitter, joint, k, moss) => { const w = N, n = noise(w, w, 5, 5, seed), n2 = noise(w, w, 48, 2, seed + 1), H = new Float32Array(w * w), r = GG.rng(seed), S = []; for (let i = 0; i < nx * ny; i++) S.push(r());
     const jx = joint * nx, jy = joint * ny; const c = pixels(w, w, (i, j, o) => { const fy = j / w * ny, m = Math.floor(fy), v0 = fy - m, fx = i / w * nx + (m & 1) * .5, kk = Math.floor(fx) % nx, u0 = fx - Math.floor(fx), ex = Math.min(u0, 1 - u0) / jx, ey = Math.min(v0, 1 - v0) / jy, e = Math.min(ex, ey), q = j * w + i, s = S[m * nx + kk]; let v = base[0] + (s - .5) * jitter + (n[q] - .5) * 46 + (n2[q] - .5) * 30; const g = clamp(e, 0, 1), wear = (n[q] > .6 ? .2 : 0); H[q] = Math.min(1, e * .7) * (.8 + s * .4) + n2[q] * .25 - wear; const mo = moss && g < 1 ? (1 - g) * Math.max(0, n[q] - .45) * 4 : 0; v *= .62 + .38 * g; o[0] = v * base[1] - mo * 26; o[1] = v * base[2] - mo * 2; o[2] = v * base[3] - mo * 34; }); return [tex(c, { aniso: 16 }), normalMap(H, w, w, k, { aniso: 16 })]; };
-  [T.pave, T.paveN] = bricks(41, 10, 20, [150, 1, .985, .945], 40, .0022, 2.6, true);
+  [T.pave, T.paveN] = bricks(41, 10, 20, [166, 1, .99, .96], 24, .0022, 2.6, true);
   [T.cityBrick, T.cityBrickN] = bricks(51, 8, 32, [146, 1, .995, .975], 66, .0022, 2.4, false);
   /* 金磚 */
   { const w = 512, n = noise(w, w, 6, 4, 61); T.goldBrick = tex(pixels(w, w, (i, j, o) => { const fx = i / w * 4, fy = j / w * 4, u = fx % 1, v = fy % 1, e = Math.min(u, 1 - u, v, 1 - v), s = GG.hash2(Math.floor(fx) + 3, Math.floor(fy) + 7); const k = (62 + s * 16 + (n[j * w + i] - .5) * 24) * (e < .012 ? .5 : 1); o[0] = k; o[1] = k * .93; o[2] = k * .84; }), { aniso: 16 }); }

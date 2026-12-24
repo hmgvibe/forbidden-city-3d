@@ -88,9 +88,9 @@ GG.Sky = class {
     const g = new THREE.Color(.30, .285, .265).lerp(new THREE.Color(.62, .65, .70), snow * .85).multiply(new THREE.Color().copy(hor).multiplyScalar(.55).add(new THREE.Color().copy(sunC).multiplyScalar(this.keyI * .16 * Math.max(.1, this.key.y)))); this.envDome.material.uniforms.uGround.value.copy(g);
     U.uSunDir.value.copy(this.key); U.uFogC.value.copy(fogC); U.uFogS.value.copy(fogS).lerp(fogC, moonUp ? .85 : 0);
     U.uFogD.value = { clear: .00032, cloudy: .0007, rain: .0021, snow: .0016, mist: .0062 }[e.weather] * (alt < 9 && alt > -5 ? 1.5 : 1) * (e.season === 'autumn' ? .85 : 1); U.uFogH.value = e.weather === 'mist' ? .034 : .010;
-    U.uSnow.value = snow; U.uWet.value = e.weather === 'rain' ? 1 : 0; U.uNight.value = smooth(5, -4, alt) * 1.0; U.uLampOn.value = smooth(4, -5, alt); U.uWind.value = e.weather === 'rain' ? 2.1 : 1;
+    U.uSnow.value = snow; U.uWet.value = e.weather === 'rain' ? 1 : 0; U.uNight.value = smooth(5, -4, alt) * 1.0; GG.lampNight = smooth(4, -5, alt); U.uWind.value = e.weather === 'rain' ? 2.1 : 1;
     U.uBounce.value.copy(sunC).multiply(new THREE.Color(.62, .56, .48)).multiplyScalar(this.keyI * Math.max(.12, this.key.y) * .62 * (snow ? 1.5 : 1));
-    this.light.color.copy(moonUp ? new THREE.Color(.62, .76, 1) : sunC); this.light.intensity = this.keyI; this.exposure = ex; this.scene.environmentIntensity = envI * (night > .5 ? .55 : .74);
+    this.light.color.copy(moonUp ? new THREE.Color(.62, .76, 1) : sunC); this.light.intensity = this.keyI; this.exposure = ex * 1.1; this.scene.environmentIntensity = envI * (night > .5 ? .55 : .74);
     this.refreshEnv(); this.dirty = true; this.buildPrecip(e.weather);
   }
   refreshEnv() { const old = this.rt; this.envDome.material.uniforms.uT.value = this.dome.material.uniforms.uT.value; this.rt = this.pm.fromScene(this.envScene, .02, .1, 10); this.scene.environment = this.rt.texture; if (old) old.dispose(); }

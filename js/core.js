@@ -93,7 +93,7 @@ class Bucket {
   }
 }
 
-const CHUNK = GG.CHUNK = 96;
+const CHUNK = GG.CHUNK = 120;
 
 class Builder {
   constructor() {
@@ -246,25 +246,26 @@ class Builder {
     for (let i = 0; i < n; i++) {
       const A = path[Math.max(0, i - 1)], B = path[Math.min(n - 1, i + 1)], p = path[i];
       let tx = B[0] - A[0], ty = B[1] - A[1], tz = B[2] - A[2]; const l = Math.hypot(tx, ty, tz) || 1; tx /= l; ty /= l; tz /= l;
-      let sx = -tz, sz = tx; const h = Math.hypot(sx, sz) || 1; sx /= h; sz /= h;              // 右側水平向量
+      let sx = -tz, sz = tx; let h = Math.hypot(sx, sz) || 1; sx /= h; sz /= h;              // 右側水平向量
       const ux = -ty * tx / h * 1, uy = h, uz = -ty * tz / h * 1;                               // 與切線垂直的上向量
-      const up = o.vertical ? [0, 1, 0] : [ux * 1, uy, uz * 1];
+      const up = o.vertical ? [0, 1, 0] : [ux * 1, uy, uz * 1]; let sy = 0;
+      if (o.fix) { const d = tx; sx = 1 - d * tx; sy = -d * ty; sz = -d * tz; const q = Math.hypot(sx, sy, sz); sx /= q; sy /= q; sz /= q; up[0] = sy * tz - sz * ty; up[1] = sz * tx - sx * tz; up[2] = sx * ty - sy * tx; }
       if (i) L += Math.hypot(p[0] - path[i - 1][0], p[1] - path[i - 1][1], p[2] - path[i - 1][2]);
       const sc = o.scale ? o.scale(i / (n - 1)) : 1;
-      rows.push({ p, s: [sx, 0, sz], u: up, L, sc });
+      rows.push({ p, s: [sx, sy, sz], u: up, L, sc });
     }
     for (let j = 0; j < m - 1; j++) {
       const a = prof[j], c = prof[j + 1], dx = c[0] - a[0], dy = c[1] - a[1], base = b.n, cc = c[2] || col;
       for (const r of rows) for (const q of [a, c]) {
         const X = q[0] * r.sc, Y = q[1] * r.sc;
-        this.vert(b, r.p[0] + r.s[0] * X + r.u[0] * Y, r.p[1] + r.u[1] * Y, r.p[2] + r.s[2] * X + r.u[2] * Y,
-          r.s[0] * dy - r.u[0] * dx, -r.u[1] * dx, r.s[2] * dy - r.u[2] * dx, r.L, q === a ? j : j + 1, cc, sk);
+        this.vert(b, r.p[0] + r.s[0] * X + r.u[0] * Y, r.p[1] + r.s[1] * X + r.u[1] * Y, r.p[2] + r.s[2] * X + r.u[2] * Y,
+          r.s[0] * dy - r.u[0] * dx, r.s[1] * dy - r.u[1] * dx, r.s[2] * dy - r.u[2] * dx, r.L, q === a ? j : j + 1, cc, sk);
       }
       for (let i = 0; i < n - 1; i++) { const q = base + i * 2; this.tri(b, q, q + 2, q + 1); this.tri(b, q + 1, q + 2, q + 3); }
     }
     if (o.caps !== false) for (const e of [0, n - 1]) {   // 端面扇形
       const r = rows[e], A = path[e === 0 ? 1 : n - 2], d = [r.p[0] - A[0], r.p[1] - A[1], r.p[2] - A[2]], i0 = b.n;
-      for (const q of prof) { const X = q[0] * r.sc, Y = q[1] * r.sc; this.vert(b, r.p[0] + r.s[0] * X + r.u[0] * Y, r.p[1] + r.u[1] * Y, r.p[2] + r.s[2] * X + r.u[2] * Y, d[0], d[1], d[2], q[0], q[1], col, sk); }
+      for (const q of prof) { const X = q[0] * r.sc, Y = q[1] * r.sc; this.vert(b, r.p[0] + r.s[0] * X + r.u[0] * Y, r.p[1] + r.s[1] * X + r.u[1] * Y, r.p[2] + r.s[2] * X + r.u[2] * Y, d[0], d[1], d[2], q[0], q[1], col, sk); }
       for (let j = 1; j < m - 1; j++) e === 0 ? this.tri(b, i0, i0 + j, i0 + j + 1) : this.tri(b, i0, i0 + j + 1, i0 + j);
     }
   }
@@ -360,7 +361,8 @@ class Scatter {
     this.cast = o.cast !== false; this.castFar = o.castFar !== false; this.receive = o.receive !== false; this.cells = new Map(); this.group = new THREE.Group(); this.group.name = name; this.layer = o.layer || '';
     this.depthMat = o.depthMat; this.colored = !!o.colored; this.count = 0;
   }
-  add(m4, color) {
+  add(m4, color, layer) {
+    if (layer) { const k = this.name + '@' + layer; let t = GG.SC[k]; if (!t) { t = GG.SC[k] = new Scatter(k, this.near, this.far, this.mat, { dist: this.dist, max: this.max, cell: 1e6, cast: this.cast, castFar: this.castFar, receive: this.receive, colored: this.colored, layer }); } return t.add(m4, color); }
     const e = m4.elements, k = Math.floor(e[12] / this.cell) + ',' + Math.floor(e[14] / this.cell);
     let c = this.cells.get(k); if (!c) this.cells.set(k, c = { m: [], c: [] });
     c.m.push(m4); if (this.colored) c.c.push(color); this.count++;
@@ -381,7 +383,7 @@ class Scatter {
       if (this.far) s.far = mk(this.far, this.farMat || this.mat, this.castFar);
       const r = (s.near || s.far).boundingSphere; s.c.copy(r.center); s.r = r.radius; this.sets.push(s);
     }
-    this.cells = null; return this.group;
+    if (this.keep) this.src = [].concat(...[...this.cells.values()].map(c => c.m)); this.cells = null; return this.group;
   }
   update(p, k) {
     for (const s of this.sets) {
