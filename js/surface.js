@@ -60,4 +60,28 @@ GG.bakeSurfaces = function (T, q) {
   T.bark = {}; for (const [k, m, d] of [['cypress', 1.7, .030], ['pine', 1.5, .045], ['lace', .9, .010], ['locust', 1.7, .050], ['cherry', .9, .010]]) T.bark[k] = sheet(k, { m, depth: d, cav: 16, ro: .2 });
 };
 GG.freeSurfaces = () => { SRC = null; };
+
+/* ---------- 浮雕紋樣（data/ornament.js）：r 高度、g 遮罩、b 部位 ---------- */
+let ORN = null; const STY = { gold: [[74, 44, 10], [222, 164, 62], [255, 240, 186]], blue: [[14, 34, 86], [40, 98, 178], [170, 206, 246]], rug: [[60, 22, 12], [168, 92, 44], [250, 214, 150]], jade: [[10, 52, 40], [46, 138, 104], [190, 236, 206]], silver: [[60, 60, 58], [176, 174, 166], [250, 250, 244]] }, stampC = {};
+GG.loadOrnament = async function () {
+  try {
+    await script('data/ornament.js'); const P = window.GG_ORN, S = {}, cv = document.createElement('canvas'), x = cv.getContext('2d', { willReadFrequently: true });
+    for (const k in P) { const im = await image(P[k].h), w = cv.width = im.naturalWidth, h = cv.height = im.naturalHeight; x.drawImage(im, 0, 0); S[k] = { w, h, D: x.getImageData(0, 0, w, h).data }; if (P[k].c) { const c = await image(P[k].c); cv.width = w; cv.height = h; x.drawImage(c, 0, 0, w, h); S[k].C = x.getImageData(0, 0, w, h).data; } }
+    window.GG_ORN = null; ORN = S; return true;
+  } catch (e) { console.warn('紋樣未載入，改用簡筆', e); ORN = null; return false; }
+};
+GG.hasOrn = () => !!ORN;
+/* 描金印章：依高度圖打光著色，供 canvas 彩畫重複蓋用。st 為樣式名或三色階 */
+GG.stamp = function (x, key, cx, cy, w, h, st, flip, rot) {
+  if (!ORN) return false; const id = key + (typeof st === 'string' ? st : JSON.stringify(st || 'gold')); let c = stampC[id];
+  if (!c) { const { w: W, h: H, D } = ORN[key], [lo, mi, hi] = STY[st] || (Array.isArray(st) ? st : STY.gold); c = stampC[id] = GG.canvas(W, H); const g = c.getContext('2d'), im = g.createImageData(W, H), O = im.data, at = (i, j) => D[(clamp(j, 0, H - 1) * W + clamp(i, 0, W - 1)) * 4]; for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const q = (j * W + i) * 4; if (D[q + 1] < 8) continue; const l = clamp(.46 + (at(i + 2, j) - at(i - 2, j)) * .0075 + (at(i, j + 2) - at(i, j - 2)) * .0105 + (D[q] / 255 - .45) * .22, 0, 1), a = l < .5 ? lo : mi, b = l < .5 ? mi : hi, t = l < .5 ? l * 2 : l * 2 - 1; for (let k = 0; k < 3; k++) O[q + k] = a[k] + (b[k] - a[k]) * t; O[q + 3] = D[q + 1]; } g.putImageData(im, 0, 0); }
+  x.save(); x.translate(cx, cy); if (rot) x.rotate(rot); if (flip) x.scale(-1, 1); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(c, -w / 2, -h / 2, w, h); x.restore(); return true;
+};
+/* 高度圖轉成顏色＋法線貼圖。o.bg 地色、o.fg 紋色、o.k 凹凸、o.m 每循環公尺數、o.ro [地, 紋] 粗糙度 */
+GG.ornTex = function (key, o) {
+  const { w, h, D, C: K } = ORN[key], C = new Uint8Array(w * h * 4), H = new Float32Array(w * h), R = new Float32Array(w * h), { bg, fg, ro } = o, n = GG.tileNoise(256, 256, 6, 4, 31);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const s = ((h - 1 - j) * w + i) * 4, q = j * w + i, m = D[s + 1] / 255, v = D[s] / 255, g = n[(j & 255) * 256 + (i & 255)], sh = .72 + .36 * v + (g - .5) * .16; for (let k = 0; k < 3; k++) C[q * 4 + k] = clamp(K ? K[s + k] * (.86 + .22 * v) : lerp(bg[k] * (.90 + g * .2), fg[k] * sh, m), 0, 255); C[q * 4 + 3] = 255; H[q] = v * m + (g - .5) * .012; R[q] = clamp(lerp(ro[0], ro[1], m) + (g - .5) * .2, .02, .98); }
+  return [GG.dataTex(C, w, h, { aniso: 16 }), GG.normalFromHeight(H, w, h, o.k, { up: 1, aniso: 16, rough: R, cav: o.cav || 1.6 })];
+};
+GG.freeOrnament = () => { ORN = null; for (const k in stampC) delete stampC[k]; };
 })();

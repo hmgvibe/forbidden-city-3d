@@ -26,7 +26,7 @@ async function boot() {
   const c = $('view'), probe = document.createElement('canvas'); if (!probe.getContext('webgl2')) { PO.fail('這個瀏覽器沒有開啟 WebGL 2，無法搭建 3D 場景。請換用新版 Chrome、Edge、Safari 或 Firefox，並確認已啟用硬體加速。'); return; }
   const qn = pickQuality(); q = GG.Q = Object.assign({ key: qn }, GG.QUALITY[qn]); if (coarse && qn === 'mid') { q.pr = 1.25; q.sh = [1024, 2048]; q.lod = .8; q.msaa = 2; } R = new GG.Render(c, q); S = new THREE.Scene(); W = new GG.World(R, S, q);
   PO.set(.03, '磨墨備筆'); if (document.fonts && document.fonts.load) { const tx = [...new Set(GG.PLACES.map(p => p.name).join('') + D.named.map(n => n[0]).join('') + '正大光明建極綏猷允執厥中皇建有極無為中正仁和鑑空衡平導和怡泰壺天宣豫令儀淑德')].join(''); await Promise.race([Promise.all([document.fonts.load('700 100px "LXGW WenKai TC"', tx), document.fonts.load('700 20px "LXGW WenKai TC"', '紫禁城匾額輿圖')]).catch(() => 0), new Promise(r => setTimeout(r, 5000))]); }
-  PO.set(.04, '尋木採葉'); await GG.loadLeaves(q);
+  PO.set(.04, '尋木採葉'); await Promise.all([GG.loadLeaves(q), GG.loadOrnament()]);
   if (q.key !== 'low') { PO.set(.05, '採石選磚'); await GG.loadSurfaces(q, k => PO.set(.05 + k * .03, '採石選磚')); }
   const st = W.steps(), tot = st.reduce((a, b) => a + b[1], 0) + 16; let acc = 0; for (const s of st) { PO.set(.04 + .94 * acc / tot, s[0]); await tick(); s[2](); acc += s[1]; }
   PO.set(.04 + .94 * acc / tot, '布置天光水色'); await tick(); cam = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, .2, 6000); sky = new GG.Sky(R.r, S, q); sky.apply(E); if (q.turf) GG.turf = new GG.Turf(S, q, GG.blockedAt); water = new GG.Water(R, S, GG.T, q, W.holes); water.sync(sky); if (GG.buildLotus) GG.buildLotus(S, q); GG.setSeason(E.season);
