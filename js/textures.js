@@ -120,7 +120,7 @@ GG.buildAtlas = function (S) {
   const R = GG.rng(42);
   const at = (n, fn, g) => { const r = AT[n], G = g || x; G.save(); G.beginPath(); G.rect(r.x, r.y, r.w, r.h); G.clip(); G.translate(r.x, r.y); fn(r.w, r.h, G); G.restore(); };
   const red = '#8c241a', redD = '#5d1510', redL = '#a8352a', gold = '#e2b04a', goldD = '#a87a28', goldL = '#f7dc93';
-  const paper = '#8f8674';
+  const paper = '#6d6352';
   // --- 三交六椀菱花格心 ---
   const lattice = (G, X, Y, W, H, s, col, lw, back) => {
     if (back) { G.fillStyle = back; G.fillRect(X, Y, W, H); }
@@ -312,7 +312,10 @@ GG.buildTextures = function (q) {
   /* 湖石皺紋：豎向脊狀噪聲 */
   if (!photo) { const w = 512, a = noise(w, w, 7, 5, 401, .55), b = noise(w, w, 20, 3, 402), H = new Float32Array(w * w); for (let j = 0; j < w; j++) for (let i = 0; i < w; i++) { const q = j * w + i, r = 1 - Math.abs(a[q] * 2 - 1); H[q] = r * r * .62 + b[q] * .5; } T.rockN = normalMap(H, w, w, 3.6, { aniso: 4 }); T.rock = tex(pixels(w, w, (i, j, o) => { const q = j * w + i, h = H[q], v = 92 + h * 118; o[0] = v; o[1] = v * .99; o[2] = v * .955; })); }
   /* 九龍壁 */
-  if (GG.hasOrn()) { [T.nine, T.nineN] = GG.ornTex('nine', { k: 9, ro: [.40, .34], cav: 1.3 }); const g = { bg: [168, 106, 36], fg: [255, 206, 104], ro: [.72, .36], cav: 1.7 }, go = (k, n) => GG.ornTex(k, Object.assign({ k: n }, g)); [T.gcol, T.gcolN] = go('column', 12); [T.gpan, T.gpanN] = go('panel', 12); [T.grnd, T.grndN] = go('round', 12); [T.gbor, T.gborN] = go('border', 9); T.rug = tex(rug(1536, 1280), { aniso: 16 }); }
+  if (q.taa) { const n = 512, a = noise(n, n, 4, 7, 61, .52), b = noise(n, n, 7, 5, 88, .55), D = new Uint8Array(n * n * 4); for (let k = 0; k < n * n; k++) { D[k * 4] = clamp((a[k] - .5) * 1.75 + .5, 0, 1) * 255; D[k * 4 + 1] = clamp(1.12 - Math.abs(b[k] * 2 - 1) * 1.7, 0, 1) * 255; D[k * 4 + 3] = 255; } T.cloud = GG.dataTex(D, n, n, { linear: true }); } // 雲層噪聲
+  if (GG.hasOrn()) { [T.nine, T.nineN] = GG.ornTex('nine', { k: 9, ro: [.40, .34], cav: 1.3 }); const g = { bg: [168, 106, 36], fg: [255, 206, 104], ro: [.72, .36], cav: 1.7 }, go = (k, n) => GG.ornTex(k, Object.assign({ k: n }, g)); [T.gcol, T.gcolN] = go('column', 12); [T.gpan, T.gpanN] = go('panel', 12); [T.grnd, T.grndN] = go('round', 12); [T.gbor, T.gborN] = go('border', 9); T.rug = tex(rug(1536, 1280), { aniso: 16 });
+    // 勾頭（左）與滴水（右）的龍紋：圓形起沿、舌形起沿
+    [T.eave, T.eaveN] = GG.ornSheet(512, 256, [['round', 128 - 96, 128 - 96, 192, 192, .62], ['walk', 384 - 92, 128 - 34, 184, 92, .62]], { lo: 158, hi: 262, k: 5, cav: 1.5, base: (i, j) => { if (i < 256) { const r = Math.hypot(i - 127.5, j - 127.5) / 120; return .22 + .55 * GG.smooth(.84, .90, r) * (1 - GG.smooth(.985, 1.0, r)); } const x = Math.abs(i - 383.5) / 116, y = (j - 128) / 128, e = Math.min(1 - x, (y + 1.02 - Math.pow(x, 1.6) * .9) * .9); return .22 + .5 * GG.smooth(.02, .06, e) * (1 - GG.smooth(.12, .17, e)); } }); }
   else { const w = 2048, h = 256, c = cv(w, h), x = c.getContext('2d'), R = GG.rng(99), g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#1d58a0'); g.addColorStop(.55, '#2b7fae'); g.addColorStop(1, '#1f8a6a'); x.fillStyle = g; x.fillRect(0, 0, w, h); for (let i = 0; i < 260; i++) cloud(x, R() * w, R() * h * .7, 12 + R() * 12, R() > .5 ? '#3a84c4' : '#4aa6b8', '#cfe6ea', 1.6);
     for (let i = 0; i < 90; i++) { x.strokeStyle = i % 3 ? '#8fd0c0' : '#e8f4ec'; x.lineWidth = 3; x.beginPath(); const X = i * 24; x.arc(X, h - 6 - (i % 3) * 14, 18, Math.PI, 0); x.stroke(); } for (let i = 0; i < 6; i++) { x.fillStyle = ['#2d6b4c', '#8a6a3a', '#3f7f6a'][i % 3]; const X = [w * .115, w * .335, w * .445, w * .555, w * .665, w * .885][i]; x.beginPath(); x.moveTo(X - 34, h); x.lineTo(X - 14, h * .3); x.lineTo(X, h * .12); x.lineTo(X + 16, h * .36); x.lineTo(X + 36, h); x.fill(); }
     const cs = [['#8a4a9a', '#5a2a6a'], ['#e8e2d2', '#9a9484'], ['#f0a030', '#a8641a'], ['#5a6ec0', '#2a3a7a'], ['#f4c430', '#a87a18'], ['#d8602a', '#8a3414'], ['#e8e2d2', '#9a9484'], ['#8a4a9a', '#5a2a6a'], ['#f0a030', '#a8641a']];

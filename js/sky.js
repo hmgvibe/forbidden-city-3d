@@ -33,7 +33,7 @@ function sample(alt) {
 }
 
 const SKY_FS = `
-varying vec3 vD; uniform vec3 uZen,uHor,uSunC,uSunD,uMoonD,uGround,uFogC; uniform float uNt,uT,uCloud,uStar,uSunVis,uEnv,uOver,uMtn;
+varying vec3 vD; uniform vec3 uZen,uHor,uSunC,uSunD,uMoonD,uGround,uFogC; uniform float uNt,uT,uCloud,uStar,uSunVis,uEnv,uOver,uMtn; uniform sampler2D tCl; uniform vec3 uFogS;
 ${GG.GLSL.NOISE}
 float fb(vec2 p){ float a=.5,s=0.; for(int i=0;i<5;i++){ s+=a*gN(p); p=p*2.03+vec2(17.1,9.2); a*=.5; } return s; }
 void main(){
@@ -46,15 +46,23 @@ void main(){
     float md=dot(d,uMoonD); if(uStar>0.&&md>.9){ float disc=smoothstep(.99986,.99992,md); vec2 mp=(d-uMoonD).xy*160.; float tx=.78+.3*fb(mp*1.2+3.); c+=vec3(1.,.97,.88)*disc*3.2*tx*uStar; c+=vec3(.5,.62,.85)*(pow(max(md,0.),900.)*.35+pow(max(md,0.),60.)*.08)*uStar; }
     c+=uSunC*smoothstep(.99985,.99994,sd)*22.*uSunVis;
   }
-  // 雲
+  // 雲：高檔畫質以 2.5 維切片步進，有底有頂；其餘用單層
+  #ifdef HDC
+  if(uEnv<.5&&d.y>.004){ float y=d.y+.085; vec2 b=d.xz/y, wd=vec2(uT*.0011,uT*.0005), sl=uSunD.xz/(abs(uSunD.y)+.30); float cov=mix(.715,.330,uCloud), T=1., j=fract(52.9829189*fract(dot(gl_FragCoord.xy+5.588238*mod(floor(uT*60.),64.),vec2(.06711056,.00583715)))); vec3 C=vec3(0.);
+    vec3 lit=mix(uHor,vec3(1.),.35*(1.-uNt))*mix(.70,.9,uNt)+uSunC*.20*(.7+1.5*pow(sd,4.)); vec3 shd=mix(uZen,uHor,.74)*mix(.86,.76,uOver);
+    for(int i=0;i<HDC;i++){ float hh=(float(i)+j)/float(HDC); vec2 p=b*(1.+hh*.075)*.27+wd, o=hh*vec2(.050,.034); float n=texture2D(tCl,p).r*.68+texture2D(tCl,p*3.1+o).g*.22+texture2D(tCl,p*8.3-o*2.).g*.10; float th=cov+.20*hh*hh; float de=smoothstep(th,th+.11,n); if(de>.003){ vec2 q=p+sl*.022*(1.25-hh); float n2=texture2D(tCl,q).r*.70+texture2D(tCl,q*3.1+o).g*.30; float li=exp(-smoothstep(th-.03,th+.20,n2)*1.9)*(.66+.46*hh)+.10; vec3 cc=mix(shd,lit,clamp(li,0.,1.15)); cc=mix(cc,vec3(dot(cc,vec3(.33)))*vec3(.94,.97,1.03),uOver*.8); float a=1.-exp(-de*(17./float(HDC))); C+=T*a*cc; T*=1.-a; if(T<.015) break; } }
+    float k=(1.-T)*smoothstep(.004,.11,d.y)*mix(.94,1.,uOver); c=mix(c,C/max(1.-T,1e-3),k);
+    float ci=smoothstep(.44,.80,texture2D(tCl,b*vec2(.035,.15)+wd*.6+.3).r)*.30*(1.-uOver)*smoothstep(.02,.25,d.y)*T; c=mix(c,lit,ci); }
+  else
+  #endif
   if(d.y>.005){ vec2 p=d.xz/(d.y+.16)*1.35+vec2(uT*.0035,uT*.0016); float w=fb(p*.55+4.); float n=fb(p+w*1.25); float cov=mix(.72,.26,uCloud); float de=smoothstep(cov,cov+.30,n); float n2=fb(p+w*1.25+uSunD.xz*.16/(abs(uSunD.y)+.35)); float li=clamp((n-n2)*3.2+.55,0.,1.);
     float ci=smoothstep(.5,.95,fb(vec2(p.x*.35+w*.5,p.y*1.5)))*.35*(1.-uOver);
     vec3 lit=mix(uHor,vec3(1.),.35*(1.-uNt))*mix(.62,.9,uNt)+uSunC*.115*(.6+1.7*pow(sd,3.)); vec3 shd=mix(uZen,uHor,.62)*.80; vec3 cc=mix(shd,lit,li); cc=mix(cc,vec3(dot(cc,vec3(.33)))*vec3(.94,.97,1.03),uOver*.8); float a=max(de,ci)*smoothstep(.0,.16,d.y); c=mix(c,cc,a*mix(.9,1.,uOver)); }
   // 西山與東郊天際線
-  if(uEnv<.5){ float az=atan(d.z,d.x); float west=smoothstep(.15,.95,-d.x)*.9+smoothstep(.45,1.,-d.z)*.45; float r1=fb(vec2(az*4.2,1.7))*.115*west, r2=fb(vec2(az*8.7,5.1))*.07*west;
-    vec3 mf=mix(uFogC,uZen,.32); c=mix(c,mix(mf,c,.45),smoothstep(r1+.002,r1-.002,d.y)*uMtn); c=mix(c,mix(mf,c,.16)*.94,smoothstep(r2+.0015,r2-.0015,d.y)*uMtn);
-    float east=smoothstep(.45,.95,d.x); float cx=floor(az*120.); float bh=gHash(vec2(cx,3.)); bh=pow(bh,3.)*.055+.004; float tall=smoothstep(.06,.0,abs(az-.33)); bh+=step(.75,gHash(vec2(cx,9.)))*.05*tall; c=mix(c,mix(mf,c,.42),step(d.y,bh)*east*.75*uMtn); }
-  if(d.y<0.){ vec3 g=uEnv>.5?uGround:uFogC; c=mix(c,g,smoothstep(0.,uEnv>.5?-.12:-.02,d.y)); }
+  if(uEnv<.5){ float az=atan(d.z,-d.x); float west=smoothstep(.15,.95,-d.x)*.9+smoothstep(.45,1.,-d.z)*.45; float r1=fb(vec2(az*4.2,1.7))*.115*west, r2=fb(vec2(az*8.7,5.1))*.07*west;
+    vec3 mf=mix(uFogC,uZen,.32); c=mix(c,mix(mf,c,.45),smoothstep(r1+.002,r1-.002,d.y)*uMtn*smoothstep(.002,.012,r1)); c=mix(c,mix(mf,c,.16)*.94,smoothstep(r2+.0015,r2-.0015,d.y)*uMtn*smoothstep(.002,.010,r2)); vec3 fg=mix(uFogC,uFogS,pow(sd,6.)*.85); c=mix(c,fg,exp(-max(d.y,0.)*55.)*.92);
+  }
+  if(d.y<0.){ vec3 g=uEnv>.5?uGround:mix(uFogC,uFogS,pow(sd,6.)*.85); c=mix(c,g,smoothstep(0.,uEnv>.5?-.12:-.002,d.y)); }
   if(uEnv>.5){ float l=dot(c,vec3(.25,.6,.15)); c=mix(vec3(l)*vec3(.98,1.,1.04),c,.34); }
   gl_FragColor=vec4(c,1.);
 }`;
@@ -63,8 +71,8 @@ const SKY_VS = 'varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatr
 GG.Sky = class {
   constructor(renderer, scene, q) {
     this.r = renderer; this.scene = scene; this.q = q;
-    const u = () => ({ uZen: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uSunC: { value: new THREE.Color() }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uMoonD: { value: new THREE.Vector3(0, .5, -.8) }, uGround: { value: new THREE.Color() }, uFogC: { value: new THREE.Color() }, uNt: { value: 0 }, uT: { value: 0 }, uCloud: { value: .4 }, uStar: { value: 0 }, uSunVis: { value: 1 }, uEnv: { value: 0 }, uOver: { value: 0 }, uMtn: { value: 1 } });
-    const mk = env => { const m = new THREE.ShaderMaterial({ uniforms: u(), vertexShader: SKY_VS, fragmentShader: SKY_FS, side: THREE.BackSide, depthWrite: false, depthTest: true, fog: false }); m.uniforms.uEnv.value = env; return m; };
+    const u = () => ({ uZen: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uSunC: { value: new THREE.Color() }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uMoonD: { value: new THREE.Vector3(0, .5, -.8) }, uGround: { value: new THREE.Color() }, uFogC: { value: new THREE.Color() }, uNt: { value: 0 }, uT: { value: 0 }, uCloud: { value: .4 }, uStar: { value: 0 }, uSunVis: { value: 1 }, uEnv: { value: 0 }, uOver: { value: 0 }, uMtn: { value: 1 }, tCl: { value: GG.T && GG.T.cloud || null }, uFogS: { value: new THREE.Color() } });
+    const mk = env => { const m = new THREE.ShaderMaterial({ uniforms: u(), vertexShader: SKY_VS, fragmentShader: SKY_FS, side: THREE.BackSide, depthWrite: false, depthTest: true, fog: false, defines: !env && q.taa && GG.T.cloud ? { HDC: q.key === 'ultra' ? 18 : 11 } : {} }); m.uniforms.uEnv.value = env; return m; };
     const g = new THREE.SphereGeometry(1, 48, 32);
     this.dome = new THREE.Mesh(g, mk(0)); this.dome.frustumCulled = false; this.dome.renderOrder = 1000; this.dome.name = 'sky'; scene.add(this.dome);
     this.envScene = new THREE.Scene(); this.envDome = new THREE.Mesh(g, mk(1)); this.envDome.frustumCulled = false; this.envScene.add(this.envDome);
@@ -84,13 +92,13 @@ GG.Sky = class {
     if (moonUp) this.key.set(-.42, .62, .52).normalize(); else { this.key.copy(this.sun); if (this.key.y < .07) { this.key.y = .07; this.key.normalize(); } }
     this.keyI = moonUp ? 1.25 * (1 - over * .7) : sunI * smooth(-2.5, 3, alt); this.night = night;
     const snow = e.season === 'winter' ? 1 : 0;
-    for (const m of [this.dome.material, this.envDome.material]) { const u = m.uniforms; u.uZen.value.copy(zen); u.uHor.value.copy(hor); u.uSunC.value.copy(sunC); u.uSunD.value.copy(this.sun); u.uMoonD.value.set(-.42, .62, .52).normalize(); u.uFogC.value.copy(fogC); u.uCloud.value = e.weather === 'clear' ? e.cloud : e.weather === 'mist' ? .5 : .95; u.uOver.value = over; u.uStar.value = night * (1 - over); u.uNt.value = night; u.uSunVis.value = (1 - over * .95) * smooth(-6, 1, alt); u.uMtn.value = e.weather === 'clear' ? .9 : .15; }
+    for (const m of [this.dome.material, this.envDome.material]) { const u = m.uniforms; u.uZen.value.copy(zen); u.uHor.value.copy(hor); u.uSunC.value.copy(sunC); u.uSunD.value.copy(this.sun); u.uMoonD.value.set(-.42, .62, .52).normalize(); u.uFogC.value.copy(fogC); u.uFogS.value.copy(fogS).lerp(fogC, moonUp ? .85 : 0); u.uCloud.value = e.weather === 'clear' ? e.cloud : e.weather === 'mist' ? .5 : .95; u.uOver.value = over; u.uStar.value = night * (1 - over); u.uNt.value = night; u.uSunVis.value = (1 - over * .95) * smooth(-6, 1, alt); u.uMtn.value = e.weather === 'clear' ? .9 : .15; }
     const g = new THREE.Color(.30, .285, .265).lerp(new THREE.Color(.62, .65, .70), snow * .85).multiply(new THREE.Color().copy(hor).multiplyScalar(.55).add(new THREE.Color().copy(sunC).multiplyScalar(this.keyI * .16 * Math.max(.1, this.key.y)))); this.envDome.material.uniforms.uGround.value.copy(g);
     U.uSunDir.value.copy(this.key); U.uFogC.value.copy(fogC); U.uFogS.value.copy(fogS).lerp(fogC, moonUp ? .85 : 0);
-    U.uFogD.value = { clear: .00032, cloudy: .0007, rain: .0012, snow: .00085, mist: .0062 }[e.weather] * (alt < 9 && alt > -5 ? 1.5 : 1) * (e.season === 'autumn' ? .85 : 1); U.uFogH.value = e.weather === 'mist' ? .034 : .010;
+    U.uFogD.value = { clear: .00024, cloudy: .0005, rain: .0008, snow: .0006, mist: .0062 }[e.weather] * (alt < 9 && alt > -5 ? 1.5 : 1) * (e.season === 'autumn' ? .85 : 1); U.uFogH.value = e.weather === 'mist' ? .034 : .010;
     U.uSnow.value = snow; U.uWet.value = e.weather === 'rain' ? 1 : 0; U.uNight.value = smooth(5, -4, alt) * 1.0; GG.lampNight = smooth(4, -5, alt); U.uWind.value = e.weather === 'rain' ? 2.1 : 1;
     U.uBounce.value.copy(sunC).multiply(new THREE.Color(.62, .56, .48)).multiplyScalar(this.keyI * Math.max(.12, this.key.y) * .62 * (snow ? 1.5 : 1));
-    this.light.color.copy(moonUp ? new THREE.Color(.62, .76, 1) : sunC); this.light.intensity = this.keyI; this.exposure = ex * 1.1; this.scene.environmentIntensity = envI * lerp(.74, 1.15, night);
+    this.light.color.copy(moonUp ? new THREE.Color(.62, .76, 1) : sunC); this.light.intensity = this.keyI; this.exposure = ex * 1.1; this.grade = night > .5 ? [.08, 1] : ({ clear: [.24, 1.03], cloudy: [.34, 1.08], rain: [.58, 1.16], snow: [.46, 1.10], mist: [.26, 1.05] }[e.weather]); this.volK = moonUp ? .0006 * (1 - over) : ({ clear: .00055, cloudy: .0003, rain: .0002, snow: .0004, mist: .0030 }[e.weather]) * lerp(3.4, 1, smooth(4, 34, alt)); this.scene.environmentIntensity = envI * lerp(.74, 1.15, night);
     this.light.position.copy(this.key).multiplyScalar(100); this.light.target.position.set(0, 0, 0); this.light.updateMatrixWorld(); this.light.target.updateMatrixWorld(); this.refreshEnv(); this.csm.allDue(); if (this.probe) this.probe.all = true; this.buildPrecip(e.weather);
   }
   refreshEnv() { const old = this.rt; this.envDome.material.uniforms.uT.value = this.dome.material.uniforms.uT.value; this.rt = this.pm.fromScene(this.envScene, .02, .1, 10); this.scene.environment = this.rt.texture; if (old) old.dispose(); }

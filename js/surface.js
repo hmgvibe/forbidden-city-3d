@@ -26,11 +26,11 @@ function mip(S, l) { if (!l) return S; if (S.m[l]) return S.m[l]; const a = mip(
 function masonry(o) {
   const w = o.w, m = o.m, nx = o.nx, ny = o.ny, S0 = SRC[o.src], l = Math.max(0, Math.min(3, Math.round(Math.log2(S0.w / o.sm * m / w)))), S = mip(S0, l), rt = S.w / o.sm * m / w, mk = S.w - 1, C = new Uint8Array(w * w * 4), H = new Float32Array(w * w), R = new Float32Array(w * w), r = GG.rng(o.seed || 3), n = nx * ny, bw = m / nx, bh = m / ny, OX = [], OY = [], SX = [], SY = [], T = [], TX = [], TY = [], HB = [];
   for (let i = 0; i < n; i++) { OX.push(r() * S.w | 0); OY.push(r() * S.h | 0); SX.push(r() < .5 ? rt : -rt); SY.push(r() < .5 ? rt : -rt); T.push(1 + (r() - .5) * o.jit); TX.push((r() - .5) * o.tilt / bw); TY.push((r() - .5) * o.tilt / bh); HB.push((r() - .5) * o.tilt); }
-  const G = SRC.grit, gm = G.w - 1, [br, bg, bb] = o.base, [jr, jg, jb] = o.jc, jw = o.joint / 2, bv = o.bevel, off = o.off || [0, .5];
+  const G = SRC.grit, gm = G.w - 1, [br, bg, bb] = o.base, [jr, jg, jb] = o.jc, jw = o.joint / 2, bv = o.bevel, cn = o.con || 1, off = o.off || [0, .5];
   for (let j = 0; j < w; j++) { const fy = j / w * ny, row = fy | 0, v0 = fy - row, of = off[row % off.length], ey = Math.min(v0, 1 - v0) * bh; for (let i = 0; i < w; i++) {
     const fx = i / w * nx + of, col = fx | 0, u0 = fx - col, id = row * nx + col % nx, q = j * w + i, p = (((j * SY[id] + OY[id]) & mk) * S.w + ((i * SX[id] + OX[id]) & mk)), g = S.H[p] / 255, gr = G.H[((j * 3) & gm) * G.w + ((i * 3) & gm)] / 255, ex = Math.min(u0, 1 - u0) * bw;
     let e = Math.min(ex, ey), d = Math.hypot(Math.max(0, bv * 2 - ex), Math.max(0, bv * 2 - ey)); if (ex < bv * 2 && ey < bv * 2) e = Math.min(e, bv * 2 - d); e += (g * .55 + gr * .45 - .5) * o.chip; let t = clamp((e - jw) / bv, 0, 1); t = t * t * (3 - 2 * t);
-    const k = T[id], cr = S.C[p * 4] / 204, cg = S.C[p * 4 + 1] / 204, cb = S.C[p * 4 + 2] / 204, ed = lerp(o.edge || .9, 1, clamp((e - jw) / (bv * 5), 0, 1)) * k, jn = .72 + gr * .5, z = q * 4;
+    const k = T[id], cr = 1 + (S.C[p * 4] / 204 - 1) * cn, cg = 1 + (S.C[p * 4 + 1] / 204 - 1) * cn, cb = 1 + (S.C[p * 4 + 2] / 204 - 1) * cn, ed = lerp(o.edge || .9, 1, clamp((e - jw) / (bv * 5), 0, 1)) * k, jn = .72 + gr * .5, z = q * 4;
     C[z] = clamp(lerp(jr * jn, br * cr * ed, t), 0, 255); C[z + 1] = clamp(lerp(jg * jn, bg * cg * ed, t), 0, 255); C[z + 2] = clamp(lerp(jb * jn, bb * cb * ed, t), 0, 255); C[z + 3] = 255;
     H[q] = lerp(-o.depth + gr * .0015, (g - .5) * o.grain + (gr - .5) * o.grain * .4 + HB[id] + TX[id] * (u0 - .5) * bw + TY[id] * (v0 - .5) * bh, t); R[q] = lerp(.62, clamp(.5 + (g - .5) * .45 + (.8 - cr * .8) * .9 + (o.ro || 0), .05, .95), t);
   } }
@@ -49,10 +49,10 @@ GG.bakeSurfaces = function (T, q) {
   // 城磚 3.84m：8×32 塊，白灰細縫
   [T.cityBrick, T.cityBrickN] = masonry({ w: N, m: 3.84, nx: 8, ny: 32, src: 'grit', sm: 2, seed: 51, base: [146, 144, 139], jc: [150, 145, 134], jit: .20, tilt: .004, joint: .0055, bevel: .005, chip: .010, depth: .006, grain: .0036, edge: .88, cav: 70 });
   // 條石板 4m：4 行、每行兩塊
-  [T.slab, T.slabN] = masonry({ w: N, m: 4, nx: 2, ny: 4, off: [0, .37, .74, .11], src: 'stone', sm: 3, seed: 31, base: [192, 190, 183], jc: [120, 114, 102], jit: .09, tilt: .003, joint: .005, bevel: .007, chip: .008, depth: .007, grain: .0028, edge: .93, cav: 60 });
+  [T.slab, T.slabN] = masonry({ w: N, m: 4, nx: 2, ny: 4, off: [0, .37, .74, .11], src: 'stone', sm: 3, seed: 31, con: .40, base: [186, 184, 177], jc: [120, 114, 102], jit: .09, tilt: .003, joint: .005, bevel: .007, chip: .008, depth: .007, grain: .0028, edge: .93, cav: 60 });
   // 金磚 2.56m：4×4，磨光、細縫
   [T.goldBrick, T.goldBrickN] = masonry({ w: 1024, m: 2.56, nx: 4, ny: 4, off: [0], src: 'stone', sm: 3, seed: 61, base: [70, 65, 58], jc: [26, 23, 20], jit: .16, tilt: .0010, joint: .0022, bevel: .0022, chip: .0012, depth: .0014, grain: .0003, edge: .95, cav: 160 });
-  [T.flag, T.flagN] = sheet('stone', { m: 3, base: [198, 197, 192], depth: .0040, grit: .5, gd: .0020, rc: .5 });
+  [T.flag, T.flagN] = sheet('stone', { m: 3, con: .6, base: [194, 193, 188], depth: .0040, grit: .5, gd: .0020, rc: .5 });
   [T.marble, T.marbleN] = sheet('marble', { m: 2.4, base: [226, 221, 209], con: 1.0, depth: .0036, grit: .42, gd: .0016, rc: .3 });
   [T.plaster, T.plasterN] = sheet('plaster', { m: 2.4, base: [204, 204, 204], depth: .0045, gd: .0008, ro: .1 });
   [T.rock, T.rockN] = sheet('rock', { m: 1.8, depth: .040, gd: .004, cav: 14 });
@@ -81,6 +81,14 @@ GG.stamp = function (x, key, cx, cy, w, h, st, flip, rot) {
 GG.ornTex = function (key, o) {
   const { w, h, D, C: K } = ORN[key], C = new Uint8Array(w * h * 4), H = new Float32Array(w * h), R = new Float32Array(w * h), { bg, fg, ro } = o, n = GG.tileNoise(256, 256, 6, 4, 31);
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const s = ((h - 1 - j) * w + i) * 4, q = j * w + i, m = D[s + 1] / 255, v = D[s] / 255, g = n[(j & 255) * 256 + (i & 255)], sh = .72 + .36 * v + (g - .5) * .16; for (let k = 0; k < 3; k++) C[q * 4 + k] = clamp(K ? K[s + k] * (.86 + .22 * v) : lerp(bg[k] * (.90 + g * .2), fg[k] * sh, m), 0, 255); C[q * 4 + 3] = 255; H[q] = v * m + (g - .5) * .012; R[q] = clamp(lerp(ro[0], ro[1], m) + (g - .5) * .2, .02, .98); }
+  return [GG.dataTex(C, w, h, { aniso: 16 }), GG.normalFromHeight(H, w, h, o.k, { up: 1, aniso: 16, rough: R, cav: o.cav || 1.6 })];
+};
+/* 拼版浮雕：put(紋樣, x, y, w, h) 依序疊入一張灰階高度，o.base 為底形函式 */
+GG.ornSheet = function (w, h, list, o) {
+  const H = new Float32Array(w * h), Mk = new Float32Array(w * h), C = new Uint8Array(w * h * 4), R = new Float32Array(w * h); if (o.base) for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) H[j * w + i] = o.base(i, j);
+  for (const [key, x, y, W, Q, amp] of list) { const { w: a, h: b, D } = ORN[key], f = (u, v, c) => { u = clamp(u, 0, a - 1.01); v = clamp(v, 0, b - 1.01); const i = u | 0, j = v | 0, p = u - i, q = v - j, n = (j * a + i) * 4 + c; return (D[n] * (1 - p) + D[n + 4] * p) * (1 - q) + (D[n + a * 4] * (1 - p) + D[n + a * 4 + 4] * p) * q; };
+    for (let j = Math.max(0, y | 0); j < Math.min(h, y + Q); j++) for (let i = Math.max(0, x | 0); i < Math.min(w, x + W); i++) { const u = (i - x + .5) / W * a, v = b - 1 - (j - y + .5) / Q * b, m = f(u, v, 1) / 255, k = j * w + i; if (m <= 0) continue; H[k] += f(u, v, 0) / 255 * m * amp; Mk[k] = Math.max(Mk[k], m); } }
+  for (let q = 0; q < w * h; q++) { const v = clamp(o.lo + (o.hi - o.lo) * clamp(H[q], 0, 1), 0, 255); C[q * 4] = C[q * 4 + 1] = C[q * 4 + 2] = v; C[q * 4 + 3] = 255; R[q] = .5; }
   return [GG.dataTex(C, w, h, { aniso: 16 }), GG.normalFromHeight(H, w, h, o.k, { up: 1, aniso: 16, rough: R, cav: o.cav || 1.6 })];
 };
 GG.freeOrnament = () => { ORN = null; for (const k in stampC) delete stampC[k]; };

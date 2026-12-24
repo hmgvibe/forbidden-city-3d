@@ -10,7 +10,7 @@ const U = GG.U = {
   uSnow: v(0), uWet: v(0), uTime: v(0), uNight: v(0), uWind: v(1),
   uSunDir: v(new THREE.Vector3(0, 1, 0)), uFogD: v(.00045), uFogC: v(new THREE.Color(.6, .7, .8)), uFogS: v(new THREE.Color(1, .9, .7)), uFogH: v(.012),
   uLamp: v(Array.from({ length: NL }, () => new THREE.Vector4(0, -999, 0, 0))), uLampC: v(new THREE.Color(1, .55, .22)), uLampOn: v(0),
-  uBounce: v(new THREE.Color(.3, .25, .2)), uClipY: v(-1e5),
+  uBounce: v(new THREE.Color(.3, .25, .2)), uClipY: v(-1e5), uCan: v(new THREE.Color(.1, .2, .05)), uCan2: v(new THREE.Color(.1, .2, .05)), uBare: v(0),
   /* 反射探針：在視點處拍下四周，供銅器、金磚、琉璃反射真實景物 */
   tPrb: v(null), uPrbP: v(new THREE.Vector3(0, -1e4, 0)), uPrbK: v(0), uPrbG: v(0), uPrbA: v(new THREE.Vector3()), uPrbB: v(new THREE.Vector3()), uPrbI: v(0)
 };
@@ -48,7 +48,7 @@ const FOGP = `
 uniform vec3 uFogC,uFogS,uSunDir; uniform float uFogD,uFogH;
 vec3 gFog(vec3 c, vec3 wp, vec3 cam){ vec3 v=wp-cam; float d=length(v); vec3 r=v/max(d,.001);
   float ya=max(cam.y,0.), yb=max(wp.y,0.), dy=yb-ya, hk=abs(dy)>.5? (exp(-uFogH*ya)-exp(-uFogH*yb))/(uFogH*dy) : exp(-uFogH*ya);
-  float f=1.-exp(-d*uFogD*hk); float s=pow(max(dot(r,uSunDir),0.),6.); return mix(c, mix(uFogC,uFogS,s*.85), clamp(f,0.,1.)); }`;
+  float f=1.-exp(-d*uFogD*hk-max(0.,d-2300.)*.00095); float s=pow(max(dot(r,uSunDir),0.),6.); return mix(c, mix(uFogC,uFogS,s*.85), clamp(f,0.,1.)); }`;
 GG.GLSL = { NOISE, NOISE3, FOGP };
 /* 每塊磚石以世界座標編號取隨機值，鋪得再大也不重複 */
 const BRK = 'vec2 gId(vec2 u, vec2 n, vec4 f){ float r=floor(u.y*n.y), k=mod(r,4.); return vec2(floor(u.x*n.x+(k<.5?f.x:k<1.5?f.y:k<2.5?f.z:f.w)),r); }\nvec3 gTint(vec2 id, float a, float w){ float p=gHash(id), q=gHash(id+17.3); vec3 c=vec3(1.+(p-.5)*a); c*=mix(vec3(1.),vec3(1.06,1.,.90),step(1.-w,q)); c*=mix(vec3(1.),vec3(.92,.98,1.05),step(q,w*.8)); return c*(1.+step(.975,p)*.16-step(p,.03)*.14); }';
@@ -75,7 +75,7 @@ const PK = '{ vec4 nt=texture2D(normalMap,vNormalMapUv); vec3 mn=vec3(nt.xy*2.-1
 /* 立體瓦面與椽子：以解析剖面沿視線步進求交，附自身投影。cell＝每貼圖單位的格數，D＝深度（以一格寬為 1） */
 const RELIEF = {
   tile: { cell: 'vec2(4.,4.)', D: '.25', n: 14, fn: 'float gHt(vec2 U){ float t=fract(U.x)-.5, s=fract(U.y), a=t/.235; if(abs(a)<1.) return min(1.,sqrt(1.-a*a)*.90+(1.-s)*.10); float b=.5-abs(t); return .02+b*b*1.2+(1.-s)*.09; }', nor: 'texture' },
-  rafter: { cell: 'vec2(4.,1.)', D: '.52', n: 10, fn: 'float gHt(vec2 U){ float a=(fract(U.x)-.5)/.28; return abs(a)<1.?.45+.55*sqrt(1.-a*a):0.; }', nor: 'round' }
+  rafter: { cell: 'vec2(4.,1.)', D: '.46', n: 10, fn: 'float gHt(vec2 U){ float a=(fract(U.x)-.5)/.25; return abs(a)<1.?.45+.55*sqrt(1.-a*a):0.; }', nor: 'round' }
 };
 const RLF = k => { const r = RELIEF[k]; return { pars: `float gRS=1.,gRk=0.,gHh=1.; vec2 gUv,gDx,gDy; vec3 gTv; ${r.fn}`, map: `
   gUv=vMapUv; gDx=dFdx(vMapUv); gDy=dFdy(vMapUv);
@@ -84,7 +84,7 @@ const RLF = k => { const r = RELIEF[k]; return { pars: `float gRS=1.,gRk=0.,gHh=
       for(int i=0;i<=${r.n};i++){ t=min(1.,(float(i)+j*.9)/${r.n}.); h=gHt(U+a*t); if(h>=1.-t) break; pt=t; ph=h; }
       { float e0=1.-pt-ph, e1=h-(1.-t); t=mix(pt,t,clamp(e0/max(e0+e1,1e-4),0.,1.)); }
       U+=a*t; gUv=U/CE; gHh=1.-t; vec3 S=(viewMatrix*vec4(uSunDir,0.)).xyz; float sc=dot(S,N); if(sc>.02){ vec2 b=vec2(dot(S,T),dot(S,B))/iT/max(sc,.10)*D*CE; float o=0.; for(int k=1;k<=6;k++){ float f=(float(k)-.5+j*.5)/6.*t; o=max(o,(gHt(U+b*f)-gHh-f)*7.); } gRS=1.-clamp(o,0.,1.)*gRk; } } }
-  diffuseColor*=textureGrad(map,gUv,gDx,gDy);`, normal: r.nor === 'round' ? 'if(gRk>0.){ float a=(fract(gUv.x*4.)-.5)/.28; vec3 n=abs(a)<1.?normalize(normal*sqrt(max(0.,1.-a*a))+gTv*a):normal; normal=normalize(mix(normal,n,gRk)); gCv=mix(1.,mix(.40,1.,smoothstep(0.,.9,gHh)),gRk); }' : PK.replace('texture2D(normalMap,vNormalMapUv)', 'textureGrad(normalMap,gUv,gDx,gDy)') }; };
+  diffuseColor*=textureGrad(map,gUv,gDx,gDy);`, normal: r.nor === 'round' ? 'if(gRk>0.){ float a=(fract(gUv.x*4.)-.5)/.25; vec3 n=abs(a)<1.?normalize(normal*sqrt(max(0.,1.-a*a))+gTv*a):normal; normal=normalize(mix(normal,n,gRk)); gCv=mix(1.,mix(.40,1.,smoothstep(0.,.9,gHh)),gRk); }' : PK.replace('texture2D(normalMap,vNormalMapUv)', 'textureGrad(normalMap,gUv,gDx,gDy)') }; };
 
 /* kind：plaster roof stone ground paint leaf metal …
    o.color 改底色、o.normal 改法線、o.surf 改粗糙與金屬度；o.ssr 反射螢幕景物、o.n3 立體噪聲、o.cav 頂點附凸凹值 */
@@ -114,7 +114,7 @@ function patch(mat, kind, o) {
       varying vec3 vWP; varying vec3 vWN; uniform float uSnow,uWet,uNight,uLampOn,uTime,uClipY; uniform vec4 uLamp[${NL}]; uniform vec3 uLampC,uBounce; ${leaf ? 'varying vec2 vFd; varying vec3 vLf; uniform sampler2D tLN; uniform vec3 uC2;' : ''} ${o.cav ? 'varying vec2 vCav;' : ''}
       ${NOISE} ${BRK} ${o.n3 ? NOISE3 : ''} ${FOGP} ${GG.shadowGLSL(q)} ${rl ? rl.pars : ''} ${hd ? HDP(q) : ''} ${prb ? PRB : ''} ${o.pars || ''}`);
     f = f.replace('#include <clipping_planes_fragment>', 'if(vWP.y<uClipY) discard;');
-    f = f.replace('#include <color_fragment>', `float gSky=1., gCv=1., gRg=-1.;
+    f = f.replace('#include <color_fragment>', `float gSky=1., gCv=1., gRg=-1., gSpk=0.;
       #ifdef USE_COLOR_ALPHA
       gSky=vColor.a;
       #endif
@@ -146,7 +146,10 @@ function patch(mat, kind, o) {
       if(uSnow>0.){ float up=${leaf ? 'gN0.y*.55+.42' : 'gWN.y*.6+gN0.y*.4'}; float n=gF(vWP.xz*${gr ? '.35' : '1.1'}+vWP.y*.7);
         float ex=smoothstep(.62,.93,gSky); float lim=mix(1.25,${kind === 'roof' ? '.44' : gr ? '.52' : '.5'},uSnow); float c=smoothstep(lim,lim+.2,up+(n-.5)*${kind === 'roof' ? '.34' : '.22'})*ex;
         ${gr ? 'c*=mix(1.,smoothstep(.30,.62,n+uSnow*.3),.75);' : ''}
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.89,.94),c*.96); roughnessFactor=mix(roughnessFactor,.88,c); metalnessFactor*=1.-c; gCv=mix(gCv,1.,c); normal=normalize(mix(normal,nonPerturbedNormal,c*.6)); }`}
+        ${gr || kind === 'stone' ? `{ float ax=abs(vWP.x)+(gF(vWP.xz*1.3)-.5)*1.5, sw=(1.-smoothstep(2.4,3.3,ax))*step(-745.,vWP.z)*step(vWP.z,560.); c*=1.-sw*(.62+.38*smoothstep(.30,.55,gF(vWP.xz*2.7+4.))); }
+        if(c>.02){ vec2 q=vWP.xz*.85; float h0=gF(q)*.7+gF(q*5.)*.12, hx=gF(q+vec2(.05,0.))*.7+gF(q*5.+vec2(.25,0.))*.12, hz=gF(q+vec2(0.,.05))*.7+gF(q*5.+vec2(0.,.25))*.12; vec3 dn=vec3(h0-hx,0.,h0-hz)*3.2*c*(1.-smoothstep(20.,120.,length(vViewPosition))); normal=normalize(normal+(viewMatrix*vec4(dn,0.)).xyz);
+          vec3 vd=normalize(cameraPosition-vWP); gSpk=c*step(.9972,gHash(floor(vWP.xz*70.)+floor(vd.xz*31.)*17.))*(1.-smoothstep(5.,26.,length(vViewPosition))); }` : ''}
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.90,.92,.96)*(.95+.08*n),c*.97); roughnessFactor=mix(roughnessFactor,.88,c); metalnessFactor*=1.-c; gCv=mix(gCv,1.,c); normal=normalize(mix(normal,nonPerturbedNormal,c*.6)); }`}
       #include <lights_physical_fragment>`);
     // 環境反射：天穹打底，近處改用探針，再以螢幕反射補足
     f = f.replace('#include <lights_fragment_maps>', `
@@ -162,6 +165,7 @@ function patch(mat, kind, o) {
     f = f.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
       float gOcc=mix(.26,1.,pow(gSky,1.5))*gCv;
       reflectedLight.indirectDiffuse+=uBounce*(.62-.38*gWN.y)*smoothstep(.0,.55,gSky)*BRDF_Lambert(material.diffuseContribution)${hd ? '*.7' : ''};
+      if(gSpk>0.) reflectedLight.directSpecular+=directionalLights[0].color*gSh*gSpk*1.6;
       ${leaf ? '' : `if(uNight>.01&&abs(vWP.x)<396.&&vWP.z>-600.&&vWP.z<412.){ float pool=smoothstep(.34,.72,gN(vWP.xz*.055)); float vert=1.-abs(gWN.y); reflectedLight.indirectDiffuse+=material.diffuseContribution*vec3(1.,.50,.20)*uNight*(.035+.34*vert*(.35+.65*pool)*exp(-max(vWP.y-8.,0.)*.045)); }`}
       ${leaf ? `{ vec3 vd=normalize(vWP-cameraPosition); float bk=pow(max(dot(vd,uSunDir),0.),3.); reflectedLight.directDiffuse+=directionalLights[0].color*gSh*diffuseColor.rgb*vec3(1.08,1.12,.58)*(.09+.34*bk+.24*max(-dot(gWN,uSunDir),0.)); }` : ''}
       if(uLampOn>0.){ vec3 L=vec3(0.); float Ls=0.; for(int i=0;i<${NL};i++){ vec3 d=uLamp[i].xyz-vWP; float r2=dot(d,d); if(r2>900.) continue; d=normalize(d); float a=uLamp[i].w/(1.+r2*.22)*(1.-r2/900.); L+=a*(max(dot(gWN,d),0.)*.85+.15); vec3 h=normalize(d+normalize(cameraPosition-vWP)); Ls+=a*D_GGX(max(pow2(material.roughness),.02),max(dot(gWN,h),0.))*max(dot(gWN,d),0.); } reflectedLight.directDiffuse+=L*uLampC*uLampOn*material.diffuseContribution; reflectedLight.directSpecular+=min(Ls,8.)*uLampC*uLampOn*material.specularColorBlended*.6; }`);
@@ -181,8 +185,9 @@ GG.buildMaterials = function (T, q) {
   const rep = (t, a, b) => { t = t.clone(); t.repeat.set(a, b === undefined ? a : b); t.needsUpdate = true; return t; };
   const nm = x => new THREE.Vector2(x, x), M = {};
   // 琉璃瓦：uv 單位＝瓦隴 / 瓦片數
-  M.tile = S({ map: rep(T.tile, .25), normalMap: rep(T.tileN, .25), normalScale: nm(1.15), roughness: .36 }, 'roof', { key: 'tile', relief: q.taa ? 'tile' : '',
+  M.tile = S({ map: rep(T.tile, .25), normalMap: rep(T.tileN, .25), normalScale: nm(1.15), roughness: .36 }, 'roof', { key: 'tile', relief: q.taa ? 'tile' : '', surf: '{ float fw=fwidth(vMapUv.x)*4.; roughnessFactor=mix(roughnessFactor,.74,smoothstep(.16,.9,fw)); }',
     color: `{ float n=gF(vWP.xz*.23+vWP.y*.31), m=gF(vWP.xz*1.7+vWP.y); diffuseColor.rgb*=.98+n*.5; diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.92,.76,.6),smoothstep(.52,.8,n)*.5); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.4)))*vec3(1.05,1.,.92),smoothstep(.62,.86,m)*.28); }` });
+  if (T.eave) M.eave = S({ map: T.eave, normalMap: T.eaveN, normalScale: nm(1.1), roughness: .40 }, 'roof', { key: 'eave', color: `diffuseColor.rgb*=.80+gF(vWP.xz*2.1+vWP.yy*1.7)*.40;`, surf: 'diffuseColor.rgb*=mix(.58,1.,gCv);' });
   M.glaze = S({ roughness: .34 }, 'roof', { key: 'glaze', color: `diffuseColor.rgb*=.78+gF(vWP.xz*2.1+vWP.yy*1.7)*.42;` });
   const ph = T.photo, two = (k, z) => ph ? `diffuseColor.rgb*=texture2D(map,vMapUv*${k}+${z}).rgb/.604;` : '';
   M.plaster = S(Object.assign({ map: rep(T.plaster, ph ? 1 / 2.4 : 1 / 6), roughness: .93 }, ph ? { normalMap: rep(T.plasterN, 1 / 2.4), normalScale: nm(.8) } : {}), 'wall', { key: 'plaster',
@@ -243,10 +248,17 @@ GG.buildMaterials = function (T, q) {
         vec3 st=texture2D(tSlab,vWP.xz*vec2(.25,-.25)).rgb*vec3(.95,.93,.88)*(.8+mid*.3)*gTint(gId(vWP.xz*vec2(.25,-.25),vec2(2.,4.),vec4(0.,.37,.74,.11)),.2,.1);
         b=mix(b,dt,gD); b=mix(b,st,gS); b=mix(b,g,gG);
         ${ph ? `if(uLit>0.){ float cl=gN(vWP.xz*2.3)*.6+gN(vWP.xz*9.1)*.4; gLf=uLit*smoothstep(.62,.80,sw.a*.72+cl*.42+gG*.10); vec4 lt=texture2D(tLit,vWP.xz*.62); gLf*=smoothstep(.28,.40,lt.a+dot(lt.rgb,vec3(.4))); b=mix(b,lt.rgb*vec3(1.25,1.10,.72),gLf); }` : ''} diffuseColor.rgb=b; }` });
+  /* 城外民居：uv.x≥0 為瓦壟、−1 素面、−2 窗、−3 樹冠 */
+  M.city = S({ roughness: .86 }, 'roof', { key: 'city', vpars: 'varying vec2 vTu; uniform float uBare;', vert: 'vTu=uv; if(uv.x<-2.5&&uBare>.5) transformed=vec3(0.);', n3: 1, pars: 'varying vec2 vTu; uniform vec3 uCan,uCan2;',
+    color: `if(vTu.x>=0.){ float fw=fwidth(vTu.x), s=abs(fract(vTu.x)-.5)*2., k=1.-smoothstep(.25,.9,fw); float rw=smoothstep(.5,.9,fract(vTu.y*3.2)); diffuseColor.rgb*=mix(.86,mix(1.16,.52,smoothstep(.35,.8,s))*(1.-.16*rw),k)*(.80+gF(vWP.xz*.35)*.42); }
+      else if(vTu.x<-2.5){ float dc=length(vViewPosition), nk=1.-smoothstep(160.,420.,dc), n=gN3(vWP*1.1)*.55+gN3(vWP*2.7)*.45, fr=abs(dot(normalize(vWN),normalize(cameraPosition-vWP))); if(nk>0.&&n<(.62-fr)*nk) discard; diffuseColor.rgb*=mix(uCan2,uCan,smoothstep(.25,.75,fract(vTu.y*7.31)))*(.50+1.05*n)*(.8+.4*fract(vTu.y*3.7)); }
+      else diffuseColor.rgb*=.82+gF(vWP.xz*.8+vWP.yy*1.1)*.36;`,
+    emissive: '{ if(vTu.x<-1.5&&vTu.x>-2.5&&uNight>.01){ float h=gHash(floor(vWP.xz/3.1)); totalEmissiveRadiance+=vec3(1.,.52,.18)*uNight*step(.52,h)*(.35+h*.5); } }' });
+  M.cityG = S({ roughness: .97 }, 'ground', { key: 'cityG', color: `{ float n=gF(vWP.xz*.021), f=gF(vWP.xz*.37), rd=max(abs(vWP.x)/2560.,abs(vWP.z+200.)/2960.), fl=smoothstep(.985,1.03,rd+(n-.5)*.05); diffuseColor.rgb*=.70+.34*n+.26*f; vec2 c=floor(vWP.xz/vec2(170.,96.)); float h=gHash(c+3.); vec3 fd=mix(vec3(.115,.150,.050),vec3(.27,.235,.125),h)*(.8+.4*f); fd=mix(fd,uCan*1.2,step(.80,gHash(c+9.))*.7); diffuseColor.rgb=mix(diffuseColor.rgb,fd,fl); }`, pars: 'uniform vec3 uCan;' });
   M.lantern = M.atlas;
   M.cloth = S({ roughness: .85, side: THREE.DoubleSide }, 'nosnow', { key: 'cloth' });
   M.fur = S({ roughness: .95 }, 'nosnow', { key: 'fur' });
-  Object.assign(GG.SHADOW, { pebble: { cast: false }, ground: { cast: false }, flag: { cast: false }, slab: { castDetail: true }, floor: { cast: false }, rafter: { cast: false }, coffer: { cast: false }, relief: { cast: false }, glow: { cast: false, receive: false }, marble: {}, metal: { castDetail: true }, bronze: { castDetail: true } });
+  Object.assign(GG.SHADOW, { pebble: { cast: false }, ground: { cast: false }, cityG: { cast: false }, flag: { cast: false }, slab: { castDetail: true }, floor: { cast: false }, rafter: { cast: false }, coffer: { cast: false }, relief: { cast: false }, glow: { cast: false, receive: false }, marble: {}, metal: { castDetail: true }, bronze: { castDetail: true } });
   GG.M = M; return M;
 };
 GG.splat = v(null);

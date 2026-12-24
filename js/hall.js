@@ -45,15 +45,15 @@ GG.buildInstances = function () {
   });
   S.dg3a = new GG.Scatter('dg3a', dg(3, 0), null, M.atlas, { dist: 62 * D, cell: 90, cast: false }); S.dg3b = new GG.Scatter('dg3b', dg(3, 1), null, M.atlas, { dist: 62 * D, cell: 90, cast: false });
   S.dg2a = new GG.Scatter('dg2a', dg(2, 0), null, M.atlas, { dist: 48 * D, cell: 90, cast: false }); S.dg2b = new GG.Scatter('dg2b', dg(2, 1), null, M.atlas, { dist: 48 * D, cell: 90, cast: false });
-  GG.roofInstances(mk, D);
+  GG.joinery(mk, q); GG.roofInstances(mk, D); GG.eaveInstances(q);
   // 宮燈
   const lan = mk('atlas', b => { const u = AT.LANTERN.uv, g = AT.SW_Y.uv, r = AT.SW_R.uv; for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, c = (i + 1) / 6 * Math.PI * 2, R = .26; b.quad('atlas', [R * Math.cos(a), -.62, -R * Math.sin(a)], [R * Math.cos(c), -.62, -R * Math.sin(c)], [R * Math.cos(c), 0, -R * Math.sin(c)], [R * Math.cos(a), 0, -R * Math.sin(a)], u, WHITE, .8); const Q = .33; b.quad('atlas', [Q * Math.cos(a), .0, -Q * Math.sin(a)], [Q * Math.cos(c), .0, -Q * Math.sin(c)], [.08 * Math.cos(c), .14, -.08 * Math.sin(c)], [.08 * Math.cos(a), .14, -.08 * Math.sin(a)], g, WHITE, .8); } b.box('atlas', -.03, -.95, -.03, .03, -.62, .03, WHITE, { full: r }); b.box('atlas', -.012, .1, -.012, .012, .7, .012, WHITE, { full: g }); });
   S.lantern = new GG.Scatter('lantern', lan, null, M.atlas, { dist: 200, cell: 60, cast: false });
 };
 const tmpM = new THREE.Matrix4();
 /* 於局部座標放置實例；X/Y/Z 為局部基底向量 */
-function inst(B, set, x, y, z, bx, by, bz) {
-  const m = B.matrix4(); tmpM.set(bx[0], by[0], bz[0], x, bx[1], by[1], bz[1], y, bx[2], by[2], bz[2], z, 0, 0, 0, 1); m.multiply(tmpM); GG.SC[set].add(m, undefined, B.layer);
+function inst(B, set, x, y, z, bx, by, bz, col) {
+  const m = B.matrix4(); tmpM.set(bx[0], by[0], bz[0], x, bx[1], by[1], bz[1], y, bx[2], by[2], bz[2], z, 0, 0, 0, 1); m.multiply(tmpM); GG.SC[set].add(m, col, B.layer);
 }
 GG.inst = inst;
 
@@ -122,7 +122,7 @@ const uvOf = n => AT[n].uv;
 /* 一間裝修：局部面向 +z，x0..x1，於 z，自 y0 到 y1；兩面可見 */
 function infill(B, code, x0, x1, z, y0, y1, o) {
   o = o || {}; const w = x1 - x0, H = y1 - y0, two = o.two, sk = o.sky || .72, wood = C(0x86241b);
-  const face = (n, a, b, ya, yb, col) => { const u = uvOf(n); B.quad('atlas', [a, ya, z], [b, ya, z], [b, yb, z], [a, yb, z], u, col || WHITE, [sk, sk, sk * .82, sk * .82]); if (two) B.quad('atlas', [b, ya, z - .1], [a, ya, z - .1], [a, yb, z - .1], [b, yb, z - .1], u, GG.mul(WHITE, .8), .34); };
+  const face = (n, a, b, ya, yb, col) => { const u = uvOf(n); B.quad('atlas', [a, ya, z], [b, ya, z], [b, yb, z], [a, yb, z], u, col || WHITE, [sk, sk, sk * .82, sk * .82]); if (two) B.quad('atlas', [b, ya, z - .1], [a, ya, z - .1], [a, yb, z - .1], [b, yb, z - .1], u, GG.mul(WHITE, .8), .34); const lf = { DOOR4: ['leafD', 4], WIN4: ['leafW', 4], TRANS: ['leafT', 3] }[n]; if (lf) GG.leaves(B, lf[0], lf[1], a, b, ya, yb, z, two); };
   const fr = (a, b, ya, yb, t) => B.box('paint', a, ya, z - .14, b, yb, z + (t || .07), wood, { sky: sk * .92 });
   if (code === 'o') return;
   if (code === 'b' || code === 's' || code === 'r') { // 磚牆／紅牆
@@ -135,7 +135,7 @@ function infill(B, code, x0, x1, z, y0, y1, o) {
     const top = Math.min(y1, y0 + thr + Math.max(2.4, Math.min(H * .84, w * .92))), hasT = y1 - top > .45, yb = hasT ? top : y1 - .08;
     fr(x0, x1, y0, y0 + thr, .12); fr(x0, x1, yb, yb + .14); fr(x0, x0 + .12, y0, y1); fr(x1 - .12, x1, y0, y1);
     if (code === 'x') { // 開啟：四扇內折
-      const lw = (w - .24) / 4, u = uvOf('DOOR4'), du = (u[2] - u[0]) / 4; for (const [px, sg, k] of [[x0 + .14, 1, 0], [x0 + .14 + .07, 1, 1], [x1 - .14, -1, 3], [x1 - .14 - .07, -1, 2]]) { const a = [px, y0 + .02, z - .15], b = [px, y0 + .02, z - .15 - lw], uv = [u[0] + du * k, u[1], u[0] + du * (k + 1), u[3]]; B.quad('atlas', a, b, [b[0], yb, b[2]], [a[0], yb, a[2]], uv, WHITE, .4); B.quad('atlas', b, a, [a[0], yb, a[2]], [b[0], yb, b[2]], uv, WHITE, .4); }
+      const lw = (w - .24) / 4, u = uvOf('DOOR4'), du = (u[2] - u[0]) / 4; for (const [px, sg, k] of [[x0 + .14, 1, 0], [x0 + .14 + .07, 1, 1], [x1 - .14, -1, 3], [x1 - .14 - .07, -1, 2]]) { const a = [px, y0 + .02, z - .15], b = [px, y0 + .02, z - .15 - lw], uv = [u[0] + du * k, u[1], u[0] + du * (k + 1), u[3]]; B.quad('atlas', a, b, [b[0], yb, b[2]], [a[0], yb, a[2]], uv, WHITE, .4); B.quad('atlas', b, a, [a[0], yb, a[2]], [b[0], yb, b[2]], uv, WHITE, .4); if (GG.SC.leafD) { const hh = yb - a[1]; inst(B, 'leafD', a[0], a[1], a[2], [0, 0, -lw], [0, hh, 0], [1, 0, 0]); inst(B, 'leafD', b[0], b[1], b[2], [0, 0, lw], [0, hh, 0], [-1, 0, 0]); } }
     } else face('DOOR4', x0 + .12, x1 - .12, y0 + thr, yb);
     if (hasT) face('TRANS', x0 + .12, x1 - .12, yb + .14, y1);
   } else if (code === 'g' || code === 'G') { // 實榻大門
@@ -226,7 +226,7 @@ GG.hall = function (B, s) {
   // 檐下
   lay('beams');
   const bType = s.beam || (major ? 'HEXI' : 'XUAN');
-  entablature(B, W, D, h, { bh, dg, beam: bType, xs, zs, major, two: porch > 0 || s.open || s.inside, queti: major && (porch || s.open) && s.queti !== false, quetiF: around || s.open ? null : [0], r, d3: s.d3 === undefined ? major : s.d3, dsp: s.dsp });
+  entablature(B, W, D, h, { bh, dg, beam: bType, xs, zs, major, two: porch > 0 || s.open || s.inside, queti: major && (porch || s.open) && s.queti !== false, quetiF: around || s.open ? null : [0], r, d3: s.d3 === undefined ? major || (dg >= .32 && !s.lite && !!GG.Q.join) : s.d3, dsp: s.dsp });
   const hiC = s.inside && s.ceil && ar0; if (s.inside) { const w = wbox(B, -hx, zB, hx, zP); GG.ROOMS.push([w[0], w[1], w[2], w[3], w[4] - .5, w[4] + (s.ceil || h) + .5]); }
   if (porch && !around && !hiC) { // 廊內天花
     B.quad('coffer', [-W / 2, h - .02, zP], [W / 2, h - .02, zP], [W / 2, h - .02, D / 2], [-W / 2, h - .02, D / 2], [0, 0, Math.round(W / .9), Math.max(1, Math.round(porch / .9))], WHITE, .28); if (s.inside) { B.quad('coffer', [-W / 2, h - .02, zB], [W / 2, h - .02, zB], [W / 2, h - .02, zP], [-W / 2, h - .02, zP], [0, 0, Math.round(W / .9), Math.round((zP - zB) / .9)], WHITE, .16); } }
@@ -252,7 +252,7 @@ GG.hall = function (B, s) {
     lay('body2'); // 上層檐下牆帶
     B.box('paint', -W2 / 2, ye + sH - .6, -D2 / 2, W2 / 2, yU, D2 / 2, C(0x7a2118), { f: 'nsew', sky: .5 }); for (const x of xs2) for (const z of [-D2 / 2, D2 / 2]) column(B, x, z, ye + sH - .4, yU, r * .9, { bh: bh2, sky: .6 });
     if (e.win) sides(B, W2, D2, (i, Ln, hd) => { const q = i < 2 ? xs2 : zs2; for (let k = 0; k < q.length - 1; k++) { const u = uvOf('TRANS'); B.quad('atlas', [q[k] + r, ye + sH + .5, hd + .05], [q[k + 1] - r, ye + sH + .5, hd + .05], [q[k + 1] - r, yU - bh2, hd + .05], [q[k] + r, yU - bh2, hd + .05], u, WHITE, .5); } });
-    entablature(B, W2, D2, yU, { bh: bh2, dg: dg2, beam: bType, xs: xs2, zs: zs2, major, r, d3: s.d3 === undefined ? major : s.d3, dsp: s.dsp });
+    entablature(B, W2, D2, yU, { bh: bh2, dg: dg2, beam: bType, xs: xs2, zs: zs2, major, r, d3: s.d3 === undefined ? major || (dg >= .32 && !s.lite && !!GG.Q.join) : s.d3, dsp: s.dsp });
     lay('roof2'); const Z = D2 / 2 + ov, H = s.rise, yE = eaveAt(y3, Z, H, s.c || .36); topY = yE + H;
     GG.roof(B, Object.assign({}, rp, { type: s.roof, A: W2 / 2 + ov, Z, H, y: yE }));
   } else {

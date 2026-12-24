@@ -43,10 +43,10 @@ let envT = 0, envWait = false, indoor = false, seasonNow = 'autumn', shake = 0; 
 function applyEnv() { if (seasonNow !== E.season) { GG.setSeason(E.season); seasonNow = E.season; } sky.apply(E); water.sync(sky); envWait = false; envT = performance.now(); if (spouts) spouts.m.visible = E.weather === 'rain'; for (const m of W.plaqueMats) m.emissiveIntensity = GG.lampNight * .10; }
 function setEnv(o) { Object.assign(E, o); envWait = true; }
 function frame(dt) {
-  R.r.info.reset(); time += dt; GG.U.uTime.value = time; if (envWait && performance.now() - envT > 90) applyEnv(); cam.updateMatrixWorld(); cam.getWorldDirection(dir); const p = cam.position, gy = GG.hill(p.x, p.z), hy = Math.max(1, p.y - gy);
-  W.update(cam, clamp(52 / cam.fov, .85, 1.7)); GG.setLamps(p); sky.update(dt, cam, dir, hy); court.update(dt, cam); cats.update(dt, time, cam); if (exT) stepExplode(dt); birds.m.visible = sky.night < .5 && E.weather !== 'rain' && E.weather !== 'snow';
+  R.r.info.reset(); R.timeBegin(); time += dt; GG.U.uTime.value = time; if (envWait && performance.now() - envT > 90) applyEnv(); cam.updateMatrixWorld(); cam.getWorldDirection(dir); const p = cam.position, gy = GG.hill(p.x, p.z), hy = Math.max(1, p.y - gy);
+  W.update(cam, clamp(52 / cam.fov, .85, 1.7) * R.detail); GG.setLamps(p); sky.update(dt, cam, dir, hy); court.update(dt, cam); cats.update(dt, time, cam); if (exT) stepExplode(dt); birds.m.visible = sky.night < .5 && E.weather !== 'rain' && E.weather !== 'snow';
   let room = null; for (const r of GG.ROOMS) if (p.x > r[0] && p.x < r[2] && p.z > r[1] && p.z < r[3] && p.y > r[4] && p.y < r[5]) { room = r; break; } indoor = !!room; const want = indoor ? lerp(1.62, 1.25, sky.night) : 1; adapt += (want - adapt) * (1 - Math.exp(-dt * 2.2)); R.exposure = sky.exposure * adapt; if (sky.precip) sky.precip.visible = !indoor;
-  if (sky.probe) sky.probe.update(cam, hideList, room, room ? room[4] + .5 : P && P.mode === 'walk' ? p.y - 1.62 : gy, hy > 45); water.update(cam, hideList); R.setSun(sky.sun, cam, .5); R.fade = fade.v; R.render(S, cam, dt);
+  if (sky.probe) sky.probe.update(cam, hideList, room, room ? room[4] + .5 : P && P.mode === 'walk' ? p.y - 1.62 : gy, hy > 45); water.update(cam, hideList); R.setSun(sky.sun, cam, .5); if (R.volM) { R.volK = sky.volK * (indoor ? 3.2 : 1); R.volM.uniforms.uSunC.value.copy(sky.light.color).multiplyScalar(sky.keyI); } R.fade = fade.v; R.grade = sky.grade; R.render(S, cam, dt);
 }
 function loop(now) {
   requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now; if (document.hidden || map.open && raw < .2 && (mapSkip = !mapSkip)) return; const dt = clamp(raw, .001, .06);
@@ -55,7 +55,7 @@ function loop(now) {
   if (hourTo !== null) { const d = hourTo - E.hour; if (Math.abs(d) < .02) { E.hour = hourTo; hourTo = null; } else E.hour += d * (1 - Math.exp(-dt * 1.2)); envWait = true; }
   if (tour.on) tourUpdate(dt); else if (playing) P.update(dt); else setCine(dt); if (Math.abs(cam.fov - fovWant()) > .05) { cam.fov += (fovWant() - cam.fov) * (1 - Math.exp(-dt * 8)); cam.updateProjectionMatrix(); } frame(dt); hud(dt);
   // 依實際幀時間微調解析度
-  acT += raw; acN++; if (acT > 2.5) { const ms = acT / acN * 1000; acT = acN = 0; if (playing && !document.hidden && q.adapt !== false) { if (ms > 30 && R.scale > .5) { R.scale = Math.max(.5, R.scale * .86); resize(); } else if (ms < 13 && R.scale < 1) { R.scale = Math.min(1, R.scale * 1.08); resize(); } } }
+  acT += raw; acN++; if (acT > 1.6) { const ms = acT / acN * 1000; acT = acN = 0; if (playing && !document.hidden && q.adapt !== false && fade.v >= 1 && R.tune(ms)) resize(); }
 }
 let mapSkip = false; const fovWant = () => tour.on ? 50 : playing ? (P.mode === 'fly' ? 52 : P.fov) * (innerWidth < innerHeight ? 1.12 : 1) : innerWidth < innerHeight ? 62 : 46;
 const fade = { v: 1, d: 0, cb: null }; const cut = f => { if (fade.cb) { const g = fade.cb; fade.cb = () => { g(); f(); }; return; } fade.d = -1; fade.cb = f; };

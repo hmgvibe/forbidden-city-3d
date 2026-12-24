@@ -170,11 +170,11 @@ const WAYS = GG.WAYS = [ // [x0,z0,x1,z1,中列板寬(0＝單列),板長範圍]
   [184.3, 220, 187.3, 262, 2.2], [-221, 220, -218, 262, 2.2], [291.8, -234, 294.8, -150, 2.2], [-222.8, -176, -219.8, -160, 2.2]
 ];
 GG.flagStone = function (B, x0, z0, x1, z1, y, R, o) {
-  o = o || {}; const b = o.bevel || .016, dp = o.drop || .014, t = () => y + (R() - .5) * (o.rough === undefined ? .007 : o.rough), h = [t(), t(), t(), t()], v = .80 + R() * .30, w = R(), c = w < .16 ? C(0xd8cdb8) : w < .5 ? C(0xcfd0cb) : C(0xc2c6c6), col = GG.mul(c, v), dk = GG.mul(c, v * .62), ou = R() * 3, ov = R() * 3, sw = R() < .5, f = R() < .5 ? -1 : 1;
+  o = o || {}; const b = o.bevel || .013, dp = o.drop || .008, t = () => y + (R() - .5) * (o.rough === undefined ? .007 : o.rough), h = [t(), t(), t(), t()], v = .80 + R() * .30, w = R(), c = w < .16 ? C(0xd8cdb8) : w < .5 ? C(0xcfd0cb) : C(0xc2c6c6), col = GG.mul(c, v), dk = GG.mul(c, v * .80), ou = R() * 3, ov = R() * 3, sw = R() < .5, f = R() < .5 ? -1 : 1;
   const uv = (x, z) => sw ? [ou + z * f, ov + x] : [ou + x * f, ov - z], P = [[x0, z1], [x1, z1], [x1, z0], [x0, z0]], I = [[x0 + b, z1 - b], [x1 - b, z1 - b], [x1 - b, z0 + b], [x0 + b, z0 + b]], k = B.bucket('flag'); k.need(20, 30);
   const V = (p, yy, nx, ny, nz, cc, s) => { const u = uv(p[0], p[1]); return B.vert(k, p[0], yy, p[1], nx, ny, nz, u[0], u[1], cc, s); }, nx = (h[0] + h[3] - h[1] - h[2]) / 2 / (x1 - x0), nz = (h[2] + h[3] - h[0] - h[1]) / 2 / (z1 - z0) * 1;
   const q = I.map((p, i) => V(p, h[i], nx, 1, nz, col, 1)); B.tri(k, q[0], q[1], q[2]); B.tri(k, q[0], q[2], q[3]);
-  [[0, 1, 0, 1], [1, 2, 1, 0], [2, 3, 0, -1], [3, 0, -1, 0]].forEach(([i, j, ax, az]) => { const a = V(P[i], y - dp, ax, 1.1, az, dk, .5), e = V(P[j], y - dp, ax, 1.1, az, dk, .5), g = V(I[j], h[j], ax, 1.6, az, col, .95), m = V(I[i], h[i], ax, 1.6, az, col, .95); B.tri(k, a, e, g); B.tri(k, a, g, m); });
+  [[0, 1, 0, 1], [1, 2, 1, 0], [2, 3, 0, -1], [3, 0, -1, 0]].forEach(([i, j, ax, az]) => { const a = V(P[i], y - dp, ax * .16, 1, az * .16, dk, .74), e = V(P[j], y - dp, ax * .16, 1, az * .16, dk, .74), g = V(I[j], h[j], ax * .30, 1, az * .30, col, .97), m = V(I[i], h[i], ax * .30, 1, az * .30, col, .97); B.tri(k, a, e, g); B.tri(k, a, g, m); });
 };
 GG.buildWay = function (B, holes) {
   const R = GG.rng(1420), wet = (x, z) => holes.some(h => GG.inPoly(h, x, z)), Y = .034;
@@ -182,7 +182,7 @@ GG.buildWay = function (B, holes) {
   for (const [x0, z0, x1, z1, m] of WAYS) { const ew = x1 - x0 > z1 - z0, W = ew ? z1 - z0 : x1 - x0; if (!m) { strip(x0, z0, x1, z1, .9, 1.7); continue; } const e = (W - m) / 2; if (ew) { strip(x0, z0 + e, x1, z1 - e, 1.1, 1.6); strip(x0, z0, x1, z0 + e, .9, 1.9); strip(x0, z1 - e, x1, z1, .9, 1.9); } else { strip(x0 + e, z0, x1 - e, z1, 1.1, 1.65); strip(x0, z0, x0 + e, z1, .9, 1.9); strip(x1 - e, z0, x1, z1, .9, 1.9); } }
 };
 GG.groundPlane = function (B, holes, waterY) {
-  const O = 1700; B.begin(0, 0); B.poly('ground', [[-O, -O - 200], [O, -O - 200], [O, O], [-O, O]], holes, 0, W3, 1);
+  B.begin(0, 0); B.poly('ground', [[-464, -1290], [464, -1290], [464, 1010], [-464, 1010]], holes, 0, W3, 1); GG.cityGround(B);
   for (const h of holes) { // 駁岸
     const n = h.length; let ar = 0; for (let i = 0; i < n; i++) { const a = h[i], b = h[(i + 1) % n]; ar += a[0] * b[1] - b[0] * a[1]; } const P = ar > 0 ? h : h.slice().reverse(); // 使內側朝水
     for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.max(1, Math.ceil(l / 60)); for (let j = 0; j < k; j++) { const p = [lerp(a[0], b[0], j / k), lerp(a[1], b[1], j / k)], q = [lerp(a[0], b[0], (j + 1) / k), lerp(a[1], b[1], (j + 1) / k)]; B.begin((p[0] + q[0]) / 2, (p[1] + q[1]) / 2); B.quad('brick', [p[0], waterY - 1.2, p[1]], [q[0], waterY - 1.2, q[1]], [q[0], 0, q[1]], [p[0], 0, p[1]], [l * j / k, waterY - 1.2, l * (j + 1) / k, 0], C(0xc9c6bd), .8); } }
@@ -200,12 +200,4 @@ GG.hill = function (x, z) {
 };
 GG.buildHill = function (B) { const x0 = -212, x1 = 216, z0 = -992, z1 = -750, st = 6, nx = 4, nz = 3; for (let a = 0; a < nx; a++) for (let b = 0; b < nz; b++) { const X0 = lerp(x0, x1, a / nx), X1 = lerp(x0, x1, (a + 1) / nx), Z0 = lerp(z0, z1, b / nz), Z1 = lerp(z0, z1, (b + 1) / nz); B.begin((X0 + X1) / 2, (Z0 + Z1) / 2); B.grid('ground', Math.round((X1 - X0) / st), Math.round((Z1 - Z0) / st), (u, v, p) => { const x = lerp(X0, X1, u), z = lerp(Z1, Z0, v); p[0] = x; p[1] = GG.hill(x, z) + .03; p[2] = z; p[3] = x; p[4] = -z; p[5] = 1; }, W3); } };
 
-/* ---------- 外城民居 ---------- */
-GG.buildCity = function (B, D) {
-  const r = GG.rng(77), pal = [0x9a9690, 0xb5b0a6, 0x8d8a86, 0xc2bdb2];
-  for (const c of D.city) { const [x, z, w0, d0, rot, h0, js] = c; if (z > 700 && Math.abs(x) < 70) continue; if (z > -700 && z < -655 && Math.abs(x) < 40) continue; const lng = w0 >= d0, w = lng ? w0 : d0, d = lng ? d0 : w0, a = -(rot + (lng ? 0 : 90)) * Math.PI / 180, low = h0 <= 11 && d < 26, h = low ? (d < 10 ? 3.4 : 4.6) : clamp(h0 || 9, 8, 60); B.begin(Math.floor(x / 380) * 380, Math.floor(z / 380) * 380); B.push().move(x, 0, z).rotY(a); const X = w / 2, Z = d / 2;
-    if (low) { const col = C(js ? RED : pal[r() * 4 | 0]), rh = d * .27, e = .5, mat = js ? 'tile' : 'gray', tc = C(js ? GG.TILE.Y : 0x8f9296); B.box('plaster', -X, 0, -Z, X, h, Z, col, { f: 'nsew' }); for (const s of [1, -1]) B.quad(mat, [-s * (X + .2), h - .1, s * (Z + e)], [s * (X + .2), h - .1, s * (Z + e)], [s * (X + .2), h + rh, 0], [-s * (X + .2), h + rh, 0], [0, 0, w / .4, d / .8], tc); for (const s of [1, -1]) B.quad('plaster', [s * X, h, s * Z], [s * X, h, -s * Z], [s * X, h + rh, 0], [s * X, h + rh, 0], [0, 0, d, rh], col); }
-    else { const col = C([0xb9b4aa, 0xa8a39b, 0xc9c4b8, 0x9d9a96][r() * 4 | 0]); B.box('plaster', -X, 0, -Z, X, h, Z, col, { f: 'nsewt' }); const n = Math.floor(h / 3.4); for (let i = 1; i < n; i++) B.box('glaze', -X - .03, i * 3.4 - 1.6, -Z - .03, X + .03, i * 3.4 - .3, Z + .03, C(0x59636b), { f: 'nsew', sky: .8 }); }
-    B.pop(); }
-};
 })();

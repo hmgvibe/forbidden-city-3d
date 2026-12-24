@@ -2,7 +2,7 @@
 (function () {
 'use strict';
 const GG = window.GG, C = GG.C, clamp = GG.clamp, lerp = GG.lerp;
-const TILE = { Y: 0xe89c22, G: 0x2c7f4c, B: 0x2a62a8, K: 0x3a3e42, P: 0x5a3f86, C: 0x2f8f9a, X: 0x8d9094, GD: 0xf0c050 };
+const TILE = { Y: 0xe3a838, G: 0x2c7f4c, B: 0x2a62a8, K: 0x3a3e42, P: 0x5a3f86, C: 0x2f8f9a, X: 0x8d9094, GD: 0xf0c050 };
 GG.TILE = TILE;
 const prof = (v, c) => v * (1 - c) + c * v * v;
 GG.roofProf = prof;
@@ -15,20 +15,13 @@ function slope(B, s) {
     const v0 = b[0], v1 = b[1], nv = Math.max(2, Math.round(s.nv * (v1 - v0)));
     B.grid(s.mat || 'tile', nuBase, nv, (i, j, p) => { const v = lerp(v0, v1, j), q = pt(i * 2 - 1, v); p[0] = q[0]; p[1] = q[1]; p[2] = q[2]; p[3] = q[3] / pitch; p[4] = run * v / tl; p[5] = 1; }, C(b[2]));
   }
-  if (s.vs > 0) { // 椽望底面
-    B.grid('rafter', nuBase, 2, (i, j, p) => { const v = j * s.vs, q = pt(i * 2 - 1, v, -th); p[0] = q[0]; p[1] = q[1]; p[2] = q[2] - .03 * (1 - j); p[3] = q[3] / (pitch * 1.05) + .5; p[4] = v * 8; p[5] = lerp(.74, .46, j); }, C(0xffffff), true);
+  const e = (x, v) => { const l = L(v), q = Math.max(0, l - Math.abs(x)), k = cor(q, v), sg = x < 0 ? -1 : 1; return [x + sg * s.out * k * (s.tk || 1), Y(v) + s.lift * k, D(v) + s.out * k]; }, E = GG.EAVE, k0 = th / .42;
+  { const a = pt(0, 0), b = pt(0, .02); s.v1 = E.DL * k0 / (Math.hypot(a[1] - b[1], a[2] - b[2]) / .02); s.two = s.fascia !== false && s.vs > s.v1 * 1.6; }
+  if (s.vs > 0) { // 椽望底面：外段望板承飛椽，內段檐椽
+    const rows = s.two ? [[0, s.v1, -E.TB * k0, 1, .74, .62], [s.v1, s.vs, -th, 2, .66, .46]] : [[0, s.vs, -th, 2, .74, .46]];
+    for (const [a, b, dy, n, k1, k2] of rows) B.grid('rafter', nuBase, n, (i, j, p) => { const v = lerp(a, b, j), q = pt(i * 2 - 1, v, dy); p[0] = q[0]; p[1] = q[1]; p[2] = q[2] - (a ? 0 : .03 * (1 - j)); p[3] = q[3] / (pitch * 1.05) + .5; p[4] = v * 8; p[5] = lerp(k1, k2, j); }, C(0xffffff), true);
   }
-  if (s.fascia !== false) { // 勾頭滴水＋椽頭
-    const ld = B.lod; if (s.lite) { B.lod = 1; B.lastKey = ''; }
-    const l0 = L(0), seg = pitch * 2, n = Math.max(2, Math.round(2 * l0 / seg)), a = GG.AT.TILEEND.uv, r = GG.AT.RAFTEND.uv, h1 = Math.min(.24, pitch * .62), h2 = th - h1 * .55, tc = C(bands[0][2]);
-    const e = x => { const q = l0 - Math.abs(x), k = cor(q, 0), sg = x < 0 ? -1 : 1; return [x + sg * s.out * k * (s.tk || 1), Y(0) + s.lift * k, D(0) + s.out * k]; };
-    for (let i = 0; i < n; i++) {
-      const p = e(lerp(-l0, l0, i / n)), q = e(lerp(-l0, l0, (i + 1) / n)), k = i % 4, u0 = lerp(a[0], a[2], k / 4), u1 = lerp(a[0], a[2], (k + 1) / 4), w0 = lerp(r[0], r[2], k / 4), w1 = lerp(r[0], r[2], (k + 1) / 4), g = .05, m = .02;
-      B.quad('atlas', [p[0], p[1] - h1 * .8, p[2] + m], [q[0], q[1] - h1 * .8, q[2] + m], [q[0], q[1] + h1 * .28, q[2] + m], [p[0], p[1] + h1 * .28, p[2] + m], [u0, a[1], u1, a[3]], tc, .95);
-      if (h2 > .05) B.quad('atlas', [p[0], p[1] - th - .02, p[2] - g], [q[0], q[1] - th - .02, q[2] - g], [q[0], q[1] - h1 * .55, q[2] - g], [p[0], p[1] - h1 * .55, p[2] - g], [w0, r[1], w1, r[3]], C(0xffffff), .72);
-    }
-    B.lod = ld; B.lastKey = '';
-  }
+  if (s.fascia !== false) GG.eaveRow(B, s, e, bands[0][2]);
 }
 
 /* 脊剖面 */

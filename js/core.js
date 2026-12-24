@@ -373,17 +373,17 @@ class Scatter {
   add(m4, color, layer) {
     if (layer) { const k = this.name + '@' + layer; let t = GG.SC[k]; if (!t) { t = GG.SC[k] = new Scatter(k, this.near, this.far, this.mat, { dist: this.dist, max: this.max, cell: 1e6, cast: this.cast, castFar: this.castFar, receive: this.receive, colored: this.colored, layer }); t.beyond = this.beyond; t.keep = this.keep; } return t.add(m4, color); }
     const e = m4.elements, k = Math.floor(e[12] / this.cell) + ',' + Math.floor(e[14] / this.cell);
-    let c = this.cells.get(k); if (!c) this.cells.set(k, c = { m: [], c: [] });
-    c.m.push(m4); if (this.colored) c.c.push(color); this.count++;
+    let c = this.cells.get(k); if (!c) this.cells.set(k, c = { n: 0, m: new Float32Array(128), c: this.colored ? new Float32Array(24) : null });
+    if (c.n * 16 === c.m.length) { const a = new Float32Array(c.m.length * 2); a.set(c.m); c.m = a; if (c.c) { const b = new Float32Array(c.c.length * 2); b.set(c.c); c.c = b; } }
+    c.m.set(e, c.n * 16); if (c.c) { c.c[c.n * 3] = color.r; c.c[c.n * 3 + 1] = color.g; c.c[c.n * 3 + 2] = color.b; } c.n++; this.count++; if (this.keep) (this.src = this.src || []).push(m4);
   }
   build() {
     this.sets = [];
     for (const c of this.cells.values()) {
       const s = { near: null, far: null, c: new THREE.Vector3() };
       const mk = (g, mat, cast) => {
-        const im = new THREE.InstancedMesh(g, mat, c.m.length);
-        c.m.forEach((m, i) => im.setMatrixAt(i, m));
-        if (this.colored) c.c.forEach((q, i) => im.setColorAt(i, q));
+        const im = new THREE.InstancedMesh(g, mat, 1); im.count = c.n; im.instanceMatrix = new THREE.InstancedBufferAttribute(c.M || (c.M = c.m.slice(0, c.n * 16)), 16);
+        if (c.c) im.instanceColor = new THREE.InstancedBufferAttribute(c.C || (c.C = c.c.slice(0, c.n * 3)), 3);
         im.castShadow = cast; im.receiveShadow = this.receive; im.computeBoundingSphere(); im.matrixAutoUpdate = false;
         if (this.depthMat) im.customDepthMaterial = this.depthMat;
         this.group.add(im); return im;
@@ -392,9 +392,10 @@ class Scatter {
       if (this.far) s.far = mk(this.far, this.farMat || this.mat, this.castFar);
       const r = (s.near || s.far).boundingSphere; s.c.copy(r.center); s.r = r.radius; this.sets.push(s);
     }
-    if (this.keep) this.src = [].concat(...[...this.cells.values()].map(c => c.m)); this.cells = null; return this.group;
+    if (this.keep && !this.src) this.src = []; this.cells = null; return this.group;
   }
   update(p, k) {
+    if (this.gate) { const g = this.gate(p); this.group.visible = g; if (!g) return; }
     for (const s of this.sets) {
       const d = Math.max(0, s.c.distanceTo(p) - s.r * .7);
       const n = d < this.dist * k;

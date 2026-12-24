@@ -30,6 +30,7 @@ function plantAll(D, holes, q) {
   // 景山
   const n = 2500 * q.trees, path = (x, z) => Math.abs(x) < 7 && z > -770 || GG.hillPaths.some(p => { for (let i = 0; i < p.length - 1; i++) { const a = p[i], b = p[i + 1], dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz), 0, 1); if (Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t) < 3.4) return true; } return false; });
   for (let i = 0; i < n * 2.6; i++) { const x = lerp(-205, 208, R()), z = lerp(-1200, -692, R()); if (z < -1000 && Math.abs(x) < 70) continue; if (path(x, z) || GG.hillPads.some(p => Math.hypot(x - p[0], z - p[1]) < (p === GG.hillPads[0] ? 22 : 13))) continue; const h = GG.hill(x, z), top = h > 30; if (top && R() < .5) continue; put(pick(h > 2 ? [['cypress', 6], ['pine', 2.4], ['lace', .8], ['locust', 1.4]] : [['cypress', 4], ['locust', 3], ['ginkgo', 1.4], ['bloom', 1.6], ['pine', 2]]), x, z, 4.3, h > 22 ? .74 : .95); }
+  if (GG.plantCity) GG.plantCity(put, R);
 }
 GG.hillPaths = [[[1, -684], [1, -724]], [[-12, -745], [-40, -768], [-75, -800], [-75, -829], [-40, -838], [6, -847]], [[14, -745], [44, -768], [84, -800], [84, -828], [46, -838], [6, -847]], [[84, -828], [120, -822], [153, -815], [186, -800], [206, -790]], [[-75, -829], [-112, -822], [-145, -811], [-180, -798], [-205, -790]], [[206, -790], [206, -1190]], [[-205, -790], [-205, -1190]], [[-205, -1005], [206, -1005]], [[1, -1005], [4, -1180]], [[-205, -735], [206, -735]], [[-205, -790], [-205, -735]], [[206, -790], [206, -735]], [[6, -860], [10, -900], [4, -940], [1, -1005]]];
 
@@ -38,7 +39,7 @@ class Water {
   constructor(R, scene, T, q, polys) {
     this.R = R; this.scene = scene; this.q = q; this.on = q.reflect; this.cam = new THREE.PerspectiveCamera(); this.cam.matrixAutoUpdate = true; this.m = new THREE.Matrix4(); const b = new GG.Builder(); b.begin(0, 0); const V = [], I = []; let n = 0;
     for (const P of polys) { const v = P.map(p => new THREE.Vector2(p[0], p[1])); if (THREE.ShapeUtils.isClockWise(v)) v.reverse(); for (const t of THREE.ShapeUtils.triangulateShape(v, [])) I.push(n + t[0], n + t[2], n + t[1]); for (const p of v) V.push(p.x, WY, p.y); n += v.length; }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.setIndex(I); this.polys = polys.map(P => { const xs = P.map(p => p[0]), zs = P.map(p => p[1]); return new THREE.Box3(new THREE.Vector3(Math.min(...xs), WY - .1, Math.min(...zs)), new THREE.Vector3(Math.max(...xs), WY + .1, Math.max(...zs))); });
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.setIndex(I); this.lakes = GG.lakeMesh ? GG.lakeMesh(null, WY) : null; this.polys = polys.map(P => { const xs = P.map(p => p[0]), zs = P.map(p => p[1]); return new THREE.Box3(new THREE.Vector3(Math.min(...xs), WY - .1, Math.min(...zs)), new THREE.Vector3(Math.max(...xs), WY + .1, Math.max(...zs))); });
     this.mat = new THREE.ShaderMaterial({ uniforms: { tR: { value: null }, tN: { value: T.waterN }, uM: { value: this.m }, uT: U.uTime, uSky: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uRe: { value: 0 }, uSunC: { value: new THREE.Color() }, uSunDir: U.uSunDir, uFogD: U.uFogD, uFogH: U.uFogH, uFogC: U.uFogC, uFogS: U.uFogS, uIce: U.uSnow, uRain: U.uWet, uAmb: { value: 1 } },
       vertexShader: 'varying vec3 vP; varying vec4 vR; uniform mat4 uM; void main(){ vP=position; vR=uM*vec4(position,1.); gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }',
       fragmentShader: `varying vec3 vP; varying vec4 vR; uniform sampler2D tR,tN; uniform float uT,uRe,uIce,uAmb,uRain; uniform vec3 uSky,uHor,uSunC; ${GG.GLSL.NOISE} ${GG.GLSL.FOGP}
@@ -47,7 +48,7 @@ class Water {
         float mu=gF(p*.13); vec3 deep=mix(vec3(.052,.082,.058),vec3(.085,.115,.075),mu)*uAmb; vec3 col=mix(deep,rf,F); float sp=pow(max(dot(r,uSunDir),0.),420.); col+=uSunC*sp*(1.-uIce)*1.4;
         if(uIce>0.){ float k=gF(p*.22+3.), cr=smoothstep(.49,.5,gF(p*.7))*smoothstep(.52,.51,gF(p*.7)); vec3 ice=mix(vec3(.50,.58,.62),vec3(.82,.86,.9),smoothstep(.42,.62,k))*uAmb*1.9; ice=mix(ice,ice*.8,cr); col=mix(col,mix(ice,rf,F*.55),uIce); }
         gl_FragColor=vec4(gFog(col,vP,cameraPosition),1.); }` });
-    this.mesh = new THREE.Mesh(g, this.mat); this.mesh.name = 'water'; this.mesh.frustumCulled = false; scene.add(this.mesh); this.fr = new THREE.Frustum(); this.pm = new THREE.Matrix4(); this.rt = null;
+    this.mesh = new THREE.Mesh(g, this.mat); this.mesh.name = 'water'; this.mesh.frustumCulled = false; scene.add(this.mesh); if (this.lakes) { this.lakes.material = this.mat; this.lakes.geometry.computeBoundingSphere(); scene.add(this.lakes); } this.fr = new THREE.Frustum(); this.pm = new THREE.Matrix4(); this.rt = null;
   }
   resize(w, h) { if (this.rt) this.rt.dispose(); this.rt = new THREE.WebGLRenderTarget(Math.max(2, w * .5 | 0), Math.max(2, h * .5 | 0), { type: THREE.HalfFloatType }); this.mat.uniforms.tR.value = this.rt.texture; }
   sync(sky) { const u = this.mat.uniforms, s = sky.dome.material.uniforms; u.uSky.value.copy(s.uZen.value); u.uHor.value.copy(s.uHor.value); u.uSunC.value.copy(s.uSunC.value).multiplyScalar(sky.keyI); u.uAmb.value = clamp(.18 + sky.keyI * .2 + (1 - sky.night) * .35, .1, 1.4); }
@@ -56,7 +57,7 @@ class Water {
     this.mesh.visible = true; const u = this.mat.uniforms; if (!this.on || !vis || cam.position.y < WY + .3) { u.uRe.value = 0; return; }
     const V = this.cam, p = cam.position; V.fov = cam.fov; V.aspect = cam.aspect; V.near = cam.near; V.far = 1600; const d = new THREE.Vector3(); cam.getWorldDirection(d); V.position.set(p.x, 2 * WY - p.y, p.z); V.up.set(0, 1, 0).applyQuaternion(cam.quaternion); V.up.y *= -1; const t = new THREE.Vector3(p.x + d.x, 2 * WY - p.y - d.y, p.z + d.z); V.up.negate(); V.lookAt(t); V.updateMatrixWorld(); V.projectionMatrix.copy(cam.projectionMatrix); V.projectionMatrixInverse.copy(cam.projectionMatrixInverse);
     this.m.set(.5, 0, 0, .5, 0, .5, 0, .5, 0, 0, .5, .5, 0, 0, 0, 1).multiply(V.projectionMatrix).multiply(V.matrixWorldInverse);
-    const r = this.R.r; this.mesh.visible = false; const vv = hide.map(o => o.visible); hide.forEach(o => o.visible = false); U.uClipY.value = WY + .02; r.setRenderTarget(this.rt); r.clear(); r.render(this.scene, V); r.setRenderTarget(null); U.uClipY.value = -1e5; hide.forEach((o, i) => o.visible = vv[i]); this.mesh.visible = true; u.uRe.value = 1;
+    const r = this.R.r; this.mesh.visible = false; const vv = hide.map(o => o.visible), lk = this.lakes; hide.forEach(o => o.visible = false); if (lk) lk.visible = false; U.uClipY.value = WY + .02; r.setRenderTarget(this.rt); r.clear(); r.render(this.scene, V); r.setRenderTarget(null); U.uClipY.value = -1e5; hide.forEach((o, i) => o.visible = vv[i]); if (lk) lk.visible = true; this.mesh.visible = true; u.uRe.value = 1;
   }
 }
 
@@ -79,13 +80,14 @@ GG.World = class {
     const n = D.b.length, k = 6; for (let i = 0; i < k; i++) add('蓋造九千間房（' + '一二三四五六'[i] + '／六）', 5, () => E.auto(B, D, Math.floor(n * i / k), Math.floor(n * (i + 1) / k)));
     add('隔牆開門', 4, () => { E.minorWalls(B, D); });
     if (GG.furnish) add('陳設寶座、銅獅、日晷', 5, () => GG.furnish(B, this));
-    add('鋪陳外城民居', 3, () => GG.buildCity(B, D));
+    add('鋪陳城外胡同、三海與壇廟', 5, () => GG.buildCity(B, D));
     add('植柏種柳', 5, () => { GG.readSplat(); plantAll(D, holes, q); GG.finishSplat(); });
     add('匯入場景', 8, () => this.commit());
     return S;
   }
   splat(s) {
     const { rect, line, G, ST } = s;
+    for (const k of [-1, 1]) { rect(k * 100, 492, k * 434, 800, G); rect(k * 236 - 6, 492, k * 236 + 6, 800, ST); } rect(236 - 98, 500, 236 + 98, 764, ST); rect(-236 - 30, 536, -236 + 30, 694, ST); for (const k of [-1, 1]) rect(k * 100, 700, k * 434, 706, ST);
     rect(-212, -1210, 215, -686, G); for (const p of GG.hillPaths) line(p, 4.2, ST); rect(-20, -735, 24, -686, '#000'); rect(-32, -1210, 42, -1095, '#000');
   }
   moatEdge(B) { for (const P of MOAT) { const n = P.length; let ar = 0; for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n]; ar += a[0] * b[1] - b[0] * a[1]; } const o = ar > 0 ? 1 : -1; for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = (b[1] - a[1]) / l * o * .3, nz = -(b[0] - a[0]) / l * o * .3; GG.parapet(B, a[0] + nx, a[1] + nz, b[0] + nx, b[1] + nz, 0, { h: .95 }); } } }

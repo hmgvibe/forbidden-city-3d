@@ -5,10 +5,10 @@
 const GG = window.GG, U = GG.U;
 /* csm 各級陰影半徑(m)、sh 各級解析度、pcss [找遮擋物取樣, 柔化取樣]、gi [切片, 步數]、ssr 步數、probe 反射探針邊長、px 內部像素上限 */
 GG.QUALITY = {
-  low: { turf: 0, name: '流暢', atlas: 1, tex: 512, csm: [48, 590], sh: [1024, 2048], lod: .62, pr: 1, msaa: 0, ao: false, reflect: false, trees: .55, rain: 2600, snow: 2600, rays: false },
-  mid: { turf: 16, name: '均衡', atlas: 1, tex: 1024, csm: [48, 590], sh: [2048, 4096], lod: 1, pr: 1.5, msaa: 4, ao: true, reflect: true, trees: 1, rain: 5200, snow: 6000, rays: true },
-  high: { turf: 28, name: '精細', atlas: 2, tex: 1024, csm: [18, 72, 590], sh: [2048, 2048, 4096], pcss: [6, 10], lod: 1.45, pr: 1.5, px: 3.2e6, msaa: 4, taa: true, gi: [1, 6], ssr: 16, probe: 128, reflect: true, trees: 1, rain: 8000, snow: 9000, rays: true },
-  ultra: { turf: 42, name: '極致', atlas: 2, tex: 2048, csm: [14, 52, 190, 590], sh: [4096, 4096, 4096, 4096], pcss: [10, 18], lod: 2.1, pr: 2, px: 4.2e6, msaa: 4, taa: true, gi: [2, 8], ssr: 28, probe: 256, vol: 20, reflect: true, trees: 1, rain: 12000, snow: 14000, rays: true }
+  low: { turf: 0, city: .5, name: '流暢', atlas: 1, tex: 512, csm: [48, 590], sh: [1024, 2048], lod: .62, pr: 1, msaa: 0, ao: false, reflect: false, trees: .55, rain: 2600, snow: 2600, rays: false },
+  mid: { turf: 16, city: .7, eave: 20, name: '均衡', atlas: 1, tex: 1024, csm: [48, 590], sh: [2048, 4096], lod: 1, pr: 1.5, msaa: 4, ao: true, reflect: true, trees: 1, rain: 5200, snow: 6000, rays: true },
+  high: { turf: 28, eave: 34, join: 40, name: '精細', atlas: 2, tex: 1024, csm: [18, 72, 590], sh: [2048, 2048, 4096], pcss: [6, 10], lod: 1.45, pr: 1.5, px: 3.2e6, msaa: 4, taa: true, gi: [1, 6], ssr: 16, probe: 128, reflect: true, trees: 1, rain: 8000, snow: 9000, rays: true },
+  ultra: { turf: 42, eave: 60, join: 64, name: '極致', atlas: 2, tex: 2048, csm: [14, 52, 190, 590], sh: [4096, 4096, 4096, 4096], pcss: [10, 18], lod: 2.1, pr: 2, px: 4.2e6, msaa: 4, taa: true, gi: [2, 8], ssr: 28, probe: 256, vol: 20, reflect: true, trees: 1, rain: 12000, snow: 14000, rays: true }
 };
 const VS = 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }';
 const sm = (u, fs) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: fs, depthTest: false, depthWrite: false, toneMapped: false });
@@ -21,14 +21,14 @@ GG.Render = class {
     this.q = q; const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
     r.shadowMap.enabled = false; r.toneMapping = THREE.NoToneMapping; r.info.autoReset = false;
     GG.ANISO = Math.min(q.atlas > 1 ? 16 : 8, r.capabilities.getMaxAnisotropy());
-    this.scale = 1; this.fsq = new THREE.FullScreenQuad(null); this.exposure = 1; this.fade = 1; this.vig = 1; this.frame = 0; this.reset = true; this.hz = 0; this.hi = 0; this.vp0 = new THREE.Matrix4(); this.p0 = new THREE.Vector3(1e9, 0, 0); this.q0 = new THREE.Quaternion(); this.P = new THREE.Matrix4(); this.VP = new THREE.Matrix4(); this.black = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); this.white = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); this.zero = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); this.black.needsUpdate = this.white.needsUpdate = this.zero.needsUpdate = true;
+    this.scale = 1; this.detail = 1; this.volK = 0; this.fsq = new THREE.FullScreenQuad(null); this.exposure = 1; this.fade = 1; this.vig = 1; this.frame = 0; this.reset = true; this.hz = 0; this.hi = 0; this.vp0 = new THREE.Matrix4(); this.p0 = new THREE.Vector3(1e9, 0, 0); this.q0 = new THREE.Quaternion(); this.P = new THREE.Matrix4(); this.VP = new THREE.Matrix4(); this.black = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); this.white = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); this.zero = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); this.black.needsUpdate = this.white.needsUpdate = this.zero.needsUpdate = true;
     if (q.taa) this.buildHD(q); else this.buildSD();
     this.brt = sm({ t: v(null), uT: v(1.0) }, 'varying vec2 vUv; uniform sampler2D t; uniform float uT; void main(){ vec3 c=min(textureLod(t,vUv,0.).rgb,vec3(24.)); float l=max(c.r,max(c.g,c.b)); float k=max(0.,l-uT); k=k*k/(k+.6); gl_FragColor=vec4(c*k/max(l,1e-3),1.); }');
     this.dn = sm({ t: v(null), e: v2() }, 'varying vec2 vUv; uniform sampler2D t; uniform vec2 e; void main(){ vec3 c=texture2D(t,vUv).rgb*4.; c+=texture2D(t,vUv+e).rgb+texture2D(t,vUv-e).rgb+texture2D(t,vUv+vec2(e.x,-e.y)).rgb+texture2D(t,vUv+vec2(-e.x,e.y)).rgb; gl_FragColor=vec4(c/8.,1.); }');
     this.up = sm({ t: v(null), t2: v(null), e: v2(), k: v(1) }, 'varying vec2 vUv; uniform sampler2D t,t2; uniform vec2 e; uniform float k; void main(){ vec3 c=vec3(0.); c+=texture2D(t,vUv+vec2(-e.x*2.,0.)).rgb+texture2D(t,vUv+vec2(e.x*2.,0.)).rgb+texture2D(t,vUv+vec2(0.,e.y*2.)).rgb+texture2D(t,vUv+vec2(0.,-e.y*2.)).rgb; c+=2.*(texture2D(t,vUv+e).rgb+texture2D(t,vUv-e).rgb+texture2D(t,vUv+vec2(e.x,-e.y)).rgb+texture2D(t,vUv+vec2(-e.x,e.y)).rgb); gl_FragColor=vec4(c/12.*k+texture2D(t2,vUv).rgb,1.); }');
     this.ray = sm({ t: v(null), tD: v(null), uS: v2(), uK: v(0) }, 'varying vec2 vUv; uniform sampler2D t,tD; uniform vec2 uS; uniform float uK; void main(){ vec2 d=(uS-vUv)/28.; vec2 p=vUv; float j=fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.067,.0058)))); p+=d*j; vec3 s=vec3(0.); float w=1.; for(int i=0;i<28;i++){ if(p.x>0.&&p.x<1.&&p.y>0.&&p.y<1.){ float z=textureLod(tD,p,0.).r; if(z>.99999) s+=min(textureLod(t,p,0.).rgb,vec3(3.))*w; } w*=.955; p+=d; } gl_FragColor=vec4(s/28.*uK,1.); }');
-    this.fin = sm({ t: v(null), tB: v(null), tA: v(null), tR: v(null), uEx: v(1), uAO: v(1), uB: v(.10), uV: v(1), uFade: v(1), uT: v(0), uR: v2(), uSat: v(1.0), uSh: v(q.taa ? .55 : 0), uTint: v(new THREE.Color(1, 1, 1)) }, `
-      varying vec2 vUv; uniform sampler2D t,tB,tA,tR; uniform float uEx,uAO,uB,uV,uFade,uT,uSat,uSh; uniform vec2 uR; uniform vec3 uTint;
+    this.fin = sm({ t: v(null), tB: v(null), tA: v(null), tR: v(null), uEx: v(1), uAO: v(1), uB: v(.10), uV: v(1), uFade: v(1), uT: v(0), uR: v2(), uSat: v(1.0), uCon: v(.1), uSh: v(q.taa ? .55 : 0), uTint: v(new THREE.Color(1, 1, 1)) }, `
+      varying vec2 vUv; uniform sampler2D t,tB,tA,tR; uniform float uEx,uAO,uB,uV,uFade,uT,uSat,uSh,uCon; uniform vec2 uR; uniform vec3 uTint;
       /* AgX：高光保色、暗部不死黑，朱紅不會發螢光 */
       vec3 agx(vec3 c){
         const mat3 I=mat3(.856627153315983,.137318972929847,.11189821299995,.0951212405381588,.761241990602591,.0767994186031903,.0482516061458583,.101439036467562,.811302368396859);
@@ -42,7 +42,7 @@ GG.Render = class {
         if(uSh>0.){ vec2 e=1./uR; vec3 a=rh(c*uEx), n=rh(textureLod(t,vUv+vec2(0.,e.y),0.).rgb*uEx), s=rh(textureLod(t,vUv-vec2(0.,e.y),0.).rgb*uEx), w=rh(textureLod(t,vUv-vec2(e.x,0.),0.).rgb*uEx), o=rh(textureLod(t,vUv+vec2(e.x,0.),0.).rgb*uEx); vec3 lo=min(a,min(min(n,s),min(w,o))), hi=max(a,max(max(n,s),max(w,o))); a=clamp(a+(a*4.-n-s-w-o)*.25*uSh,lo*.92,min(hi*1.06,vec3(.995))); c=a/max(vec3(1e-3),1.-max(a.r,max(a.g,a.b)))/uEx; }
         float ao=mix(1.,texture2D(tA,vUv).r,uAO); c*=vec3(ao)*mix(vec3(1.),vec3(1.,.985,.97),1.-ao); c+=texture2D(tB,vUv).rgb*uB+texture2D(tR,vUv).rgb; c*=uEx*uTint;
         float l=dot(c,vec3(.2126,.7152,.0722)); c=max(vec3(0.),mix(vec3(l),c,uSat)); c=agx(c*1.15);
-        vec2 q=vUv-.5; q.x*=min(uR.x/uR.y,1.6)*.72; c*=1.-dot(q,q)*.5*uV; c=mix(c*12.92,1.055*pow(max(c,vec3(1e-5)),vec3(1./2.4))-.055,step(.0031308,c)); c+=(fract(sin(dot(gl_FragCoord.xy+fract(uT)*61.,vec2(12.9898,78.233)))*43758.5453)-.5)*.009; gl_FragColor=vec4(c*uFade,1.); }`);
+        vec2 q=vUv-.5; q.x*=min(uR.x/uR.y,1.6)*.72; c*=1.-dot(q,q)*.5*uV; c=mix(c*12.92,1.055*pow(max(c,vec3(1e-5)),vec3(1./2.4))-.055,step(.0031308,c)); c=mix(c,c*c*(3.-2.*c),uCon); c+=(fract(sin(dot(gl_FragCoord.xy+fract(uT)*61.,vec2(12.9898,78.233)))*43758.5453)-.5)*.009; gl_FragColor=vec4(c*uFade,1.); }`);
     const gl = r.getContext(); this.tq = gl.getExtension('EXT_disjoint_timer_query_webgl2'); this.tqL = []; this.gpu = 0;
   }
   buildSD() {
@@ -117,8 +117,15 @@ GG.Render = class {
   }
   pass(m, rt) { this.fsq.material = m; this.r.setRenderTarget(rt); this.fsq.render(this.r); }
   /* 顯示卡實際耗時（支援計時查詢時），供自動調節 */
-  timeBegin() { if (!this.tq || this.tqOn || this.tqL.length > 3 || this.frame % 6) return; const gl = this.r.getContext(), Q = gl.createQuery(); gl.beginQuery(this.tq.TIME_ELAPSED_EXT, Q); this.tqOn = Q; }
+  timeBegin() { if (!this.tq || this.tqOn || this.tqL.length > 3 || this.frame % 7) return; const gl = this.r.getContext(), Q = gl.createQuery(); gl.beginQuery(this.tq.TIME_ELAPSED_EXT, Q); this.tqOn = Q; }
   timeEnd() { const gl = this.r.getContext(); if (this.tqOn) { gl.endQuery(this.tq.TIME_ELAPSED_EXT); this.tqL.push(this.tqOn); this.tqOn = null; } if (this.tqL.length) { const Q = this.tqL[0]; if (gl.getQueryParameter(Q, gl.QUERY_RESULT_AVAILABLE)) { if (!gl.getParameter(this.tq.GPU_DISJOINT_EXT)) { const ms = gl.getQueryParameter(Q, gl.QUERY_RESULT) / 1e6; this.gpu = this.gpu ? this.gpu * .8 + ms * .2 : ms; } gl.deleteQuery(Q); this.tqL.shift(); } } }
+  /* 自動調節：有顯示卡計時就看顯示卡，否則看幀時間；解析度為主，繪製距離為輔 */
+  tune(ms) {
+    const g = this.gpu, T = this.tu || (this.tu = { bad: 0, good: 0, hold: 0, top: 1 }), s0 = this.scale, d0 = this.detail; if (T.hold > 0) { T.hold--; return false; }
+    if (g > 0) { if (g > 17.5) { this.scale = clamp(s0 * clamp(Math.sqrt(14.5 / g), .72, .97), .5, 1); T.good = 0; } else if (g < 11.5 && s0 < 1) { if (++T.good > 1) this.scale = Math.min(1, s0 * Math.min(1.12, Math.sqrt(13.5 / g))); } if (ms > 24 && g < 15) this.detail = Math.max(.6, d0 * .92); else if (ms < 18.5 && g < 14 && d0 < 1) this.detail = Math.min(1, d0 * 1.04); if (g > 22 && this.scale <= .5) this.detail = Math.max(.6, d0 * .92); }
+    else { if (ms > 24) { T.good = 0; if (++T.bad > 1 || ms > 40) { T.bad = 0; T.top = Math.max(.55, s0 * .97); if (s0 > .5) this.scale = Math.max(.5, s0 * (ms > 45 ? .78 : .88)); else this.detail = Math.max(.6, d0 * .9); } } else { T.bad = 0; if (ms < 17.6 && ++T.good > 5) { T.good = 3; if (d0 < 1) this.detail = Math.min(1, d0 * 1.06); else if (s0 < T.top) this.scale = Math.min(T.top, s0 * 1.05); } } }
+    if (this.scale !== s0) { T.hold = 1; this.gpu = 0; return true; } return false;
+  }
   render(scene, cam, dt) {
     const r = this.r, q = this.q, F = this.fin.uniforms; this.frame++; let src; if (q.taa) src = this.renderHD(scene, cam, dt); else { r.setRenderTarget(this.main); r.clear(); r.render(scene, cam); src = this.main.texture; } const D = this.main.depthTexture;
     if (q.ao && !q.taa) { const u = this.ao.uniforms; u.tD.value = D; u.uP.value.copy(cam.projectionMatrix); u.uPI.value.copy(cam.projectionMatrixInverse); u.uR.value.set(this.a1.width, this.a1.height); this.pass(this.ao, this.a1); const b = this.aoB.uniforms; b.tA.value = this.a1.texture; b.uE.value.set(1 / this.a1.width, 0); this.pass(this.aoB, this.a2); b.tA.value = this.a2.texture; b.uE.value.set(0, 1 / this.a1.height); this.pass(this.aoB, this.a1); }
@@ -126,7 +133,7 @@ GG.Render = class {
     for (let i = 1; i < n; i++) { this.dn.uniforms.t.value = M[(i - 1) * 2].texture; this.dn.uniforms.e.value.set(.5 / M[i * 2].width, .5 / M[i * 2].height); this.pass(this.dn, M[i * 2]); }
     let last = M[(n - 1) * 2]; for (let i = n - 2; i >= 0; i--) { const u = this.up.uniforms; u.t.value = last.texture; u.t2.value = M[i * 2].texture; u.e.value.set(.5 / last.width, .5 / last.height); u.k.value = .92; this.pass(this.up, M[i * 2 + 1]); last = M[i * 2 + 1]; }
     let ray = this.black; if (q.rays && this.sunK > 0) { const p = this.sunP; this.ray.uniforms.t.value = this.main.texture; this.ray.uniforms.tD.value = D; this.ray.uniforms.uS.value.set(p.x, p.y); this.ray.uniforms.uK.value = this.sunK; this.pass(this.ray, this.rt4); ray = this.rt4.texture; }
-    F.t.value = src; F.tB.value = last.texture; F.tA.value = q.ao && !q.taa ? this.a1.texture : this.white; F.tR.value = ray; F.uAO.value = q.ao && !q.taa ? .92 : 0; F.uEx.value = this.exposure; F.uFade.value = this.fade; F.uV.value = this.vig; F.uT.value += dt; F.uR.value.set(this.oX, this.oY); this.pass(this.fin, null); if (this.tq) this.timeEnd();
+    F.t.value = src; F.tB.value = last.texture; F.tA.value = q.ao && !q.taa ? this.a1.texture : this.white; F.tR.value = ray; F.uAO.value = q.ao && !q.taa ? .92 : 0; F.uEx.value = this.exposure; F.uFade.value = this.fade; if (this.grade) { const k = Math.min(1, dt * 3); F.uCon.value += (this.grade[0] - F.uCon.value) * k; F.uSat.value += (this.grade[1] - F.uSat.value) * k; } F.uV.value = this.vig; F.uT.value += dt; F.uR.value.set(this.oX, this.oY); this.pass(this.fin, null); if (this.tq) this.timeEnd();
   }
   renderHD(scene, cam, dt) {
     const r = this.r, q = this.q, W = this.W, H = this.H, f = this.frame, hal = (i, b) => { let s = 0, k = 1 / b; for (; i > 0; i = i / b | 0, k /= b) s += (i % b) * k; return s; };
