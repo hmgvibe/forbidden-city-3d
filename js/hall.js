@@ -124,7 +124,7 @@ const uvOf = n => AT[n].uv;
 function infill(B, code, x0, x1, z, y0, y1, o) {
   o = o || {}; const w = x1 - x0, H = y1 - y0, two = o.two, sk = o.sky || .72, wood = C(0x86241b);
   const face = (n, a, b, ya, yb, col) => { const u = uvOf(n); B.quad('atlas', [a, ya, z], [b, ya, z], [b, yb, z], [a, yb, z], u, col || WHITE, [sk, sk, sk * .82, sk * .82]); if (two) B.quad('atlas', [b, ya, z - .1], [a, ya, z - .1], [a, yb, z - .1], [b, yb, z - .1], u, GG.mul(WHITE, .8), .34); const lf = { DOOR4: ['leafD', 4], WIN4: ['leafW', 4], TRANS: ['leafT', 3] }[n]; if (lf) GG.leaves(B, lf[0], lf[1], a, b, ya, yb, z, two); };
-  const fr = (a, b, ya, yb, t) => B.box('paint', a, ya, z - .14, b, yb, z + (t || .07), wood, { sky: sk * .92 });
+  const fr = (a, b, ya, yb, t, k, c) => B.box('paint', a, ya, z - (k || .14), b, yb, z + (t || .07), c || wood, { sky: sk * .92 });
   if (code === 'o') return;
   if (code === 'b' || code === 's' || code === 'r') { // 磚牆／紅牆
     const lo = code === 'r' ? 0 : Math.min(1.15, H * .3), t = o.wt || .34;
@@ -139,11 +139,19 @@ function infill(B, code, x0, x1, z, y0, y1, o) {
       const lw = (w - .24) / 4, u = uvOf('DOOR4'), du = (u[2] - u[0]) / 4; for (const [px, sg, k] of [[x0 + .14, 1, 0], [x0 + .14 + .07, 1, 1], [x1 - .14, -1, 3], [x1 - .14 - .07, -1, 2]]) { const a = [px, y0 + .02, z - .15], b = [px, y0 + .02, z - .15 - lw], uv = [u[0] + du * k, u[1], u[0] + du * (k + 1), u[3]]; B.quad('atlas', a, b, [b[0], yb, b[2]], [a[0], yb, a[2]], uv, WHITE, .4); B.quad('atlas', b, a, [a[0], yb, a[2]], [b[0], yb, b[2]], uv, WHITE, .4); if (GG.SC.leafD) { const hh = yb - a[1]; inst(B, 'leafD', a[0], a[1], a[2], [0, 0, -lw], [0, hh, 0], [1, 0, 0]); inst(B, 'leafD', b[0], b[1], b[2], [0, 0, lw], [0, hh, 0], [-1, 0, 0]); } }
     } else face('DOOR4', x0 + .12, x1 - .12, y0 + thr, yb);
     if (hasT) face('TRANS', x0 + .12, x1 - .12, yb + .14, y1);
+  } else if (o.rev && (code === 'g' || code === 'G')) { // 後檐的門：正面仍朝前
+    B.push().move((x0 + x1) / 2, 0, z).rotY(Math.PI); infill(B, code, -w / 2, w / 2, 0, y0, y1, Object.assign({}, o, { rev: false })); B.pop();
   } else if (code === 'g' || code === 'G') { // 實榻大門
-    const top = Math.min(y1, y0 + Math.max(3, H * .82)), u = uvOf('GATE'), m = (x0 + x1) / 2, jw = Math.max(.25, (w - Math.min(w, (top - y0) * 1.15)) / 2);
-    fr(x0, x0 + jw, y0, y1, .1); fr(x1 - jw, x1, y0, y1, .1); fr(x0, x1, top, y1, .1); const a = x0 + jw, b = x1 - jw;
-    if (code === 'g') { fr(a, b, y0, y0 + .2, .14); for (const s of [1, -1]) { const zz = z + (s > 0 ? 0 : -.1), q = s > 0 ? [a, m, m, b] : [m, a, b, m]; B.quad('atlas', [q[0], y0 + .2, zz], [q[1], y0 + .2, zz], [q[1], top, zz], [q[0], top, zz], u, WHITE, s > 0 ? sk : .4); B.quad('atlas', [q[2], y0 + .2, zz], [q[3], y0 + .2, zz], [q[3], top, zz], [q[2], top, zz], [u[2], u[1], u[0], u[3]], WHITE, s > 0 ? sk : .4); } }
-    else { const lw = m - a; for (const s of [-1, 1]) { const px = s < 0 ? a + .06 : b - .06; const f = [px, y0 + .05, z - .1], e = [px, y0 + .05, z - .1 - lw]; for (const t of [.05, -.05]) { const A = [f[0] + t, f[1], f[2]], E = [e[0] + t, e[1], e[2]]; t > 0 ? B.quad('atlas', A, E, [E[0], top, E[2]], [A[0], top, A[2]], u, WHITE, .4) : B.quad('atlas', E, A, [A[0], top, A[2]], [E[0], top, E[2]], [u[2], u[1], u[0], u[3]], WHITE, .4); } B.box('atlas', px - .05, y0 + .05, e[2] - .01, px + .05, top, e[2], WHITE, { full: uvOf('SW_R'), f: 'nt' }); } }
+    const top = Math.min(y1, y0 + Math.max(3, H * .82)), m = (x0 + x1) / 2, jw = Math.max(.25, (w - Math.min(w, (top - y0) * 1.15)) / 2);
+    const a = x0 + jw, b = x1 - jw, pw = Math.min(.15, jw * .3), hh = Math.min(.2, (y1 - top) * .4);
+    /* 餘塞板與走馬板：外抱框、內門框、腰枋，板心內凹 */
+    const pan = C(0x701c14), bead = (a, b, c, d) => { if (d - c < .1 || b - a < .1) return; const e = .035, w = .014; for (const f of [[a + e, c + e, b - e, c + e + w], [a + e, d - e - w, b - e, d - e], [a + e, c + e, a + e + w, d - e], [b - e - w, c + e, b - e, d - e]]) B.box('gold', f[0], f[1], z - .05 - w, f[2], f[3], z + .01 + w, C(0xd9a040), { f: 'nsewtb', sky: sk * .8 }); };
+    if (jw < .5) { fr(x0, a, y0, y1, .1); fr(b, x1, y0, y1, .1); } else for (const [p, q] of [[x0, a], [b, x1]]) { fr(p, p + pw, y0, y1, .1); fr(q - pw, q, y0, y1, .1); const Y = [0, .40, .47, 1].map(t => lerp(y0, top - .12, t)).concat(y1), u = p + pw, v = q - pw; fr(u, v, y0, y1, .01, .05, pan); for (let i = 0; i < 4; i++) { fr(u, v, Y[i], Y[i] + .12, .08, .12); bead(u, v, Y[i] + .12, Y[i + 1]); } }
+    if (y1 - top < .5) fr(a, b, top, y1, .1); else { fr(a, b, top, top + hh, .1); fr(a, b, y1 - .1, y1, .1); fr(a, b, top + hh, y1 - .1, .01, .05, pan); bead(a, b, top + hh, y1 - .1); }
+    if (code === 'g') { fr(a, b, y0, y0 + .2, .14); GG.gateLeaf(B, [a, y0 + .2, z - .01], 1, 0, m - a - .004, top - y0 - .2, 1); GG.gateLeaf(B, [m + .004, y0 + .2, z - .01], 1, 0, b - m - .004, top - y0 - .2, -1); }
+    else { const lw = m - a; for (const s of [-1, 1]) GG.gateLeaf(B, [(s < 0 ? a - .004 : b + .004) - s * GG.GATE.T * lw, y0 + .05, s < 0 ? z - .1 : z - .1 - lw], 0, s, lw, top - y0 - .07, -s);
+      GG.solid(B, x0, z - .14, a, z + .1, y0, y1); GG.solid(B, b, z - .14, x1, z + .1, y0, y1); GG.solid(B, a, z - .1 - lw, a + .16, z, y0, y1); GG.solid(B, b - .16, z - .1 - lw, b, z, y0, y1); }
+    if (y1 - top > .34 && b - a > 1.8) GG.gatePegs(B, m, top + (y1 - top < .5 ? (y1 - top) / 2 : hh / 2), z + .10, b - a, Math.min(.13, (y1 - top) * .30), 1);
   } else { // 窗：檻牆＋檻窗／支摘／直櫺
     const sh = Math.min(1.05, H * .3), ys = y0 + sh, top = Math.min(y1, ys + Math.max(1.5, H * .52)), hasT = code !== 'z' && y1 - top > .45, yb = hasT ? top : y1 - .06;
     if (o.major) face('SILL', x0, x1, y0, ys - .08); else { B.box('brick', x0, y0, z - .2, x1, ys - .08, z + .03, C(0xffffff), { f: 's', sky: sk }); if (two) B.box('brick', x0, y0, z - .24, x1, ys - .08, z - .1, C(0xffffff), { f: 'n', sky: .3 }); }
@@ -210,15 +218,15 @@ GG.hall = function (B, s) {
   if (s.columns !== false) {
     for (const x of xs) { put(x, D / 2, h, .85, bh); put(x, -D / 2, h, .85, bh); }
     if (around || s.open || s.sideCols) for (const z of zs) { put(-W / 2, z, h, .85, bh); put(W / 2, z, h, .85, bh); }
-    if (porch && !around) for (const x of xs) put(x, zP, h, .6, bh);
+    if (porch && !around) for (const x of xs) put(x, zP, h, .6, bh); if (porchB && !around && s.back !== 'none') for (const x of xs) put(x, zB, h, .6, bh);
     if (s.inner) for (const q of s.inner) for (const x of xs) if (Math.abs(x) < W / 2 - .1 && !(q[2] && q[2](x))) put(x, q[0], q[1] || h, .4, bh);
     if (around) { const ax = W / 2 - around, az = D / 2 - around; for (const x of xs) if (Math.abs(x) <= ax + .3) { put(x, az, h, .55, 0); put(x, -az, h, .55, 0); } for (const z of zs) if (Math.abs(z) <= az + .3) { put(ax, z, h, .55, 0); put(-ax, z, h, .55, 0); } }
   }
   // 裝修
   const lite = s.lite && !s.inside, lod = v => { if (lite) { B.lod = v; B.lastKey = ''; } };
   lay('doors'); const codeAt = (str, i, k) => !str ? 'w' : str.length === 1 ? str : str.length === k ? str[i] : str[Math.min(i, k - 1 - i, str.length - 1)];
-  const y1 = h - bh, xa = around ? xs.filter(x => Math.abs(x) <= W / 2 - around + .3) : xs, two = !!(s.inside || s.open || s.two), of = { two, major };
-  const run = (str, z, flip) => { const k = xa.length - 1; for (let i = 0; i < k; i++) { let a = xa[i], b = xa[i + 1]; const c = codeAt(str, i, k); if (c === 'o') continue; if (flip) { const t = -a; a = -b; b = t; } infill(B, c, a + r * .8, b - r * .8, z, 0, y1, of); if (two && c !== 'x' && c !== 'G') GG.solid(B, a, z - .25, b, z + .1, 0, h, 1); } };
+  const y1 = h - bh, xa = around ? xs.filter(x => Math.abs(x) <= W / 2 - around + .3) : xs, two = !!(s.inside || s.open || s.two), of = { two, major }, ofB = { two, major, rev: true };
+  const run = (str, z, flip) => { const k = xa.length - 1; for (let i = 0; i < k; i++) { let a = xa[i], b = xa[i + 1]; const c = codeAt(str, i, k); if (c === 'o') continue; if (flip) { const t = -a; a = -b; b = t; } infill(B, c, a + r * .8, b - r * .8, z, 0, y1, flip ? ofB : of); if (two && c !== 'x' && c !== 'G') GG.solid(B, a, z - .25, b, z + .1, 0, h, 1); } };
   lod(1); const front = s.front || (major ? 'wwd' : 'wd'), back = s.back || 'b', side = s.side || 'b', hx = (around ? W / 2 - around : W / 2);
   if (s.front !== 'none') run(front, zP);
   if (s.back !== 'none') { B.push().rotY(Math.PI); run(back, -zB, true); B.pop(); }
@@ -236,7 +244,7 @@ GG.hall = function (B, s) {
   entablature(B, W, D, h, { gap: s.dbl ? gapLow() : gapMain(W, D), bh, dg, beam: bType, xs, zs, major, two: porch > 0 || s.open || s.inside, queti: major && (porch || s.open) && s.queti !== false, quetiF: around || s.open ? null : [0], r, d3: s.d3 === undefined ? major || (dg >= .32 && !s.lite && !!GG.Q.join) : s.d3, dsp: s.dsp });
   // 廊內金枋：門窗頂到廊頂之間的彩畫枋；少了它會從門頭望穿屋內
   const sill = (P, z, rot) => { B.push().rotY(rot); for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], u = uvOf(bType + ((i + (P.length >> 1)) & 1 ? '_A' : '_B')); B.quad('atlas', [a, y1, z + .13], [b, y1, z + .13], [b, h, z + .13], [a, h, z + .13], u, WHITE, [.42, .42, .30, .30]); if (two) B.quad('atlas', [b, y1, z - .13], [a, y1, z - .13], [a, h, z - .13], [b, h, z - .13], u, WHITE, .3); B.quad('atlas', [a, y1, z - .13], [b, y1, z - .13], [b, y1, z + .13], [a, y1, z + .13], uvOf('SW_G'), WHITE, .3); } B.pop(); };
-  if (!s.open && bh > .05) { if (porch && s.front !== 'none') sill(xa, zP, 0); if (porchB && s.back !== 'none') sill(xa.map(x => -x).reverse(), -zB, Math.PI); if (around && s.side !== 'none') for (const a of [1, -1]) sill(zs.filter(z => Math.abs(z) <= D / 2 - around + .3).map(z => -z * a).sort((p, q) => p - q), hx, a * Math.PI / 2); }
+  if (bh > .05) { if (!s.open && porch && s.front !== 'none') sill(xa, zP, 0); if (porchB && s.back !== 'none') sill(xa.map(x => -x).reverse(), -zB, Math.PI); if (!s.open && around && s.side !== 'none') for (const a of [1, -1]) sill(zs.filter(z => Math.abs(z) <= D / 2 - around + .3).map(z => -z * a).sort((p, q) => p - q), hx, a * Math.PI / 2); }
   const hiC = s.inside && s.ceil && ar0; if (s.inside) { const w = wbox(B, -hx, zB, hx, zP); GG.ROOMS.push([w[0], w[1], w[2], w[3], w[4] - .5, w[4] + (s.ceil || h) + .5]); }
   if (porch && !around && !hiC) { // 廊內天花
     B.quad('coffer', [-W / 2, h - .02, zP], [W / 2, h - .02, zP], [W / 2, h - .02, D / 2], [-W / 2, h - .02, D / 2], [0, 0, Math.round(W / .9), Math.max(1, Math.round(porch / .9))], WHITE, .28); if (s.inside) { B.quad('coffer', [-W / 2, h - .02, zB], [W / 2, h - .02, zB], [W / 2, h - .02, zP], [-W / 2, h - .02, zP], [0, 0, Math.round(W / .9), Math.round((zP - zB) / .9)], WHITE, .16); } }

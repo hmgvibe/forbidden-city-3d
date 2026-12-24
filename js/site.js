@@ -69,10 +69,10 @@ GG.gate = function (B, o) {
   const L = o.w, T = Math.max(1.5, o.d), h = o.h || 6, big = o.big === undefined ? T >= 2.6 && L > 4.6 : o.big, ow = o.ow || clamp(L * .46, 1.8, 4.2), ph = big ? h * .60 : h * .66, oh = Math.min(ph - .25, ow * 1.18 + .4), tile = o.tile || 'Y', X = L / 2 - (big ? .35 : .1), Z = big ? Math.min(T / 2 - .3, 1.5) : Math.min(T / 2, .9);
   B.begin(o.x, o.z); B.push().move(o.x, o.y || 0, o.z).rotY(o.rot || 0);
   for (const s of [-1, 1]) { const a = s < 0 ? -X : ow / 2, b = s < 0 ? -ow / 2 : X; B.box('marble', a - .05, 0, -Z - .08, b + .05, .8, Z + .08, C(0xefece4), { f: 'nsewt' }); B.box('plaster', a, .8, -Z, b, ph, Z, C(RED), { f: 'nsew' }); GG.solid(B, a, -Z, b, Z, 0, h, ph);
-    if (big) for (const q of [1, -1]) { const m = (a + b) / 2, r = Math.min((b - a) * .33, .7), y = ph * .55; const D = [[m - r, y], [m, y - r * 1.3], [m + r, y], [m, y + r * 1.3]].map(p => [p[0], p[1], q * (Z + .03)]); q > 0 ? B.quad('glaze', D[0], D[1], D[2], D[3], [0, 0, 1, 1], C(0xd8952a)) : B.quad('glaze', D[2], D[1], D[0], D[3], [0, 0, 1, 1], C(0xd8952a)); } }
+    if (big) for (const q of [1, -1]) { const m = (a + b) / 2, r = Math.min((b - a) * .33, .7), y = ph * .55; GG.inst(B, 'boss', m, y, q * Z, [r * q * .69, r * .9, 0], [-r * q * .69, r * .9, 0], [0, 0, q * r]); } }
   B.box('plaster', -ow / 2, oh, -Z, ow / 2, ph, Z, C(RED), { f: 'nsb', sky: .6 });
-  const g = uvOf('GATE'), mm = (g[0] + g[2]) / 2; // 門扇內開
-  if (o.leaf !== false) for (const s of [-1, 1]) { const x = s * (ow / 2 - .08), lw = Math.min(ow / 2, 1.9), z1 = -Z * .4, z2 = z1 - lw, u = [g[0], g[1], g[2], g[3]]; for (const f of [1, -1]) { const X0 = x + f * .05; f > 0 ? B.quad('atlas', [X0, .06, z1], [X0, .06, z2], [X0, oh, z2], [X0, oh, z1], u, W3, .6) : B.quad('atlas', [X0, .06, z2], [X0, .06, z1], [X0, oh, z1], [X0, oh, z2], u, W3, .6); } GG.solid(B, x - .08, z2, x + .08, z1, 0, oh); }
+  // 門扇內開
+  if (o.leaf !== false) for (const s of [-1, 1]) { const x = s * (ow / 2 - .08), lw = Math.min(ow / 2, 1.9), z1 = -Z * .4, z2 = z1 - lw; GG.gateLeaf(B, [x - s * .05, .10, s < 0 ? z1 : z2], 0, s, lw, oh - .12, -s); GG.solid(B, x - .08, z2, x + .08, z1, 0, oh); }
   B.box('marble', -ow / 2, 0, -.14, ow / 2, .09, .14, C(0xcfc8b8), { f: 'nst' });
   const dg = big ? .42 : .0, U = uvOf('XUAN_A'), bh = big ? .5 : .34;
   for (const s of [1, -1]) { const z = Z + .05, q = (x0, x1, y0, y1, uv, zz) => s > 0 ? B.quad('atlas', [x0, y0, z], [x1, y0, z], [x1, y1, z + zz], [x0, y1, z + zz], uv, W3, .7) : B.quad('atlas', [x1, y0, -z], [x0, y0, -z], [x0, y1, -z - zz], [x1, y1, -z - zz], uv, W3, .7); q(-X, X, ph, ph + bh, U, 0); if (dg) q(-X, X, ph + bh, ph + bh + dg, uvOf('DOUGONG'), .25); }
@@ -90,7 +90,8 @@ function faceN(B, mat, x0, x1, y1, holes, z, col, o) {
   const V = P.map(p => new THREE.Vector2(p[0], p[1])), f = THREE.ShapeUtils.triangulateShape(V, []), b = B.bucket(mat); b.need(P.length, f.length * 3); const i0 = b.n; for (const p of P) B.vert(b, p[0], p[1], z, 0, 0, 1, p[0] * (o.k || 1), p[1] * (o.k || 1), col, 1); for (const t of f) { const A = P[t[0]], q = P[t[1]], r = P[t[2]]; ((q[0] - A[0]) * (r[1] - A[1]) - (q[1] - A[1]) * (r[0] - A[0])) > 0 ? B.tri(b, i0 + t[0], i0 + t[1], i0 + t[2]) : B.tri(b, i0 + t[0], i0 + t[2], i0 + t[1]); }
 }
 function vault(B, cx, w, hs, z0, z1, sq, col) { const P = archPts(cx, w, hs, sq); let L = 0; for (let i = 0; i < P.length - 1; i++) { const p = P[i], q = P[i + 1], l = Math.hypot(q[0] - p[0], q[1] - p[1]); for (let k = 0; k < 4; k++) { const a = lerp(z1, z0, k / 4), b = lerp(z1, z0, (k + 1) / 4), s = t => .34 + .5 * Math.pow(Math.abs(t - .5) * 2, 2); B.quad('brick', [p[0], p[1], a], [p[0], p[1], b], [q[0], q[1], b], [q[0], q[1], a], [-a, L, -b, L + l], C(col || 0xd8d4cc), [s(k / 4), s((k + 1) / 4), s((k + 1) / 4), s(k / 4)]); } L += l; } }
-function leaves(B, cx, w, h, z) { const g = uvOf('GATE'), u = g; for (const s of [-1, 1]) { const x = cx + s * (w / 2 - .12), z2 = z - w / 2; for (const f of [1, -1]) { const X = x + f * .07; f > 0 ? B.quad('atlas', [X, .05, z], [X, .05, z2], [X, h, z2], [X, h, z], u, W3, .5) : B.quad('atlas', [X, .05, z2], [X, .05, z], [X, h, z], [X, h, z2], u, W3, .5); } B.box('atlas', x - .07, .05, z2 - .02, x + .07, h, z2, W3, { full: uvOf('SW_R'), f: 'nt', sky: .5 }); } }
+/* 城門：兩扇內開貼壁，門釘朝門洞；扇高依券腳弧線收住，不戳進券頂 */
+function leaves(B, cx, w, h, z, o) { const lw = w / 2 - .02, T = GG.GATE.T * lw, f = .07 + T; h = Math.min(h, h - w * .22 + Math.sqrt(f * (w - f)) - .05); for (const s of [-1, 1]) GG.gateLeaf(B, [cx + s * (w / 2 - f), .05, s < 0 ? z : z - lw], 0, s, lw, h - .05, -s, o); }
 GG.faceN = faceN; GG.vault = vault; GG.gateLeaves = leaves;
 
 /* 城台女牆：沿 pts，外側垛口 */
@@ -130,7 +131,7 @@ GG.gateBlock = function (B, o) {
   const holesO = A.map(a => [a[0], a[1] + .5, a[2] + a[1] / 2 + .35, 1]), holesI = A.map(a => [a[0], a[1], a[2]]);
   faceN(B, 'plaster', -X, X, h, holesO, Z, col); for (const a of A) { const q = holesO.find(t => t[0] === a[0]); vault(B, a[0], q[1], q[2], Z - 1.3, Z, 1, 0xc8c2b6); }
   A.forEach(a => { B.push(); const w = a[1] + .5, yy = a[2] + a[1] / 2 + .35; const P = [[a[0] - w / 2, 0]].concat(archPts(a[0], a[1], a[2]), [[a[0] + w / 2, 0], [a[0] + w / 2, yy], [a[0] - w / 2, yy]]), V = P.map(p => new THREE.Vector2(p[0], p[1])), f = THREE.ShapeUtils.triangulateShape(V, []), b = B.bucket('brick'); b.need(P.length, f.length * 3); const i0 = b.n; for (const p of P) B.vert(b, p[0], p[1], Z - 1.3, 0, 0, 1, p[0], p[1], C(0xd8d4cc), .7); for (const t of f) B.tri(b, i0 + t[0], i0 + t[1], i0 + t[2]); B.pop(); });
-  for (const a of A) { vault(B, a[0], a[1], a[2], -Z, Z - 1.3); leaves(B, a[0], a[1], a[2] + a[1] * .22, 0); }
+  for (const a of A) { vault(B, a[0], a[1], a[2], -Z, Z - 1.3); leaves(B, a[0], a[1], a[2] + a[1] * .22, 0, o.leaf); }
   B.push().rotY(Math.PI); faceN(B, 'plaster', -X, X, h, holesI.map(q => [-q[0], q[1], q[2]]), Z, col); B.pop();
   B.box('plaster', -X, 0, -Z, X, h, Z, col, { f: 'ew' }); B.quad('slab', [-X, h, Z], [X, h, Z], [X, h, -Z], [-X, h, -Z], [0, 0, 2 * X, 2 * Z], C(0xc9c5bb));
   // 石座、黃琉璃腰檐

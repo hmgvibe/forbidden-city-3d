@@ -58,10 +58,10 @@ function lattice(b, U, W, H, x0, y0, x1, y1, s) { // 皆為圖樣像素，y 向�
 /* 邊框：圖樣像素矩形列，正面取原圖、側面取朱色 */
 function frame(b, U, W, H, L, t) { for (const [x0, y0, x1, y1] of L) { const a = x0 / W, c = x1 / W, lo = 1 - y1 / H, hi = 1 - y0 / H; b.quad('atlas', [a, lo, t], [c, lo, t], [c, hi, t], [a, hi, t], [lerp(U[0], U[2], a), lerp(U[1], U[3], lo), lerp(U[0], U[2], c), lerp(U[1], U[3], hi)], W3, .78); const m = mid('SW_R'); b.box('atlas', a, lo, 0, c, hi, t, [170, 150, 145], { full: [m[0], m[1], m[0] + .002, m[1] + .002], f: 'tbew', sky: .6 }); } }
 GG.joinery = function (mk, q) {
-  const S = GG.SC, M = GG.M, D = q.lod, A = GG.AT; if (!q.join) return;
-  for (const [n, t, v] of [['dg3a', 3, 0], ['dg3b', 3, 1], ['dg2a', 2, 0], ['dg2b', 2, 1]]) { const o = S[n]; S[n] = new GG.Scatter(n, mk('atlas', b => dougong(b, t, v)), o.near, M.atlas, { dist: q.join, max: o.dist, cell: 44, cast: false, castFar: false }); }
+  const S = GG.SC, M = GG.M, D = q.lod, A = GG.AT; const near = q.leaf || (q.join || 0) * .62; if (!near) return;
+  if (q.join) for (const [n, t, v] of [['dg3a', 3, 0], ['dg3b', 3, 1], ['dg2a', 2, 0], ['dg2b', 2, 1]]) { const o = S[n]; S[n] = new GG.Scatter(n, mk('atlas', b => dougong(b, t, v)), o.near, M.atlas, { dist: q.join, max: o.dist, cell: 44, cast: false, castFar: false }); }
   const leaf = (nm, parts, lat, extra) => { const r = A[nm], W = r.w / parts, H = r.h, u = r.uv, U = [u[0], u[1], u[0] + (u[2] - u[0]) / parts, u[3]]; return mk('atlas', b => { const m = extra.m, L = lat(H); lattice(b, U, W, H, m, extra.top, W - m, L, 21); frame(b, U, W, H, extra.fr(W, H, L), .034); }); };
-  const add = (n, g) => { S[n] = new GG.Scatter(n, g, null, M.atlas, { dist: q.join * .62, cell: 30, cast: false }); };
+  const add = (n, g) => { S[n] = new GG.Scatter(n, g, null, M.atlas, { dist: near, cell: 30, cast: false }); };
   add('leafD', leaf('DOOR4', 4, H => H * .56, { m: 12, top: 30, fr: (W, H, L) => [[0, 0, 11, H], [W - 11, 0, W, H], [11, 0, W - 11, 29], [11, L + 1, W - 11, L + 10], [11, L + 36, W - 11, L + 46], [11, H - 42, W - 11, H - 32], [11, H - 10, W - 11, H]] }));
   add('leafW', leaf('WIN4', 4, H => H * .8, { m: 12, top: 30, fr: (W, H, L) => [[0, 0, 11, H], [W - 11, 0, W, H], [11, 0, W - 11, 29], [11, L + 1, W - 11, L + 10], [11, H - 14, W - 11, H]] }));
   add('leafT', leaf('TRANS', 3, H => H - 14, { m: 10, top: 14, fr: (W, H) => [[0, 0, 9, H], [W - 9, 0, W, H], [9, 0, W - 9, 13], [9, H - 13, W - 9, H]] }));

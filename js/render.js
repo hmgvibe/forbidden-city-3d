@@ -6,7 +6,7 @@ const GG = window.GG, U = GG.U;
 /* csm 各級陰影半徑(m)、sh 各級解析度、pcss [找遮擋物取樣, 柔化取樣]、gi [切片, 步數]、ssr 步數、probe 反射探針邊長、px 內部像素上限 */
 GG.QUALITY = {
   low: { turf: 0, city: .5, name: '流暢', atlas: 1, tex: 512, csm: [48, 590], sh: [1024, 2048], lod: .62, pr: 1, msaa: 0, ao: false, reflect: false, trees: .55, rain: 2600, snow: 2600, rays: false },
-  mid: { turf: 16, city: .7, eave: 20, name: '均衡', atlas: 1, tex: 1024, csm: [48, 590], sh: [2048, 4096], lod: 1, pr: 1.5, msaa: 4, ao: true, reflect: true, trees: 1, rain: 5200, snow: 6000, rays: true },
+  mid: { leaf: 13, turf: 16, city: .7, eave: 20, name: '均衡', atlas: 1, tex: 1024, csm: [48, 590], sh: [2048, 4096], lod: 1, pr: 1.5, msaa: 4, ao: true, reflect: true, trees: 1, rain: 5200, snow: 6000, rays: true },
   high: { turf: 32, eave: 44, join: 52, name: '精細', atlas: 2, tex: 1024, csm: [18, 72, 590], sh: [2048, 2048, 4096], pcss: [6, 10], lod: 1.7, pr: 1.5, px: 3.2e6, msaa: 4, taa: true, gi: [1, 6], ssr: 16, probe: 128, reflect: true, trees: 1, rain: 8000, snow: 9000, rays: true },
   ultra: { turf: 52, eave: 84, join: 92, name: '極致', atlas: 2, tex: 2048, csm: [14, 52, 190, 590], sh: [4096, 4096, 4096, 4096], pcss: [10, 18], lod: 2.9, pr: 2, px: 4.2e6, msaa: 4, taa: true, gi: [2, 8], ssr: 28, probe: 256, vol: 20, reflect: true, trees: 1, rain: 12000, snow: 14000, rays: true }
 };
