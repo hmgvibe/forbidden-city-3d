@@ -52,7 +52,7 @@ GG.Cull = class {
     for (const b of this.O) {
       if (b[5] && this.ex) continue;
       const x0 = b[0] - ex, z0 = b[1] - ez, x1 = b[2] - ex, z1 = b[3] - ez, top = b[4] - .12 - ey, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, cd = Math.hypot(cx, cz), sz = Math.max(x1 - x0, z1 - z0);
-      if (x0 < .1 && x1 > -.1 && z0 < .1 && z1 > -.1) { if (top > .4) { T.fill(LOW); return false; } continue; } if (cd > 900 || sz < cd * DA * .7) continue; // 人在實體裡（貼牆、穿模）就不剔除
+      if (x0 < .24 && x1 > -.24 && z0 < .24 && z1 > -.24) { if (top > .4) { T.fill(LOW); return false; } continue; } if (cd > 900 || sz < cd * DA * .7) continue; // 人在實體裡（貼牆、穿模）就不剔除
       const ac = Math.atan2(cz, cx); let a0 = 9, a1 = -9; for (let k = 0; k < 4; k++) { let d = Math.atan2(k & 2 ? z1 : z0, k & 1 ? x1 : x0) - ac; if (d > Math.PI) d -= TAU; else if (d < -Math.PI) d += TAU; if (d < a0) a0 = d; if (d > a1) a1 = d; }
       const i0 = Math.ceil((ac + a0) / DA - .5), i1 = Math.floor((ac + a1) / DA - .5);
       for (let i = i0; i <= i1; i++) {

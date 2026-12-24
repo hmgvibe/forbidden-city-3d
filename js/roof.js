@@ -24,9 +24,14 @@ function slope(B, s) {
   if (s.fascia !== false) GG.eaveRow(B, s, e, bands[0][2]);
 }
 
-/* 脊剖面 */
-const ridgeProf = (w, h) => [[w * .5, 0], [w * .5, h * .16], [w * .36, h * .22], [w * .36, h * .62], [w * .48, h * .68], [w * .48, h * .78], [w * .26, h * .92], [0, h], [-w * .26, h * .92], [-w * .48, h * .78], [-w * .48, h * .68], [-w * .36, h * .62], [-w * .36, h * .22], [-w * .5, h * .16], [-w * .5, 0]];
-const ridgeProfS = (w, h) => [[w * .5, 0], [w * .4, h * .7], [0, h], [-w * .4, h * .7], [-w * .5, 0]];
+/* 脊剖面。脊腳往下埋進瓦面：瓦面向兩側下斜，脊底若只到脊線，斜看會露出一線天 */
+const foot = (w, P) => { const d = w * .62, n = P.length - 1; return [[-w * .5, -d]].concat(P.map((p, i) => i === 0 || i === n ? [p[0], -d] : p)); };
+const ridgeProf = (w, h) => foot(w, [[w * .5, 0], [w * .5, h * .16], [w * .36, h * .22], [w * .36, h * .62], [w * .48, h * .68], [w * .48, h * .78], [w * .26, h * .92], [0, h], [-w * .26, h * .92], [-w * .48, h * .78], [-w * .48, h * .68], [-w * .36, h * .62], [-w * .36, h * .22], [-w * .5, h * .16], [-w * .5, 0]]);
+const ridgeProfS = (w, h) => foot(w, [[w * .5, 0], [w * .4, h * .7], [0, h], [-w * .4, h * .7], [-w * .5, 0]]);
+/* 挑出山面的瓦底：瓦面是單面，從下往上看要有底板。x0..x1 為挑出範圍，zf(v)、yf(v) 為坡面 */
+function verge(B, x0, x1, zf, yf, v0, v1, n) {
+  const c = C(0x6e241b); for (const sx of [-1, 1]) for (const sz of [-1, 1]) for (let i = 0; i < n; i++) { const a = lerp(v0, v1, i / n), b = lerp(v0, v1, (i + 1) / n), ya = yf(a) - .05, yb = yf(b) - .05, za = zf(a) * sz, zb = zf(b) * sz, P = [[x0 * sx, ya, za], [x1 * sx, ya, za], [x1 * sx, yb, zb], [x0 * sx, yb, zb]]; sx * sz > 0 ? B.quad('paint', P[3], P[2], P[1], P[0], [0, 0, 1, 1], c, .5) : B.quad('paint', P[0], P[1], P[2], P[3], [0, 0, 1, 1], c, .5); }
+}
 GG.ridgeProf = ridgeProf;
 
 /* 鴟吻：口朝 +x，高 s */
@@ -121,6 +126,7 @@ GG.roof = function (B, o) {
       // 博脊
       B.sweep('glaze', [[-wz * .98, yb + .02, g0 + .22], [0, yb + .02, g0 + .22], [wz * .98, yb + .02, g0 + .22]], ridgeProfS(hw * .8, hh * .7), rcol);
       B.pop(); }
+    verge(B, g0 - .06, Gx - .01, Zz, Yj, vg * .9, 1, jp ? 8 : 6);
     four((sx, sz) => {
       hip(B, mir(hipPath(v => A - Z * v, Zz, vg * 1.0), sx, sz), hw, hh * .9, rcol, { beasts: o.beasts, sp: o.sp, full });
       const r = []; for (let i = 0; i <= 7; i++) { const v = lerp(vg * .92, jp ? .93 : .995, i / 7); r.push([(Gx - hw * .5) * sx, Yj(v) - .03, Z * (1 - v) * sz]); }
@@ -133,6 +139,7 @@ GG.roof = function (B, o) {
     const jp = t === 'juanpeng', Yj = jp ? v => y0 + H * (v < .84 ? prof(v, c) : prof(.84, c) + (1 - prof(.84, c)) * .6 * (1 - Math.pow(1 - (v - .84) / .16, 2))) : Y;
     for (const a of [0, Math.PI]) { B.push().rotY(a); slope(B, Object.assign({}, base, { L: () => A, D: v => Z * (1 - v), Y: Yj, cor: () => 0, vs: vs(Z), nu: o.nu || 2, nv: jp ? nv + 3 : nv })); B.pop(); }
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const r = []; for (let i = 0; i <= 5; i++) { const v = lerp(0, jp ? .94 : 1, i / 5); r.push([(A - hw * .45) * sx, Yj(v) - .02, Z * (1 - v) * sz]); } B.sweep('glaze', r, ridgeProfS(hw, hh), rcol, { caps: true }); if (o.headB !== false) { const p = r[1]; B.push().move(p[0], p[1] + hh * .3, p[2]).rotY(sz > 0 ? -Math.PI / 2 : Math.PI / 2); headBeast(B, hh * 1.25, rcol); B.pop(); } }
+    verge(B, A - Math.min(1.3, A * .4), A, v => Z * (1 - v), Yj, 0, 1, jp ? 8 : 6);
     if (jp) for (const s of [-1, 1]) B.sweep('glaze', [[(A - hw * .45) * s, Yj(1) - .04, Z * .08], [(A - hw * .45) * s, Yj(1), 0], [(A - hw * .45) * s, Yj(1) - .04, -Z * .08]], ridgeProfS(hw, hh), rcol);
     else mainRidge(A, y0 + H, o.chi === undefined ? .8 : o.chi);
   } else if (t === 'cuanjian') { // 多角攢尖；sides=4/6/8；圓＝24

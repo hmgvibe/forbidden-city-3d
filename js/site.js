@@ -47,7 +47,26 @@ GG.terrace = function (B, rects, y0, h, o) {
 };
 
 /* ---------- 宮牆：下肩城磚、紅牆、琉璃牆帽 ---------- */
-GG.wall = function (B, x0, z0, x1, z1, h, t, o) {
+const WALLS = [];
+/* 先登記，全城蓋完由 settleWalls 接合端頭再砌：牆與牆、牆與門墩、牆與山牆之間不留縫 */
+GG.wall = (B, x0, z0, x1, z1, h, t, o) => { if (Math.hypot(x1 - x0, z1 - z0) < .4) return; const p = B.world(x0, 0, z0), q = B.world(x1, 0, z1); WALLS.push({ e: [[p[0], p[2]], [q[0], q[2]]], y: p[1], h, t, o, layer: B.layer }); };
+GG.settleWalls = function (B) {
+  const n = WALLS.length, ends = [], solid = GG.PH.boxes.filter(b => b[4] < 1.6 && b[5] - b[4] > 2.4); let joined = 0;
+  WALLS.forEach((w, i) => { const [a, b] = w.e, l = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; ends.push({ w, i, k: 0, p: a.slice(), u: [-u[0], -u[1]], ext: 0 }, { w, i, k: 1, p: b.slice(), u, ext: 0 }); });
+  for (const e of ends) { const { p, u, w } = e; let ext = 0;
+    // 與別的牆端相會：轉角補到對方外皮，同向則對接
+    for (const f of ends) { if (f.i === e.i || Math.abs(f.p[0] - p[0]) > 1.6 || Math.abs(f.p[1] - p[1]) > 1.6 || Math.abs(f.w.y - w.y) > .5) continue; const c = u[0] * f.u[0] + u[1] * f.u[1], dx = f.p[0] - p[0], dz = f.p[1] - p[1], al = dx * u[0] + dz * u[1], la = Math.abs(dx * u[1] - dz * u[0]);
+      if (Math.abs(c) < .3 && la < f.w.t + 1) { const k = al + f.w.t / 2 - .015; if (k > ext && k < 1.5) ext = k; } else if (c < -.95 && la < Math.max(w.t, f.w.t) * .6 && al > 0 && al < 1.5) ext = Math.max(ext, al / 2 + .03); }
+    // 端頭正對的牆身、門墩、山牆
+    let hit = 1.05; for (const lat of [-.3, 0, .3]) { const x = p[0] - u[1] * lat * w.t, z = p[1] + u[0] * lat * w.t, test = (x0, z0, x1, z1) => { if (x > x0 && x < x1 && z > z0 && z < z1) { hit = 0; return; } const d = Math.abs(u[0]) > .7 ? (u[0] > 0 ? x0 - x : x - x1) : (u[1] > 0 ? z0 - z : z - z1), X = x + u[0] * d, Z = z + u[1] * d; if (d > 0 && d < hit && X > x0 - .02 && X < x1 + .02 && Z > z0 - .02 && Z < z1 + .02) hit = d; };
+      for (const b of solid) if (Math.abs(b[0] + b[2] - 2 * x) < b[2] - b[0] + 2.4 && Math.abs(b[1] + b[3] - 2 * z) < b[3] - b[1] + 2.4) test(b[0], b[1], b[2], b[3]);
+      for (const v of WALLS) { if (v === w) continue; const [a, b] = v.e, h = v.t / 2, X0 = Math.min(a[0], b[0]), X1 = Math.max(a[0], b[0]), Z0 = Math.min(a[1], b[1]), Z1 = Math.max(a[1], b[1]); if (X1 - X0 > .1 && Z1 - Z0 > .1) continue; test(X0 - (X1 - X0 > .1 ? 0 : h), Z0 - (Z1 - Z0 > .1 ? 0 : h), X1 + (X1 - X0 > .1 ? 0 : h), Z1 + (Z1 - Z0 > .1 ? 0 : h)); } }
+    if (hit > 0 && hit < 1.05) ext = Math.max(ext, hit + .12); e.ext = ext; if (ext > .02) joined++; }
+  for (const e of ends) if (e.ext > .02) { const q = e.w.e[e.k]; q[0] += e.u[0] * e.ext; q[1] += e.u[1] * e.ext; }
+  for (const w of WALLS) { const L = B.layer; B.layer = w.layer; B.push(); B.M = [1, 0, 0, 0, 0, 1, 0, w.y, 0, 0, 1, 0]; build(B, w.e[0][0], w.e[0][1], w.e[1][0], w.e[1][1], w.h, w.t, w.o); B.pop(); B.layer = L; }
+  GG.wallStat = { walls: n, joined }; WALLS.length = 0;
+};
+const build = function (B, x0, z0, x1, z1, h, t, o) {
   o = o || {}; const L = Math.hypot(x1 - x0, z1 - z0); if (L < .4) return; const a = Math.atan2(-(z1 - z0), x1 - x0), tile = GG.TILE[o.tile || 'Y'], ch = clamp(h * .11, .34, .8), wh = h - ch, lo = o.lo === undefined ? clamp(h * .16, .5, 1.3) : o.lo, k = Math.max(1, Math.ceil(L / 64));
   for (let i = 0; i < k; i++) {
     const l = L / k, cx = lerp(x0, x1, (i + .5) / k), cz = lerp(z0, z1, (i + .5) / k), u0 = i * l; B.begin(cx, cz); B.push().move(cx, 0, cz).rotY(a); const X = l / 2 + .02, T = t / 2, e = T + .06;
@@ -56,7 +75,7 @@ GG.wall = function (B, x0, z0, x1, z1, h, t, o) {
     B.box('plaster', -X, lo, -T, X, wh, T, C(o.col || RED), { f: ff, ox: u0 });
     const w = T + .28, y = wh, tc = C(tile), gc = C(o.tile === 'X' ? 0x6f7276 : 0x2c7f4c); // 牆帽
     B.box('glaze', -X, y - .2, -T - .1, X, y, T + .1, o.tile === 'X' ? gc : C(tile), { f: 'nsb', sky: .8 });
-    const sl = Math.hypot(w, ch), p = .34; for (const s of [1, -1]) { const A = [-X * s, y - .02, w * s], D = [X * s, y - .02, w * s], E = [X * s, y + ch * .86, .09 * s], F = [-X * s, y + ch * .86, .09 * s]; B.quad('tile', A, D, E, F, [u0 / p, 0, (u0 + l) / p, sl / (p * .8)], tc); B.quad('glaze', [A[0], y - .1, A[2]], [D[0], y - .1, D[2]], D, A, [0, 0, 1, 1], GG.mul(tc, .85), .9); }
+    const sl = Math.hypot(w, ch), p = .34; for (const s of [1, -1]) { const A = [-X * s, y - .02, w * s], D = [X * s, y - .02, w * s], E = [X * s, y + ch * .86, .09 * s], F = [-X * s, y + ch * .86, .09 * s]; B.quad('tile', A, D, E, F, [u0 / p, 0, (u0 + l) / p, sl / (p * .8)], tc); B.quad('glaze', [A[0], y - .1, A[2]], [D[0], y - .1, D[2]], D, A, [0, 0, 1, 1], GG.mul(tc, .85), .9); B.quad('glaze', [A[0], y - .1, (T + .08) * s], [D[0], y - .1, (T + .08) * s], [D[0], y - .1, D[2]], [A[0], y - .1, A[2]], [0, 0, 1, 1], GG.mul(tc, .7), .5); }
     B.box('glaze', -X, y + ch * .74, -.11, X, y + ch, .11, tc, { f: 'tns' });
     if (i === 0) B.quad('glaze', [-X, y - .05, -w], [-X, y - .05, w], [-X, y + ch * .86, .09], [-X, y + ch * .86, -.09], [0, 0, 1, 1], tc); if (i === k - 1) B.quad('glaze', [X, y - .05, w], [X, y - .05, -w], [X, y + ch * .86, -.09], [X, y + ch * .86, .09], [0, 0, 1, 1], tc);
     if (o.phys !== false) { if (Math.abs(Math.sin(2 * a)) < .02) GG.solid(B, -l / 2, -T, l / 2, T, 0, h, wh); else { const p = B.world(-l / 2, 0, 0), q = B.world(l / 2, 0, 0); PH.segs.push([p[0], p[2], q[0], q[2], T, 0, h]); } }
@@ -75,8 +94,9 @@ GG.gate = function (B, o) {
   if (o.leaf !== false) for (const s of [-1, 1]) { const x = s * (ow / 2 - .08), lw = Math.min(ow / 2, 1.9), z1 = -Z * .4, z2 = z1 - lw; GG.gateLeaf(B, [x - s * .05, .10, s < 0 ? z1 : z2], 0, s, lw, oh - .12, -s); GG.solid(B, x - .08, z2, x + .08, z1, 0, oh); }
   B.box('marble', -ow / 2, 0, -.14, ow / 2, .09, .14, C(0xcfc8b8), { f: 'nst' });
   const dg = big ? .42 : .0, U = uvOf('XUAN_A'), bh = big ? .5 : .34;
-  for (const s of [1, -1]) { const z = Z + .05, q = (x0, x1, y0, y1, uv, zz) => s > 0 ? B.quad('atlas', [x0, y0, z], [x1, y0, z], [x1, y1, z + zz], [x0, y1, z + zz], uv, W3, .7) : B.quad('atlas', [x1, y0, -z], [x0, y0, -z], [x0, y1, -z - zz], [x1, y1, -z - zz], uv, W3, .7); q(-X, X, ph, ph + bh, U, 0); if (dg) q(-X, X, ph + bh, ph + bh + dg, uvOf('DOUGONG'), .25); }
-  for (const s of [1, -1]) { const q = [[s * (X + .04), ph, s * Z], [s * (X + .04), ph, -s * Z], [s * (X + .04), ph + bh + dg, -s * Z], [s * (X + .04), ph + bh + dg, s * Z]]; B.quad('atlas', q[0], q[1], q[2], q[3], uvOf('SW_G'), W3, .6); }
+  for (const s of [1, -1]) { const z = Z + .05, q = (x0, x1, y0, y1, uv, zz) => s > 0 ? B.quad('atlas', [x0, y0, z], [x1, y0, z], [x1, y1, z + zz], [x0, y1, z + zz], uv, W3, .7) : B.quad('atlas', [x1, y0, -z], [x0, y0, -z], [x0, y1, -z - zz], [x1, y1, -z - zz], uv, W3, .7); q(-X - .04, X + .04, ph, ph + bh, U, 0); if (dg) q(-X - .04, X + .04, ph + bh, ph + bh + dg, uvOf('DOUGONG'), .25); }
+  { const x = X + .04, z = Z + .05, g = uvOf('SW_G'); for (const s of [1, -1]) { B.quad('atlas', [s * x, ph, s * z], [s * x, ph, -s * z], [s * x, ph + bh, -s * z], [s * x, ph + bh, s * z], g, W3, .6); if (dg) B.quad('atlas', [s * x, ph + bh, s * z], [s * x, ph + bh, -s * z], [s * x, ph + bh + dg, -s * (z + .25)], [s * x, ph + bh + dg, s * (z + .25)], g, W3, .5); }
+    B.quad('atlas', [-x, ph, -z], [x, ph, -z], [x, ph, z], [-x, ph, z], g, W3, .4); }
   const y = ph + bh + dg, rz = Z + (big ? .75 : .45), rh = Math.max(.6, h - y); 
   GG.roof(B, big ? { type: 'xieshan', A: X + .7, Z: rz, H: rh * .82, y: y - .08, tile, trim: o.trim, chi: .62, lift: .22, nu: 6, nv: 4, hw: .2, hh: .24, rh: .3, rw: .22, th: .2, soffit: .6 } : { type: 'gable', A: X + .18, Z: rz, H: rh * .8, y: y - .05, tile, chi: .42, hw: .18, hh: .2, rh: .24, rw: .2, th: .16, nv: 3, headB: false, soffit: .4 });
   if (o.plaque) for (const s of [1, -1]) { B.push(); if (s < 0) B.rotY(Math.PI); if (s > 0) GG.plaque(B, o.plaque, 0, ph - .1, Z + .32, .95, .2); B.pop(); }

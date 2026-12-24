@@ -98,7 +98,7 @@ GG.World = class {
     const n = D.b.length, k = 6; for (let i = 0; i < k; i++) add('蓋造九千間房（' + '一二三四五六'[i] + '／六）', 5, () => E.auto(B, D, Math.floor(n * i / k), Math.floor(n * (i + 1) / k)));
     add('隔牆開門', 4, () => { E.minorWalls(B, D); });
     if (GG.furnish) add('陳設寶座、銅獅、日晷', 5, () => GG.furnish(B, this));
-    add('鋪陳城外胡同、三海與壇廟', 5, () => GG.buildCity(B, D));
+    add('鋪陳城外胡同、三海與壇廟', 5, () => { GG.buildCity(B, D); GG.settleWalls(B); GG.settleRails(); });
     add('植柏種柳', 5, () => { GG.readSplat(); plantAll(D, holes, q); GG.finishSplat(); });
     add('匯入場景', 8, () => this.commit());
     return S;
