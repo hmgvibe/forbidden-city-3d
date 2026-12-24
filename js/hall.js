@@ -60,7 +60,7 @@ GG.inst = inst;
 /* ---------- 欄杆：折線 pts=[[x,z] 或 [x,y,z]] ---------- */
 GG.rail = function (B, pts, y, o) {
   o = o || {}; const sp = o.sp || 1.55, H = o.h || 1, P = pts.map(p => p.length === 3 ? p : [p[0], y, p[1]]), n = P.length;
-  const post = (p, dir) => { inst(B, 'post', p[0], p[1], p[2], [1, 0, 0], [0, H, 0], [0, 0, 1]); if (o.chi && dir) inst(B, 'chi', p[0] + dir[0] * .12, p[1] - .22, p[2] + dir[1] * .12, [dir[1], 0, -dir[0]], [0, 1, 0], [dir[0], 0, dir[1]]); };
+  const post = (p, dir) => { inst(B, 'post', p[0], p[1], p[2], [1, 0, 0], [0, H, 0], [0, 0, 1]); if (H > .9) inst(B, 'postc', p[0], p[1], p[2], [1, 0, 0], [0, H, 0], [0, 0, 1]); if (o.chi && dir) for (const n of ['chi', 'chiF']) inst(B, n, p[0] + dir[0] * .12, p[1] - .22, p[2] + dir[1] * .12, [dir[1], 0, -dir[0]], [0, 1, 0], [dir[0], 0, dir[1]]); };
   for (let i = 0; i < n - 1; i++) {
     const a = P[i], b = P[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], L = Math.hypot(dx, dz); if (L < .3) continue;
     const k = Math.max(1, Math.round(L / sp)), nx = dz / L * (o.side || 1), nz = -dx / L * (o.side || 1);
@@ -75,12 +75,22 @@ GG.rail = function (B, pts, y, o) {
 };
 
 /* ---------- 台基 ---------- */
+/* 須彌座分層：[下緣, 上緣, 下緣外伸, 上緣外伸, 雕刻列] */
+const XU = GG.XUMI = { L: [[0, .13, .16, .16], [.13, .25, .14, -.05, 'dn'], [.25, .31, -.06, -.06], [.31, .66, -.15, -.15, 'ws'], [.66, .73, -.06, -.06], [.73, .87, -.05, .11, 'up'], [.87, 1, .13, .13]], up: [346 / 512, 510 / 512], dn: [194 / 512, 350 / 512], ws: [2 / 512, 190 / 512] };
+XU.up = [354 / 512, 1 - 2 / 512]; XU.dn = [194 / 512, 350 / 512]; XU.ws = [2 / 512, 190 / 512];
+/* 沿牆長 len 的橫向 uv：花紋取整、居中 */
+GG.carveU = (kind, len, hh) => { if (kind === 'ws') { const U = hh * 5.33, n = len / U; if (len > U * 3) { const k = Math.max(1, Math.round(n)); return [0, k]; } return [.5 - n / 2, .5 + n / 2]; } return [0, Math.max(1, Math.round(len / (hh * .86))) / 8]; };
+/* 矩形須彌座四面；k 為外伸縮放 */
+GG.xumi = function (B, x, z, h, k, o) {
+  o = o || {}; const m = C(o.col || 0xefece4), md = C(0xdcd7cb), L = o.L || XU.L; k = k === undefined ? 1 : k;
+  L.forEach((l, i) => { const ya = l[0] * h, yb = l[1] * h, a = l[2] * k, b = l[3] * k, s = l[2] < -.1 ? .74 : l[4] === 'dn' ? .86 : 1; for (const [f, X, Z] of [[0, x, z], [1, z, x], [2, x, z], [3, z, x]]) { B.push().rotY(f * Math.PI / 2); const P = [[-X - a, ya, Z + a], [X + a, ya, Z + a], [X + b, yb, Z + b], [-X - b, yb, Z + b]]; if (l[4]) { const u = GG.carveU(l[4], 2 * X, yb - ya), v = XU[l[4]]; B.quad('carve', P[0], P[1], P[2], P[3], [u[0], v[0], u[1], v[1]], m, s); } else B.quad('marble', P[0], P[1], P[2], P[3], [-X, ya, X, yb], l[2] < 0 ? md : m, s); B.pop(); }
+    const nx = L[i + 1], e = nx ? nx[2] * k : -.4 * k, y = yb; if (e < b - .001) B.quad('marble', [-x - b, y, z + b], [x + b, y, z + b], [x + b, y, -z - b], [-x - b, y, -z - b], [0, 0, 2 * x, 2 * z], m, 1); if (i && L[i - 1][3] * k < a - .001) B.quad('marble', [-x - a, ya, -z - a], [x + a, ya, -z - a], [x + a, ya, z + a], [-x - a, ya, z + a], [0, 0, 2 * x, 2 * z], md, .5); });
+};
 GG.platform = function (B, w, d, h, o) {
   o = o || {}; const m = C(o.col || 0xefece4), md = C(0xdcd7cb), top = o.top || 'slab';
   const x = w / 2, z = d / 2;
   if (h > .85 && o.plain !== true) { // 須彌座
-    const L = [[0, .13, .10], [.13, .25, .03], [.25, .32, -.05], [.32, .66, -.13], [.66, .74, -.05], [.74, .86, .03], [.86, 1, .08]];
-    for (const [a, b, e] of L) { B.box('marble', -x - e, a * h, -z - e, x + e, b * h, z + e, e < -.1 ? md : m, { f: (e < 0 ? 'nsew' : 'tbnsew'), sky: e < -.1 ? .72 : 1 }); }
+    void md; GG.xumi(B, x, z, h, .72, { col: o.col });
   } else B.box('marble', -x, 0, -z, x, h, z, m, { f: 'nsew' });
   B.quad(top, [-x, h + .004, z], [x, h + .004, z], [x, h + .004, -z], [-x, h + .004, -z], [0, 0, w, d], C(o.topCol || 0xffffff), o.topSky === undefined ? 1 : o.topSky);
   if (o.phys !== false) { GG.floor(B, -x, -z, x, z, h); if (h > .62) GG.solid(B, -x, -z, x, z, 0, h - .05); }
@@ -222,10 +232,13 @@ GG.hall = function (B, s) {
     B.quad('coffer', [-W / 2, h - .02, zP], [W / 2, h - .02, zP], [W / 2, h - .02, D / 2], [-W / 2, h - .02, D / 2], [0, 0, Math.round(W / .9), Math.max(1, Math.round(porch / .9))], WHITE, .28); if (s.inside) { B.quad('coffer', [-W / 2, h - .02, zB], [W / 2, h - .02, zB], [W / 2, h - .02, zP], [-W / 2, h - .02, zP], [0, 0, Math.round(W / .9), Math.round((zP - zB) / .9)], WHITE, .16); } }
   else if (around || s.open || s.inside) { const cy = s.ceil || h - .02; if (cy === h - .02 || !ar0) B.quad('coffer', [-W / 2, cy, -D / 2], [W / 2, cy, -D / 2], [W / 2, cy, D / 2], [-W / 2, cy, D / 2], [0, 0, Math.round(W / .95), Math.round(D / .95)], WHITE, .2); else { // 迴廊天花＋室內高天花
       const ax = W / 2 - ar0, az = D / 2 - ar0, u = .95; for (const [x0, z0, x1, z1] of [[-W / 2, -D / 2, W / 2, -az], [-W / 2, az, W / 2, D / 2], [-W / 2, -az, -ax, az], [ax, -az, W / 2, az]]) B.quad('coffer', [x0, h - .02, z0], [x1, h - .02, z0], [x1, h - .02, z1], [x0, h - .02, z1], [0, 0, Math.max(1, Math.round((x1 - x0) / u)), Math.max(1, Math.round((z1 - z0) / u))], WHITE, .26);
-      for (const [a, l, d] of [[0, ax, az], [Math.PI, ax, az], [Math.PI / 2, az, ax], [-Math.PI / 2, az, ax]]) { B.push().rotY(a); B.quad('atlas', [l, h - .3, d - .12], [-l, h - .3, d - .12], [-l, cy, d - .12], [l, cy, d - .12], uvOf('DRAGONGOLD'), C(0x9a4a34), .2); B.pop(); }
+      // 內檐高處：大額枋、龍紋墊板、小額枋、斗栱承天花
+      { const y0 = h - .3, HH = cy - y0, b1 = Math.min(1.3, HH * .30), b2 = Math.min(.8, HH * .19), dq = Math.min(1.05, HH * .22); for (const [a, l, d, ps] of [[0, ax, az, xs], [Math.PI, ax, az, xs], [Math.PI / 2, az, ax, zs], [-Math.PI / 2, az, ax, zs]]) { B.push().rotY(a); let P = ps.filter(v => Math.abs(v) <= l + .3); if (P.length < 2) P = [-l, l]; P[0] = -l; P[P.length - 1] = l; const D = d - .12, wq = (p, q, ya, yb, za, zb, uv, col, sk) => B.quad('atlas', [q, ya, za], [p, ya, za], [p, yb, zb], [q, yb, zb], uv, col, sk);
+        for (let i = 0; i < P.length - 1; i++) { const p = P[i], q = P[i + 1], n = i & 1 ? '_B' : '_A'; wq(p, q, y0, y0 + b1, D - .10, D - .10, uvOf('HEXI' + n), WHITE, .46); wq(p, q, cy - dq - b2, cy - dq, D - .10, D - .10, uvOf('HEXI' + (i & 1 ? '_A' : '_B')), WHITE, .40); wq(p, q, y0 + b1, cy - dq - b2, D, D, uvOf('DRAGONGOLD'), C(0xb8562e), .46); wq(p, q, y0 + b1 - .001, y0 + b1, D - .10, D, uvOf('SW_G'), WHITE, .4); B.box('atlas', p - .16, y0, D - .22, p + .16, cy - dq, D, WHITE, { full: uvOf('SW_R'), f: 'new', sky: .42 }); }
+        const k = Math.max(1, Math.round(2 * l / (dq * 8))); for (let i = 0; i < k; i++) wq(-l + 2 * l * i / k, -l + 2 * l * (i + 1) / k, cy - dq, cy, D - .02, D - .55, uvOf('DOUGONG'), WHITE, .42); B.pop(); } }
       const hc = s.caisson, cq = (x0, z0, x1, z1) => B.quad('coffer', [x0, cy, z0], [x1, cy, z0], [x1, cy, z1], [x0, cy, z1], [0, 0, Math.max(1, Math.round((x1 - x0) / 1.2)), Math.max(1, Math.round((z1 - z0) / 1.2))], WHITE, .24);
       if (!hc) cq(-ax, -az, ax, az); else { const v = hc[1] / 2, zc = hc[0]; cq(-ax, -az, -v, az); cq(v, -az, ax, az); cq(-v, -az, v, zc - v); cq(-v, zc + v, v, az); B.push().move(0, cy, zc); // 藻井
-        for (let i = 0; i < 3; i++) { const a = v * [1, .8, .58][i], b = v * [.8, .58, .4][i], y = i * .62, ns = [4, 8, 8][i], r = ns === 4 ? 1 : 1 / Math.cos(Math.PI / 8), ph = ns === 4 ? 1.4142 : r; for (let k = 0; k < 8; k++) { const p = t => { const g = (t / 8 + 1 / 16) * Math.PI * 2, c = Math.cos(g), q = Math.sin(g), m = i === 0 ? 1 / Math.max(Math.abs(c), Math.abs(q)) : r * .96; return [a * c * m, a * q * m]; }, P = p(k + 1), Q = p(k); B.quad('atlas', [Q[0], y, Q[1]], [P[0], y, P[1]], [P[0], y + .6, P[1]], [Q[0], y + .6, Q[1]], uvOf('DOUGONG'), C(0xffe0a0), .4); const g = p2 => p2.map(w => w * b / a); const P2 = g(P), Q2 = g(Q); B.quad('metal', [Q[0], y + .6, Q[1]], [P[0], y + .6, P[1]], [P2[0], y + .62, P2[1]], [Q2[0], y + .62, Q2[1]], [0, 0, 1, 1], C(0xd9a83a), .5); } void ph; }
+        for (let i = 0; i < 3; i++) { const a = v * [1, .8, .58][i], b = v * [.8, .58, .4][i], y = i * .62, r = 1 / Math.cos(Math.PI / 8); for (let k = 0; k < 8; k++) { const p = t => { const g = (t / 8 + 1 / 16) * Math.PI * 2, c = Math.cos(g), q = Math.sin(g), m = r; return [a * c * m, a * q * m]; }, P = p(k + 1), Q = p(k); B.quad('atlas', [Q[0], y, Q[1]], [P[0], y, P[1]], [P[0], y + .6, P[1]], [Q[0], y + .6, Q[1]], uvOf('DOUGONG'), C(0xffe0a0), .4); const g = p2 => p2.map(w => w * b / a); const P2 = g(P), Q2 = g(Q); B.quad('metal', [Q[0], y + .6, Q[1]], [P[0], y + .6, P[1]], [P2[0], y + .62, P2[1]], [Q2[0], y + .62, Q2[1]], [0, 0, 1, 1], C(0xd9a83a), .5); } }
         for (const a of [-1, 1]) for (const b of [-1, 1]) { const k = .4142 * v, A = [a * v, .001, b * k], T = [a * v, .001, b * v], D = [a * k, .001, b * v]; a * b > 0 ? B.quad('atlas', A, T, D, A, uvOf('DRAGONGOLD'), C(0xc09050), .4) : B.quad('atlas', D, T, A, D, uvOf('DRAGONGOLD'), C(0xc09050), .4); }
         B.quad('atlas', [-v * .42, 1.88, -v * .42], [v * .42, 1.88, -v * .42], [v * .42, 1.88, v * .42], [-v * .42, 1.88, v * .42], uvOf('DRAGONGOLD'), WHITE, .6); B.cyl('metal', 0, .55, 1.86, 0, .03, 6, C(0xd9a83a)); B.ball('metal', 0, .3, 0, .3, .3, .3, C(0xdfe6ea), 12, 8); for (let k = 0; k < 6; k++) { const g = k / 6 * Math.PI * 2; B.ball('metal', .36 * Math.cos(g), .22, .36 * Math.sin(g), .11, .11, .11, C(0xdfe6ea), 7, 5); } B.pop(); } } }
   // 屋面
@@ -251,7 +264,7 @@ GG.hall = function (B, s) {
   }
   // 匾
   if (s.plaque) { const yt = s.dbl ? s.dbl.h : h, dgt = s.dbl ? s.dbl.dg || dg * 1.05 : dg, ph = s.ps || (major ? 2.1 : 1.2), z = (s.dbl ? D / 2 - s.dbl.d : D / 2) + (s.pz || ph * .17 + .42); lay('beams'); GG.plaque(B, s.plaque, 0, yt + dgt * .8 - ph, z, ph, .30); }
-  if (s.lanterns !== false && major && (porch || s.open)) { const k = xa.length - 1; for (let i = 0; i < k; i++) if (Math.abs(i - (k - 1) / 2) <= (k > 5 ? 2 : 1)) GG.lantern(B, (xa[i] + xa[i + 1]) / 2, y1 - .7, D / 2 - (porch ? porch * .5 : .6), 1.15); }
+  if (s.lanterns !== false && major && (porch || s.open)) { const k = xa.length - 1; for (let i = 0; i < k; i++) if (Math.abs(i - (k - 1) / 2) <= (k > 5 ? 2 : 1) && !(s.inside && i === (k - 1) / 2)) GG.lantern(B, (xa[i] + xa[i + 1]) / 2, y1 - .7, D / 2 - (porch ? porch * .5 : .6), 1.15); }
   B.layer = L; B.lastKey = ''; B.pop();
   return { topY: topY + y0 };
 };

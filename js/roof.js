@@ -42,7 +42,7 @@ const tint = c => { const t = v => Math.pow(v / 255, 1); return new THREE.Color(
 const put = (B, set, col) => GG.SC[set].add(B.matrix4(), tint(col), B.layer);
 function chiwen(B, x, y, z, s, dir, col, full) {
   if (s < .05) return;
-  if (GG.SC.chiw) { B.push().move(x, y, z); if (dir < 0) B.rotY(Math.PI); B.scale(s, s, s); put(B, 'chiw', col); B.pop(); return; }
+  if (GG.SC.chiw) { B.push().move(x, y, z); if (dir < 0) B.rotY(Math.PI); B.scale(s, s, s); put(B, s > 1.6 && GG.SC.chiwL ? 'chiwL' : 'chiw', col); B.pop(); return; }
   B.push().move(x, y, z); if (dir < 0) B.rotY(Math.PI); B.scale(s, s, s);
   B.extrude('glaze', CHI, .27, col, { bevel: full ? .035 : 0 });
   B.push().move(-.17, .6, 0).rotZ(.12); B.extrude('glaze', [[-.06, 0], [.06, 0], [.05, .16], [.11, .3], [.07, .4], [0, .36], [-.07, .4], [-.11, .3], [-.05, .16]], .17, GG.mul(col, 1.08)); B.pop();
@@ -54,7 +54,7 @@ function chiwen(B, x, y, z, s, dir, col, full) {
 }
 /* 走獸：面向 +x，高 s */
 function beast(B, k, s, col) {
-  if (GG.SC.beast && s !== 1) { B.push().scale(s, s, s); put(B, k ? 'beast' : 'xian', col); B.pop(); return; }
+  if (GG.SC.beast && s !== 1) { B.push().scale(s, s, s); put(B, k ? 'beast' : 'xian', col); if (k && GG.SC.bt1) put(B, 'bt' + [0, 1, 2, 3, 4, 4, 3, 5, 6, 6, 7][Math.min(k, 10)], col); B.pop(); return; }
   const b = (x, y, z, rx, ry, rz, c) => B.ball('glaze', x * s, y * s, z * s, rx * s, ry * s, rz * s, c || col, 5, 4);
   if (k === 0) { // 騎鳳仙人
     b(0, .3, 0, .34, .2, .16); b(.32, .46, 0, .1, .16, .09); b(.42, .56, 0, .1, .07, .06); b(-.36, .48, 0, .16, .22, .05); b(-.02, .62, 0, .13, .24, .13, GG.mul(col, .85)); b(0, .94, 0, .1, .12, .1); return;
@@ -63,7 +63,7 @@ function beast(B, k, s, col) {
   if (k === 2 || k === 9) b(-.05, .72, 0, .1, .28, .06); else for (const m of [-1, 1]) b(.0, .96, m * .08, .04, .12, .04); b(-.3, .42, 0, .07, .26, .05);
 }
 function headBeast(B, s, col) { // 垂獸／戧獸
-  if (GG.SC.headb) { B.push().scale(s, s, s); put(B, 'headb', col); B.pop(); return; }
+  if (GG.SC.headb) { B.push().scale(s, s, s); put(B, s > .8 && GG.SC.headbL ? 'headbL' : 'headb', col); B.pop(); return; }
   B.extrude('glaze', [[-.32, 0], [.2, 0], [.42, .2], [.36, .42], [.2, .5], [.12, .7], [.02, .96], [-.06, .7], [-.2, .92], [-.24, .6], [-.38, .4]].map(p => [p[0] * s, p[1] * s]), .3 * s, col, { bevel: .04 * s });
 }
 

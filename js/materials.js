@@ -133,9 +133,12 @@ GG.buildMaterials = function (T, q) {
   M.coffer = S({ map: T.coffer, roughness: .62 }, 'nosnow', { key: 'coffer' });
   M.floor = S({ map: rep(T.goldBrick, 1 / 2.56), roughness: .16, envMapIntensity: 1.0, color: new THREE.Color(1.7, 1.66, 1.6) }, 'nosnow', { key: 'floor' });
   M.relief = S({ map: T.relief, normalMap: T.reliefN, normalScale: nm(1.2), roughness: .72 }, 'stone', { key: 'relief' });
+  M.carve = S({ map: T.carve, normalMap: T.carveN, normalScale: nm(1.25), roughness: .74 }, 'stone', { key: 'carve',
+    color: `{ float n=gF(vWP.xz*.4+vWP.yy*.6), st=gN(vec2((vWP.x+vWP.z)*3.1,vWP.y*.5)); diffuseColor.rgb*=.94+n*.2; diffuseColor.rgb*=mix(vec3(1.),vec3(.86,.82,.75),smoothstep(.5,.95,st)*.5); diffuseColor.rgb*=mix(.74,1.,smoothstep(0.,.55,vWP.y+gN(vWP.xz*2.)*.2)); }` });
+  M.pebble = S({ map: T.pebble, normalMap: T.pebbleN, normalScale: nm(.9), roughness: .8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }, 'ground', { key: 'pebble', color: `diffuseColor.rgb*=.8+gF(vWP.xz*.4)*.4;` });
   M.nine = S({ map: T.nine, normalMap: T.nineN, normalScale: nm(1), roughness: .3 }, 'wall', { key: 'nine' });
   M.gray = S({ map: rep(T.tile, .25), normalMap: rep(T.tileN, .25), normalScale: nm(.9), roughness: .85 }, 'roof', { key: 'gray', color: `diffuseColor.rgb*=.8+gF(vWP.xz*.6)*.4;` });
-  M.rock = S({ map: rep(T.marble, 1 / 3), roughness: .95 }, 'stone', { key: 'rock', color: `diffuseColor.rgb*=.5+gF(vWP.xz*1.6+vWP.yy*1.3)*.8;` });
+  M.rock = S({ map: rep(T.rock, 1 / 2.2), normalMap: rep(T.rockN, 1 / 2.2), normalScale: nm(1.1), roughness: .93 }, 'stone', { key: 'rock', color: `{ float n=gF(vWP.xz*1.6+vWP.yy*1.3); diffuseColor.rgb*=.86+n*.75; diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.80,.86,.74),smoothstep(.55,.8,gF(vWP.xz*.7+4.))*.5*smoothstep(1.6,.2,vWP.y)); }` });
   M.glow = patch(new THREE.MeshBasicMaterial({ vertexColors: true }), 'basic', { key: 'glow' });
   M.glow.onBeforeCompile = null; M.glow = new THREE.MeshBasicMaterial({ vertexColors: true });
   // 地面：以全區 splat 圖混合 磚/草/石/土
@@ -154,7 +157,7 @@ GG.buildMaterials = function (T, q) {
   M.bark = S({ roughness: .95 }, 'wall', { key: 'bark', color: `diffuseColor.rgb*=.6+gN(vec2((vWP.x+vWP.z)*9.,vWP.y*1.4))*.7;` });
   M.cloth = S({ roughness: .85, side: THREE.DoubleSide }, 'nosnow', { key: 'cloth' });
   M.fur = S({ roughness: .95 }, 'nosnow', { key: 'fur' });
-  Object.assign(GG.SHADOW, { ground: { cast: false }, slab: { castDetail: true }, floor: { cast: false }, rafter: { cast: false }, coffer: { cast: false }, relief: { cast: false }, glow: { cast: false, receive: false }, marble: {}, metal: { castDetail: true }, bronze: { castDetail: true } });
+  Object.assign(GG.SHADOW, { pebble: { cast: false }, ground: { cast: false }, slab: { castDetail: true }, floor: { cast: false }, rafter: { cast: false }, coffer: { cast: false }, relief: { cast: false }, glow: { cast: false, receive: false }, marble: {}, metal: { castDetail: true }, bronze: { castDetail: true } });
   for (const k in M) M[k].shadowSide = THREE.DoubleSide;
   GG.M = M; return M;
 };

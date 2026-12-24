@@ -26,8 +26,9 @@ const KINDS = GG.TREES = {
   bloom: { tex: 'leaf', h: 5, col: { spring: 0xf2b8c6, summer: 0x5f8f3e, autumn: 0xb56a32, winter: null } }
 };
 function buildTrees(q) {
-  const mkBark = fn => { const b = new GG.Builder(); fn(b); return b.geometry('bark'); }, brk = C(0x6e5b48), grey = C(0x7a7064);
-  const limb = (b, p, r0, r1, col) => b.sweep('bark', p, [[r0, 0], [r0 * .5, r0 * .87], [-r0 * .5, r0 * .87], [-r0, 0], [-r0 * .5, -r0 * .87], [r0 * .5, -r0 * .87], [r0, 0]].reverse(), col, { scale: t => lerp(1, r1 / r0, t), caps: false, fix: 1 });
+  let lo = false; const mkBark = (fn, l) => { lo = l; const b = new GG.Builder(); fn(b); return b.geometry('bark'); }, brk = C(0x6e5b48), grey = C(0x7a7064);
+  const limb = (b, p, r0, r1, col) => { if (lo && r0 < .1) return; const n = p.length, big = r0 > .2, S = lo ? 1 : big ? 4 : 2, Q = [], g = i => p[clamp(i, 0, n - 1)]; for (let i = 0; i < n - 1; i++) for (let s = 0; s < S + (i === n - 2 ? 1 : 0); s++) { const t = s / S, A = g(i - 1), a = g(i), c = g(i + 1), d = g(i + 2); Q.push([0, 1, 2].map(k => .5 * (2 * a[k] + (c[k] - A[k]) * t + (2 * A[k] - 5 * a[k] + 4 * c[k] - d[k]) * t * t + (3 * a[k] - A[k] - 3 * c[k] + d[k]) * t * t * t))); }
+    const m = Q.length - 1, dr = [Q[m][0] - Q[0][0], Q[m][1] - Q[0][1], Q[m][2] - Q[0][2]], ref = Math.abs(dr[0]) < Math.abs(dr[2]) ? [1, 0, 0] : [0, 0, 1], ph = r0 * 37; b.grid('bark', lo ? big ? 5 : 3 : big ? 10 : 5, m, (u, v, q) => { const i = Math.round(v * m), P = Q[i], a = Q[Math.max(0, i - 1)], c = Q[Math.min(m, i + 1)]; let tx = c[0] - a[0], ty = c[1] - a[1], tz = c[2] - a[2]; const l = Math.hypot(tx, ty, tz) || 1; tx /= l; ty /= l; tz /= l; const dt = tx * ref[0] + ty * ref[1] + tz * ref[2]; let sx = ref[0] - dt * tx, sy = -dt * ty, sz = ref[2] - dt * tz; const h = Math.hypot(sx, sy, sz) || 1; sx /= h; sy /= h; sz /= h; const ux = ty * sz - tz * sy, uy = tz * sx - tx * sz, uz = tx * sy - ty * sx, A = u * PI * 2, y = P[1], r = lerp(r0, r1, v) * (big ? 1 + .55 * Math.exp(-Math.max(0, y + .1) * 3.2) * (1 + .35 * Math.sin(A * 5 + ph)) + .07 * Math.sin(A * 3 + y * 1.7 + ph) : 1), C0 = Math.cos(A) * r, S0 = Math.sin(A) * r; q[0] = P[0] + sx * C0 + ux * S0; q[1] = P[1] + sy * C0 + uy * S0; q[2] = P[2] + sz * C0 + uz * S0; q[3] = u; q[4] = v; q[5] = .85; }, col, false); };
   const geo = {}; for (const k in KINDS) {
     const R = GG.rng(k.length * 131 + 7), near = new Cards(), far = new Cards(), lowN = q.trees < 1 ? .55 : 1; let bark, L, sz, o = {}, nN, nF;
     if (k === 'locust' || k === 'ginkgo') { const g = k === 'ginkgo'; L = g ? [[0, 8.4, 0, 2.6, 4.2, 2.6], [.9, 6.4, .6, 2.6, 2, 2.4], [-1, 7, -.8, 2.4, 2.2, 2.4]] : [[0, 7.8, 0, 3.4, 2.6, 3.4], [2.1, 6.4, .8, 2.4, 1.7, 2.2], [-2, 6.6, -1, 2.5, 1.8, 2.4], [.4, 6.3, -2.2, 2.2, 1.6, 2.1], [-.6, 6.2, 2.2, 2.2, 1.5, 2.0]]; sz = 1.05; nN = 120; nF = 26; bark = b => { limb(b, [[0, -.3, 0], [.08, 1.6, .03], [-.05, 3.4, .05], [.1, 5.4, 0], [0, 8, 0]], .30, .07, grey); for (let i = 0; i < 6; i++) { const a = i * 1.05 + .3, h0 = 3.2 + i * .45, r = 2.2 + (i % 2) * .7; limb(b, [[0, h0, 0], [Math.cos(a) * r * .45, h0 + 1.1, Math.sin(a) * r * .45], [Math.cos(a) * r, h0 + 2.6, Math.sin(a) * r]], .13, .03, grey); limb(b, [[Math.cos(a) * r * .5, h0 + 1.2, Math.sin(a) * r * .5], [Math.cos(a + .6) * r * .9, h0 + 2.2, Math.sin(a + .6) * r * .9], [Math.cos(a + .8) * r * 1.15, h0 + 3.2, Math.sin(a + .8) * r * 1.15]], .06, .015, grey); } }; }
@@ -37,9 +38,9 @@ function buildTrees(q) {
     else { L = [[0, 3.2, 0, 1.7, 1.2, 1.7], [.9, 2.7, .5, 1.1, .8, 1.1], [-.9, 2.9, -.4, 1.2, .8, 1.1]]; sz = .62; nN = 90; nF = 18; bark = b => { limb(b, [[0, -.2, 0], [.05, .9, .02], [-.03, 1.8, 0], [0, 3, 0]], .11, .03, brk); for (let i = 0; i < 6; i++) { const a = i * 1.05; limb(b, [[0, 1.2 + i * .15, 0], [Math.cos(a) * .7, 2.2, Math.sin(a) * .7], [Math.cos(a) * 1.4, 3.1, Math.sin(a) * 1.4]], .05, .012, brk); } }; }
     blobs(near, L, R, nN * lowN, sz, o); blobs(far, L, GG.rng(5), nF, k === 'cypress' ? 1.25 : sz * 2.05, o);
     if (k === 'willow') for (const [K, n, w] of [[near, 46 * lowN | 0, .75], [far, 12, 1.5]]) { const r = GG.rng(9); for (let i = 0; i < n; i++) { const a = i / n * PI * 2 + r() * .3, d = 1.9 + r() * 1.5, h = 1.5 + r() * .9, y = 7.4 - d * .35 - h; const c = Math.cos(a), s = Math.sin(a); K.card(c * d, y, s * d, -s * w, 0, c * w, 0, h, 0, c * .8, .5, s * .8, .75 + r() * .25, .85, 1.6); } }
-    geo[k] = { near: near.geo(), far: far.geo(), bark: mkBark(bark) };
+    geo[k] = { near: near.geo(), far: far.geo(), bark: mkBark(bark, false), barkF: mkBark(bark, true) };
   }
-  GG.leafMats = {}; for (const k in KINDS) { const src = GG.M[KINDS[k].tex], m = src.clone(); GG.patch(m, 'leaf', { key: 'leaf' }); m.shadowSide = THREE.DoubleSide; GG.leafMats[k] = m; const D = 95 * q.lod; GG.SC['L_' + k] = new GG.Scatter('L_' + k, geo[k].near, geo[k].far, m, { dist: D, cell: 100, colored: true, castFar: true }); GG.SC['T_' + k] = new GG.Scatter('T_' + k, geo[k].bark, null, GG.M.bark, { dist: 170 * q.lod, max: 1e9, cell: 100, cast: true }); }
+  GG.leafMats = {}; for (const k in KINDS) { const src = GG.M[KINDS[k].tex], m = src.clone(); GG.patch(m, 'leaf', { key: 'leaf' }); m.shadowSide = THREE.DoubleSide; GG.leafMats[k] = m; const D = 95 * q.lod; GG.SC['L_' + k] = new GG.Scatter('L_' + k, geo[k].near, geo[k].far, m, { dist: D, cell: 100, colored: true, castFar: true }); GG.SC['T_' + k] = new GG.Scatter('T_' + k, geo[k].bark, geo[k].barkF, GG.M.bark, { dist: 14 * q.lod, max: 170 * q.lod, cell: 100, cast: true }); }
 }
 GG.setSeason = function (s) { for (const k in KINDS) { const c = KINDS[k].col[s], S = GG.SC['L_' + k]; if (!S.group) continue; S.group.visible = c !== null; if (c !== null) GG.leafMats[k].color.set(c); } const g = { spring: [.92, 1.05, .62], summer: [.70, .95, .50], autumn: [1.15, .98, .58], winter: [1.05, .94, .72] }[s]; GG.M.ground.userData; U.uGrassC.value.setRGB(...g); if (GG.lotus) GG.lotus.visible = s === 'summer' || s === 'autumn'; if (GG.lotusF) GG.lotusF.visible = s === 'summer'; if (GG.lotusMat) GG.lotusMat.color.set(s === 'summer' ? 0x5c9a4a : 0x9a8848); };
 const tm = new THREE.Matrix4(), tq = new THREE.Quaternion(), tv = new THREE.Vector3(), ts = new THREE.Vector3(), Yax = new THREE.Vector3(0, 1, 0);
@@ -106,7 +107,7 @@ GG.World = class {
   steps() {
     const D = window.GG_DATA, B = this.B, q = this.q, E = GG.build, S = [], add = (n, w, f) => S.push([n, w, f]); const holes = this.holes = D.water.concat([[[-267, -50.6], [-267, -43.8], [-250.4, -43.8], [-250.4, -50.6]]], MOAT);
     add('燒製琉璃、繪製彩畫', 14, () => { GG.T = GG.buildTextures(q); });
-    add('備料開工', 3, () => { GG.buildSplat(D, s => this.splat(s)); GG.buildMaterials(GG.T, q); GG.buildInstances(); buildTrees(q); });
+    add('備料開工', 3, () => { GG.buildSplat(D, s => this.splat(s)); GG.buildMaterials(GG.T, q); GG.buildInstances(); GG.buildSculpts(q); buildTrees(q); });
     add('平整地基，疏濬護城河', 2, () => { GG.groundPlane(B, holes, WY); GG.buildHill(B); this.moatEdge(B); });
     add('砌築三臺，豎立太和、中和、保和三殿', 8, () => { E.outer(B); });
     add('築城牆、午門與角樓', 8, () => { E.wumen(B); E.walls(B); });
@@ -132,7 +133,7 @@ GG.World = class {
   commit() {
     const G = this.B.flush(GG.M, { lod: this.lod }); this.tris = this.B.tris; for (const k in G) { this.scene.add(G[k]); this.layers[k] = G[k]; } this.B = null;
     for (const k in GG.SC) { const s = GG.SC[k]; if (s.count) (s.layer && this.layers[s.layer] || this.scene).add(s.build()); else { s.sets = []; s.group = new THREE.Group(); } }
-    this.plaques(); this.scene.traverse(o => { if (o.isMesh && o.name && /^(gray|plaster|glaze|ground)\//.test(o.name)) { const c = o.geometry.boundingSphere.center; if (Math.abs(c.x) > 470 || c.z > 700 || c.z < -1240) o.castShadow = false; } });
+    this.plaques(); const FAR = { coffer: 170, floor: 190, bronze: 300, rafter: 400, relief: 420, pebble: 200, cloth: 200 }; this.mid = []; this.scene.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.name && !o.userData.lod) { const f = FAR[o.name.split('/')[0]]; if (f) { o.userData.far = f; this.mid.push(o); } } if (o.isMesh && o.name && /^(gray|plaster|glaze|ground)\//.test(o.name)) { const c = o.geometry.boundingSphere.center; if (Math.abs(c.x) > 470 || c.z > 700 || c.z < -1240) o.castShadow = false; } });
   }
   plaques() {
     const g = this.plq = new THREE.Group(); g.name = 'plaques'; const box = new THREE.BoxGeometry(1, 1, .1), back = GG.patch(new THREE.MeshStandardMaterial({ color: 0x8a5a1c, roughness: .6 }), 'nosnow', { key: 'pq' }), cache = {};
@@ -140,7 +141,7 @@ GG.World = class {
     this.scene.add(g); this.plaqueMats = Object.values(cache).map(c => c.m);
   }
   update(cam, k) { // 遠近細節
-    const p = cam.position, d = 125 * this.q.lod * (k || 1); for (const m of this.lod) { const s = m.geometry.boundingSphere; m.visible = s.center.distanceTo(p) - s.radius < d; } for (const n in GG.SC) if (GG.SC[n].sets.length) GG.SC[n].update(p, k || 1); const pq = this.plq.children; for (let i = 0; i < pq.length; i++) { const e = pq[i].matrix.elements; const dx = e[12] - p.x, dz = e[14] - p.z; pq[i].visible = dx * dx + dz * dz < 26000; }
+    const p = cam.position, d = 125 * this.q.lod * (k || 1); for (const m of this.mid) { const s = m.geometry.boundingSphere; m.visible = s.center.distanceTo(p) - s.radius < m.userData.far * (k || 1); } for (const m of this.lod) { const s = m.geometry.boundingSphere; m.visible = s.center.distanceTo(p) - s.radius < d; } for (const n in GG.SC) if (GG.SC[n].sets.length) GG.SC[n].update(p, k || 1); const pq = this.plq.children; for (let i = 0; i < pq.length; i++) { const e = pq[i].matrix.elements; const dx = e[12] - p.x, dz = e[14] - p.z; pq[i].visible = dx * dx + dz * dz < 26000; }
   }
 };
 /* 筒子河荷葉與荷花 */

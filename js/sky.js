@@ -98,7 +98,7 @@ GG.Sky = class {
   update(dt, cam, focus, camH) {
     this.dome.material.uniforms.uT.value += dt; const K = this.key, R = clamp(48 + Math.max(0, camH - 4) * 1.5, 48, 320), moved = this.focus.distanceTo(focus) > R * .16 || Math.abs(R - this.nearR) > this.nearR * .16;
     if (moved || this.dirty) {
-      this.focus.copy(focus); this.nearR = R; const c = this.light.shadow.camera, tx = 2 * R / this.light.shadow.mapSize.x; c.left = -R; c.right = R; c.top = R; c.bottom = -R; c.near = 1; c.far = 700; c.updateProjectionMatrix();
+      this.focus.copy(focus); this.nearR = R; const c = this.light.shadow.camera, tx = 2 * R / this.light.shadow.mapSize.x; this.light.shadow.normalBias = Math.max(.05, tx * 1.5); c.left = -R; c.right = R; c.top = R; c.bottom = -R; c.near = 1; c.far = 700; c.updateProjectionMatrix();
       // 對齊紋素避免閃爍
       const m = new THREE.Matrix4().lookAt(K, new THREE.Vector3(), new THREE.Vector3(0, 1, 0)), inv = m.clone().invert(), p = focus.clone().applyMatrix4(inv); p.x = Math.round(p.x / tx) * tx; p.y = Math.round(p.y / tx) * tx; p.applyMatrix4(m);
       this.light.target.position.copy(p); this.light.position.copy(p).addScaledVector(K, 350); this.light.target.updateMatrixWorld(); this.light.updateMatrixWorld(); this.light.shadow.needsUpdate = true;

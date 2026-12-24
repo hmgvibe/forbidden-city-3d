@@ -27,16 +27,16 @@ GG.outline = function (R) {
 
 /* 多邊形須彌座臺基：rects 不重疊；gaps 為欄杆缺口 [x0,z0,x1,z1] */
 GG.terrace = function (B, rects, y0, h, o) {
-  o = o || {}; const m = C(0xefece4), md = C(0xdcd7cb), loops = GG.outline(rects), L = h > .9 ? [[0, .13, .16], [.13, .25, .05], [.25, .31, -.06], [.31, .66, -.16], [.66, .73, -.06], [.73, .87, .05], [.87, 1, .12]] : [[0, .8, 0], [.8, 1, .06]];
+  o = o || {}; const m = C(0xefece4), md = C(0xdcd7cb), loops = GG.outline(rects), XU = GG.XUMI, L = h > .9 ? XU.L : [[0, .8, 0, 0], [.8, 1, .06, .06]];
   for (const P of loops) {
     const n = P.length, nor = P.map((p, i) => { const q = P[(i + 1) % n], l = Math.hypot(q[0] - p[0], q[1] - p[1]); return [(q[1] - p[1]) / l, -(q[0] - p[0]) / l]; });
     const off = e => P.map((p, i) => { const a = nor[(i + n - 1) % n], b = nor[i]; return [p[0] + e * (a[0] + b[0]), p[1] + e * (a[1] + b[1])]; });
-    L.forEach((l, k) => { const Q = off(l[2]), ya = y0 + h * l[0], yb = y0 + h * l[1], N = k < L.length - 1 ? L[k + 1][2] : -.3, T = Math.abs(N - l[2]) > .001 ? off(N) : null, Pv = k ? off(L[k - 1][2]) : null;
-      for (let i = 0; i < n; i++) { const p = Q[i], q = Q[(i + 1) % n], len = Math.hypot(q[0] - p[0], q[1] - p[1]);
-        for (let s = 0, c = Math.max(1, Math.ceil(len / 48)); s < c; s++) { const a = [lerp(p[0], q[0], s / c), lerp(p[1], q[1], s / c)], b = [lerp(p[0], q[0], (s + 1) / c), lerp(p[1], q[1], (s + 1) / c)]; B.begin((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
-          B.quad('marble', [b[0], ya, b[1]], [a[0], ya, a[1]], [a[0], yb, a[1]], [b[0], yb, b[1]], [len * s / c, ya, len * (s + 1) / c, yb], l[2] < -.1 ? md : m, l[2] < 0 ? .74 : 1); }
-        if (T && N < l[2]) { const t0 = T[i], t1 = T[(i + 1) % n]; B.quad('marble', [q[0], yb, q[1]], [p[0], yb, p[1]], [t0[0], yb, t0[1]], [t1[0], yb, t1[1]], [0, 0, len, .2], m, 1); }
-        if (Pv && L[k - 1][2] < l[2]) { const t0 = Pv[i], t1 = Pv[(i + 1) % n]; B.quad('marble', [t1[0], ya, t1[1]], [t0[0], ya, t0[1]], [p[0], ya, p[1]], [q[0], ya, q[1]], [0, 0, len, .2], md, .55); } } });
+    L.forEach((l, k) => { const Q = off(l[2]), R = off(l[3]), ya = y0 + h * l[0], yb = y0 + h * l[1], N = k < L.length - 1 ? L[k + 1][2] : -.3, T = N < l[3] - .001 ? off(N) : null, pe = k ? L[k - 1][3] : 0, Pv = k && pe < l[2] - .001 ? off(pe) : null, cv = l[4] && XU[l[4]];
+      for (let i = 0; i < n; i++) { const j = (i + 1) % n, p = Q[i], q = Q[j], p2 = R[i], q2 = R[j], len = Math.hypot(P[j][0] - P[i][0], P[j][1] - P[i][1]), U = cv && GG.carveU(l[4], len, yb - ya);
+        for (let s = 0, c = Math.max(1, Math.ceil(len / 48)); s < c; s++) { const f = (A, C0, t) => [lerp(A[0], C0[0], t), lerp(A[1], C0[1], t)], a = f(p, q, s / c), b = f(p, q, (s + 1) / c), a2 = f(p2, q2, s / c), b2 = f(p2, q2, (s + 1) / c); B.begin((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+          B.quad(cv ? 'carve' : 'marble', [b[0], ya, b[1]], [a[0], ya, a[1]], [a2[0], yb, a2[1]], [b2[0], yb, b2[1]], cv ? [lerp(U[0], U[1], s / c), cv[0], lerp(U[0], U[1], (s + 1) / c), cv[1]] : [len * s / c, ya, len * (s + 1) / c, yb], l[2] < 0 && !cv ? md : m, l[4] === 'ws' ? .76 : l[4] === 'dn' ? .88 : l[2] < 0 && l[3] < 0 ? .8 : 1); }
+        if (T) { const t0 = T[i], t1 = T[j]; B.quad('marble', [q2[0], yb, q2[1]], [p2[0], yb, p2[1]], [t0[0], yb, t0[1]], [t1[0], yb, t1[1]], [0, 0, len, .2], m, 1); }
+        if (Pv) { const t0 = Pv[i], t1 = Pv[j]; B.quad('marble', [t1[0], ya, t1[1]], [t0[0], ya, t0[1]], [p[0], ya, p[1]], [q[0], ya, q[1]], [0, 0, len, .2], md, .55); } } });
     if (o.rail !== false) { const Q = off(-.12), gaps = o.gaps || [];
       for (let i = 0; i < n; i++) { const p = Q[i], q = Q[(i + 1) % n], ax = Math.abs(q[0] - p[0]) > Math.abs(q[1] - p[1]) ? 0 : 1, a = p[ax], b = q[ax], dir = b > a ? 1 : -1, c = p[1 - ax]; let seg = [[Math.min(a, b), Math.max(a, b)]];
         for (const g of gaps) { const g0 = g[ax], g1 = g[ax + 2], c0 = g[1 - ax], c1 = g[3 - ax]; if (c < c0 || c > c1) continue; seg = seg.flatMap(s => g1 <= s[0] || g0 >= s[1] ? [s] : [[s[0], g0], [g1, s[1]]].filter(t => t[1] - t[0] > .5)); }

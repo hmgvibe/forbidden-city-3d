@@ -30,7 +30,7 @@ function applyEnv() { if (seasonNow !== E.season) { GG.setSeason(E.season); seas
 function setEnv(o) { Object.assign(E, o); envWait = true; }
 function frame(dt) {
   time += dt; GG.U.uTime.value = time; if (envWait && performance.now() - envT > 90) applyEnv(); cam.updateMatrixWorld(); cam.getWorldDirection(dir); const p = cam.position, hy = Math.max(1, p.y - GG.hill(p.x, p.z)), Rn = clamp(48 + Math.max(0, p.y - 4) * 1.5, 48, 320), t = dir.y < -.04 ? Math.min(Rn * .72, hy / -dir.y) : Rn * .72; foc.copy(p).addScaledVector(dir, t);
-  W.update(cam, clamp(52 / cam.fov, .85, 1.7)); GG.setLamps(p); sky.update(dt, cam, foc, p.y); court.update(dt); cats.update(dt, time, cam); if (exT) stepExplode(dt); birds.m.visible = sky.night < .5 && E.weather !== 'rain' && E.weather !== 'snow';
+  W.update(cam, clamp(52 / cam.fov, .85, 1.7)); GG.setLamps(p); sky.update(dt, cam, foc, p.y); court.update(dt, cam); cats.update(dt, time, cam); if (exT) stepExplode(dt); birds.m.visible = sky.night < .5 && E.weather !== 'rain' && E.weather !== 'snow';
   indoor = false; for (const r of GG.ROOMS) if (p.x > r[0] && p.x < r[2] && p.z > r[1] && p.z < r[3] && p.y > r[4] && p.y < r[5]) { indoor = true; break; } const want = indoor ? lerp(1.62, 1.25, sky.night) : 1; adapt += (want - adapt) * (1 - Math.exp(-dt * 2.2)); R.exposure = sky.exposure * adapt; if (sky.precip) sky.precip.visible = !indoor;
   water.update(cam, hideList); R.setSun(sky.sun, cam, .5); R.fade = fade.v; R.render(S, cam, dt);
 }
@@ -79,7 +79,7 @@ function placeTags() {
 
 /* ---------- 卡片與面板 ---------- */
 const PANELS = ['card', 'time', 'sights', 'opts']; let panel = null, cardP = null;
-function open(id) { P.unlock(); for (const k of PANELS) $(k).hidden = k !== id; panel = id; syncDock(); } function closeAll() { for (const k of PANELS) $(k).hidden = true; panel = null; if (map.open) { map.open = false; $('map').hidden = true; } syncDock(); }
+function open(id) { P.unlock(); for (const k of PANELS) $(k).hidden = k !== id; panel = id; body.classList.add('paneled'); syncDock(); } function closeAll() { for (const k of PANELS) $(k).hidden = true; panel = null; body.classList.remove('paneled'); if (map.open) { map.open = false; $('map').hidden = true; } syncDock(); }
 const toggle = id => panel === id ? closeAll() : (closeAll(), open(id));
 function showCard(p) { if (!p) return; cardP = p; $('c-name').textContent = p.name; $('c-lead').textContent = p.lead; $('c-text').textContent = p.text; const d = $('c-facts'); d.textContent = ''; for (const [k, v] of p.facts) { const a = document.createElement('dt'), b = document.createElement('dd'); a.textContent = k; b.textContent = v; d.append(a, b); } $('c-go').hidden = Math.hypot(cam.position.x - p.x, cam.position.z - p.z) < 40; $('c-say').hidden = !window.speechSynthesis; closeAll(); open('card'); $('card').querySelector('.body').scrollTop = 0; }
 function openMap() { closeAll(); P.unlock(); $('map').hidden = false; map.show(cam.position, tour.on ? yawOf() : P.yaw); buildMapList(); syncDock(); }

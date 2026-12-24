@@ -362,7 +362,7 @@ class Scatter {
     this.depthMat = o.depthMat; this.colored = !!o.colored; this.count = 0;
   }
   add(m4, color, layer) {
-    if (layer) { const k = this.name + '@' + layer; let t = GG.SC[k]; if (!t) { t = GG.SC[k] = new Scatter(k, this.near, this.far, this.mat, { dist: this.dist, max: this.max, cell: 1e6, cast: this.cast, castFar: this.castFar, receive: this.receive, colored: this.colored, layer }); } return t.add(m4, color); }
+    if (layer) { const k = this.name + '@' + layer; let t = GG.SC[k]; if (!t) { t = GG.SC[k] = new Scatter(k, this.near, this.far, this.mat, { dist: this.dist, max: this.max, cell: 1e6, cast: this.cast, castFar: this.castFar, receive: this.receive, colored: this.colored, layer }); t.beyond = this.beyond; t.keep = this.keep; } return t.add(m4, color); }
     const e = m4.elements, k = Math.floor(e[12] / this.cell) + ',' + Math.floor(e[14] / this.cell);
     let c = this.cells.get(k); if (!c) this.cells.set(k, c = { m: [], c: [] });
     c.m.push(m4); if (this.colored) c.c.push(color); this.count++;
@@ -390,7 +390,7 @@ class Scatter {
       const d = Math.max(0, s.c.distanceTo(p) - s.r * .7);
       const n = d < this.dist * k;
       if (s.near) s.near.visible = n && d < this.max * k;
-      if (s.far) s.far.visible = (!s.near || !n) && d < this.max * k;
+      if (s.far) s.far.visible = (this.beyond ? !n : !s.near || !n) && d < this.max * k;
     }
   }
 }
