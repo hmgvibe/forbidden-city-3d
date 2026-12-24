@@ -38,18 +38,19 @@ GG.cellsOfSet = function (m, n, geos, S) {
 
 GG.Cull = class {
   constructor(scene) {
-    this.on = true; this.T = new Float32Array(NA * NR); this.L = []; this.p = new THREE.Vector3(1e9, 0, 0); this.q = new THREE.Vector3(1e9, 0, 0); this.i = 0; this.left = 0; this.n = 0; this.all = true; this.m = .5; this.fi = 0; this.sc = 0; this.F = Object.values(GG.SC).filter(s => s.cull && s.items.length);
+    this.on = true; this.T = new Float32Array(NA * NR); this.L = []; this.p = new THREE.Vector3(1e9, 0, 0); this.q = new THREE.Vector3(1e9, 0, 0); this.i = 0; this.left = 0; this.n = 0; this.all = true; this.m = .5; this.ex = false; this.fi = 0; this.sc = 0; this.F = Object.values(GG.SC).filter(s => s.cull && s.items.length);
     // 架空的盒子（臺上的殿）腳下必須全是實體才能算落地；城門洞上方的城樓不算
     const G = new Map(), S = 16, base = GG.occl.filter(b => b[4] <= .6), key = (i, j) => i * 4096 + j, file = b => { for (let i = Math.floor(b[0] / S); i <= Math.floor(b[2] / S); i++) for (let j = Math.floor(b[1] / S); j <= Math.floor(b[3] / S); j++) { const k = key(i, j); if (!G.has(k)) G.set(k, []); G.get(k).push(b); } }; base.forEach(file);
     const held = b => { const nx = Math.max(2, Math.ceil((b[2] - b[0]) / 1.6)), nz = Math.max(2, Math.ceil((b[3] - b[1]) / 1.6)); for (let i = 0; i <= nx; i++) for (let j = 0; j <= nz; j++) { const x = b[0] + (b[2] - b[0]) * (i + .001) / (nx + .002), z = b[1] + (b[3] - b[1]) * (j + .001) / (nz + .002), L = G.get(key(Math.floor(x / S), Math.floor(z / S))); if (!L || !L.some(q => x >= q[0] - .05 && x <= q[2] + .05 && z >= q[1] - .05 && z <= q[3] + .05 && q[5] >= b[4] - .75)) return false; } return true; };
     const hi = GG.occl.filter(b => b[4] > .6).sort((a, b) => a[4] - b[4]).filter(b => { const h = held(b); if (h) file(b); return h; }); // 由下往上逐層認定
-    this.O = base.concat(hi).filter(b => b[5] > 1.6 && Math.max(b[2] - b[0], b[3] - b[1]) > 1.2).map(b => [b[0] - .02, b[1] - .02, b[2] + .02, b[3] + .02, b[5]]); this.hi = hi.length;
-    scene.traverse(o => { const c = o.userData.oc; if (!c || !o.isMesh) return; const b = [1e9, 1e9, -1e9, -1e9, -1e9]; for (let i = 0; i < c.length; i += 5) { b[0] = Math.min(b[0], c[i]); b[1] = Math.min(b[1], c[i + 1]); b[2] = Math.max(b[2], c[i + 2]); b[3] = Math.max(b[3], c[i + 3]); b[4] = Math.max(b[4], c[i + 4]); } const e = { o, c, b, k: 0, v: true }; o.userData.ce = e; this.L.push(e); });
+    this.O = base.concat(hi).filter(b => b[5] > 1.6 && Math.max(b[2] - b[0], b[3] - b[1]) > 1.2).map(b => [b[0] - .02, b[1] - .02, b[2] + .02, b[3] + .02, b[5], b[4] > 8.2 && b[0] > -34 && b[2] < 34 && b[1] > -20 && b[3] < 20]); this.hi = hi.length; // 末項：太和殿自身的牆，拆解時會升空
+    scene.traverse(o => { const c = o.userData.oc; if (!c || !o.isMesh) return; const b = [1e9, 1e9, -1e9, -1e9, -1e9]; for (let i = 0; i < c.length; i += 5) { b[0] = Math.min(b[0], c[i]); b[1] = Math.min(b[1], c[i + 1]); b[2] = Math.max(b[2], c[i + 2]); b[3] = Math.max(b[3], c[i + 3]); b[4] = Math.max(b[4], c[i + 4]); } const e = { o, c, b, k: 0, v: true, x: /taihe:/.test(o.name) }; o.userData.ce = e; this.L.push(e); });
   }
   /* 天際線：每條視線、每個距離圈內，實體頂端的最大仰角 */
   scan(p) {
     const T = this.T, ex = p.x, ey = p.y, ez = p.z; T.fill(LOW);
     for (const b of this.O) {
+      if (b[5] && this.ex) continue;
       const x0 = b[0] - ex, z0 = b[1] - ez, x1 = b[2] - ex, z1 = b[3] - ez, top = b[4] - .12 - ey, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, cd = Math.hypot(cx, cz), sz = Math.max(x1 - x0, z1 - z0);
       if (x0 < .1 && x1 > -.1 && z0 < .1 && z1 > -.1) { if (top > .4) { T.fill(LOW); return false; } continue; } if (cd > 900 || sz < cd * DA * .7) continue; // 人在實體裡（貼牆、穿模）就不剔除
       const ac = Math.atan2(cz, cx); let a0 = 9, a1 = -9; for (let k = 0; k < 4; k++) { let d = Math.atan2(k & 2 ? z1 : z0, k & 1 ? x1 : x0) - ac; if (d > Math.PI) d -= TAU; else if (d < -Math.PI) d += TAU; if (d < a0) a0 = d; if (d > a1) a1 = d; }
@@ -74,13 +75,13 @@ GG.Cull = class {
     return false;
   }
   test(e) {
-    const b = e.b, c = e.c; let v = true; if (!this.seen(b[0], b[1], b[2], b[3], b[4])) v = false; else if (c.length > 5) { let k = e.k; v = this.seen(c[k], c[k + 1], c[k + 2], c[k + 3], c[k + 4]); if (!v) for (k = 0; k < c.length; k += 5) if (this.seen(c[k], c[k + 1], c[k + 2], c[k + 3], c[k + 4])) { v = true; e.k = k; break; } }
+    const b = e.b, c = e.c; let v = true; if (e.x && this.ex) v = true; else if (!this.seen(b[0], b[1], b[2], b[3], b[4])) v = false; else if (c.length > 5) { let k = e.k; v = this.seen(c[k], c[k + 1], c[k + 2], c[k + 3], c[k + 4]); if (!v) for (k = 0; k < c.length; k += 5) if (this.seen(c[k], c[k + 1], c[k + 2], c[k + 3], c[k + 4])) { v = true; e.k = k; break; } }
     if (v !== e.v) { e.v = v; if (v) { e.o.layers.enable(0); this.n--; } else { e.o.layers.disable(0); this.n++; } GG.l3(e.o); }
   }
   show() { if (this.all) return; for (const e of this.L) if (!e.v) { e.v = true; e.o.layers.enable(0); GG.l3(e.o); } this.n = 0; this.all = true; this.p.x = 1e9; this.left = 0; for (const g of this.F) g.cull(null); }
   /* 走動時分幀更新；瞬移則一次做完 */
-  update(p, on) {
-    if (!on || !this.on || p.y > 70) { this.show(); return; }
+  update(p, ex) {
+    if (!this.on || p.y > 70) { this.show(); return; } if (ex !== this.ex) { this.ex = ex; this.p.x = 1e9; }
     const N = this.L.length, d = this.p.distanceTo(p), far = d > 6 || this.all; this.v = Math.max(d < 20 ? d : 0, (this.v || 0) * .9);
     if (this.left <= 0 && d > .12 || far) { this.p.copy(p); this.q.copy(p); this.m = Math.min(4, .35 + this.v * 7); this.scan(p); this.sc++; this.left = N; this.all = false; this.fi = 0; }
     let k = far ? N : Math.min(this.left, Math.ceil(N / 6)); this.left -= k; while (k-- > 0) { this.test(this.L[this.i]); this.i = (this.i + 1) % N; }
