@@ -60,7 +60,7 @@ GG.inst = inst;
 /* ---------- 欄杆：折線 pts=[[x,z] 或 [x,y,z]] ---------- */
 GG.rail = function (B, pts, y, o) {
   o = o || {}; const sp = o.sp || 1.55, H = o.h || 1, P = pts.map(p => p.length === 3 ? p : [p[0], y, p[1]]), n = P.length;
-  const post = (p, dir) => { inst(B, 'post', p[0], p[1], p[2], [1, 0, 0], [0, H, 0], [0, 0, 1]); if (H > .9) inst(B, 'postc', p[0], p[1], p[2], [1, 0, 0], [0, H, 0], [0, 0, 1]); if (o.chi && dir) for (const n of ['chi', 'chiF']) inst(B, n, p[0] + dir[0] * .12, p[1] - .22, p[2] + dir[1] * .12, [dir[1], 0, -dir[0]], [0, 1, 0], [dir[0], 0, dir[1]]); };
+  const post = (p, dir) => { inst(B, 'post', p[0], p[1], p[2], [1, 0, 0], [0, H, 0], [0, 0, 1]); if (H > .9 && GG.SC.postc) inst(B, 'postc', p[0], p[1], p[2], [1, 0, 0], [0, H, 0], [0, 0, 1]); if (o.chi && dir) for (const n of ['chi', 'chiF']) inst(B, n, p[0] + dir[0] * .12, p[1] - .22, p[2] + dir[1] * .12, [dir[1], 0, -dir[0]], [0, 1, 0], [dir[0], 0, dir[1]]); };
   for (let i = 0; i < n - 1; i++) {
     const a = P[i], b = P[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], L = Math.hypot(dx, dz); if (L < .3) continue;
     const k = Math.max(1, Math.round(L / sp)), nx = dz / L * (o.side || 1), nz = -dx / L * (o.side || 1);

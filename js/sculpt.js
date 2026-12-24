@@ -9,7 +9,7 @@ const h3 = (x, y, z) => { let n = Math.imul(x, 374761393) ^ Math.imul(y, 6682652
 function n3(x, y, z) { const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z); let a = x - i, b = y - j, c = z - k; a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b); c = c * c * (3 - 2 * c); const L = (o, p) => lerp(lerp(h3(i, j + o, k + p), h3(i + 1, j + o, k + p), a), 0, 0); return lerp(lerp(L(0, 0), L(1, 0), b), lerp(L(0, 1), L(1, 1), b), c); }
 
 class Clay {
-  constructor() { this.P = []; }
+  constructor() { this.P = []; this.mk = []; }
   put(mk, o) { o = o || {}; this.P.push([mk, o.k === undefined ? .04 : o.k, o.c || W, !!o.sub]); return this; }
   /* 橢球；rot 依 X、Y、Z 順序轉動 */
   ell(x, y, z, rx, ry, rz, o) {
@@ -30,7 +30,10 @@ class Clay {
   disp(box, f) { return this.put(() => ({ b: box, d: f }), {}); }
   sym(f) { f(1); f(-1); return this; }
   /* 螺髻 */
-  curl(x, y, z, r, d, o) { o = Object.assign({ k: .012 }, o); this.ell(x, y, z, r, r, r, o); this.ell(x + d[0] * r * .74, y + d[1] * r * .74, z + d[2] * r * .74, r * .5, r * .5, r * .5, Object.assign({}, o, { c: K, k: .006 })); return this; }
+  /* 刻紋記號：交給著色器逐像素刻劃。1 螺髻 2 繡球 6 圓渦 */
+  mark(t, x, y, z, r, d) { const l = Math.hypot(d[0], d[1], d[2]) || 1; this.mk.push([t, x, y, z, r, d[0] / l, d[1] / l, d[2] / l]); return this; }
+  snail(x, y, z, r, d, o) { return this.ell(x, y, z, r, r, r, Object.assign({ k: .010 }, o)).ell(x + d[0] * r * .30, y + d[1] * r * .30, z + d[2] * r * .30, r * .80, r * .80, r * .80, Object.assign({ k: .012 }, o)).mark(1, x, y, z, r, d); }
+  curl(x, y, z, r, d, o) { if (this.fine) return this.snail(x, y, z, r, d, o); o = Object.assign({ k: .012 }, o); this.ell(x, y, z, r, r, r, o); this.ell(x + d[0] * r * .74, y + d[1] * r * .74, z + d[2] * r * .74, r * .5, r * .5, r * .5, Object.assign({}, o, { c: K, k: .006 })); return this; }
 
   mesh(h, o) {
     o = o || {}; const L = this.P.map(p => { const g = p[0](h); return { f: g.f, d: g.d, b: g.b, k: p[1], c: p[2], sub: p[3] }; }), B = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9];
@@ -46,36 +49,42 @@ class Clay {
     }
     if (o.floor !== undefined) for (let q = 0; q < nz; q++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const n = i + j * sy + q * sz; F[n] = Math.max(F[n], o.floor - (y0 + j * h)); }
     const id = new Int32Array(N).fill(-1), P = [], G = [], CO = [], I = [], fs = (x, y, z) => { const a = clamp((x - x0) / h, 0, nx - 1.001), b = clamp((y - y0) / h, 0, ny - 1.001), c = clamp((z - z0) / h, 0, nz - 1.001), i = a | 0, j = b | 0, k = c | 0, u = a - i, v = b - j, w = c - k, n = i + j * sy + k * sz; return ((F[n] * (1 - u) + F[n + 1] * u) * (1 - v) + (F[n + sy] * (1 - u) + F[n + sy + 1] * u) * v) * (1 - w) + ((F[n + sz] * (1 - u) + F[n + sz + 1] * u) * (1 - v) + (F[n + sz + sy] * (1 - u) + F[n + sz + sy + 1] * u) * v) * w; };
-    const co = [0, 1, sy, sy + 1, sz, sz + 1, sz + sy, sz + sy + 1], ed = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]], pr = o.ao || .3, ce = o.cv || pr * .16, UV = [];
+    const co = [0, 1, sy, sy + 1, sz, sz + 1, sz + sy, sz + sy + 1], ed = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]], pr = o.ao || .3, ce = o.cv || pr * .16, UV = [], MK = this.mk, CU = [], CD = [], FL = [];
     for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
       const n = i + j * sy + k * sz; let m = 0; for (let e = 0; e < 8; e++) if (F[n + co[e]] < 0) m |= 1 << e; if (m === 0 || m === 255) continue;
       let X = 0, Y = 0, Z = 0, q = 0; for (const e of ed) { const a = m >> e[0] & 1, b = m >> e[1] & 1; if (a === b) continue; const fa = F[n + co[e[0]]], fb = F[n + co[e[1]]], t = fa / (fa - fb), A = e[0], S = e[1]; X += lerp(A & 1, S & 1, t); Y += lerp(A >> 1 & 1, S >> 1 & 1, t); Z += lerp(A >> 2, S >> 2, t); q++; }
       X = x0 + (i + X / q) * h; Y = y0 + (j + Y / q) * h; Z = z0 + (k + Z / q) * h; id[n] = P.length / 3; P.push(X, Y, Z);
       const e = h * .9; let a = fs(X + e, Y, Z) - fs(X - e, Y, Z), b = fs(X, Y + e, Z) - fs(X, Y - e, Z), c = fs(X, Y, Z + e) - fs(X, Y, Z - e); const l = Math.hypot(a, b, c) || 1; a /= l; b /= l; c /= l; G.push(a, b, c); if (o.cav) UV.push(clamp((fs(X - a * ce, Y - b * ce, Z - c * ce) + ce) / ce * 1.5, 0, 1), clamp((ce - fs(X + a * ce, Y + b * ce, Z + c * ce)) / ce * 1.5, 0, 1));
+      if (o.deco) { let q = null, bs = h * 1.6; for (const e of MK) { const u = X - e[1], v = Y - e[2], w = Z - e[3]; let d; if (e[0] === 6) { const t = u * e[5] + v * e[6] + w * e[7], l = Math.sqrt(Math.max(0, u * u + v * v + w * w - t * t)); if (l > e[4] || Math.abs(t) > e[4] * .8 || a * e[5] + b * e[6] + c * e[7] < .3) continue; d = 0; } else { if (Math.abs(u) > e[4] * 1.4 + h * 2 || Math.abs(v) > e[4] * 1.4 + h * 2 || Math.abs(w) > e[4] * 1.4 + h * 2) continue; d = Math.sqrt(u * u + v * v + w * w) - e[4] * (e[0] === 1 ? 1.05 : 1); } if (d < bs) { bs = d; q = e; } }
+        const f = !q && o.flow ? o.flow(X, Y, Z, a, b, c) : null; if (q) { CU.push(q[1], q[2], q[3], q[4]); CD.push(q[5] * 127, q[6] * 127, q[7] * 127, q[0] * 15); FL.push(0, 0, 1); } else { CU.push(0, 0, 0, 0); CD.push(0, 127, 0, f ? f[3] * 15 : 0); f ? FL.push(f[0], f[1], f[2]) : FL.push(0, 0, 0); } }
       let oc = 0; for (const s of [.22, .5, 1]) { const g = pr * s; oc += clamp((g - fs(X + a * g, Y + b * g, Z + c * g)) / g, 0, 1.4) * .42; }
       const ao = clamp(1 - oc, .12, 1), sk = clamp(ao * (.66 + .4 * b), .1, 1), w = (o.tone || .5) + (1 - (o.tone || .5)) * ao; let g = n; for (const s of co) if (F[n + s] < F[g]) g = n + s; g *= 3; CO.push(C[g] / 255 * w, C[g + 1] / 255 * w, C[g + 2] / 255 * w, sk);
     }
     for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
       const n = i + j * sy + k * sz, a = F[n] < 0; for (const [s, u, v] of [[sx, sy, sz], [sy, sz, sx], [sz, sx, sy]]) { if (a === F[n + s] < 0) continue; const p = id[n - u - v], q = id[n - v], r = id[n], t = id[n - u]; if (p < 0 || q < 0 || r < 0 || t < 0) continue; a ? I.push(p, q, r, p, r, t) : I.push(p, r, q, p, t, r); }
     }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Int8BufferAttribute(G.map(v => Math.round(v * 127)), 3, true)); g.setAttribute('color', new THREE.Uint8BufferAttribute(CO.map(v => Math.round(clamp(v, 0, 1) * 255)), 4, true)); g.setAttribute('uv', new THREE.Float32BufferAttribute(o.cav ? UV : new Float32Array(P.length / 3 * 2).map((_, i) => i & 1 ? P[(i >> 1) * 3 + 1] : P[(i >> 1) * 3] + P[(i >> 1) * 3 + 2]), 2)); g.setIndex(I); g.computeBoundingSphere(); g.computeBoundingBox(); return g;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Int8BufferAttribute(G.map(v => Math.round(v * 127)), 3, true)); g.setAttribute('color', new THREE.Uint8BufferAttribute(CO.map(v => Math.round(clamp(v, 0, 1) * 255)), 4, true)); g.setAttribute('uv', new THREE.Float32BufferAttribute(o.cav ? UV : new Float32Array(P.length / 3 * 2).map((_, i) => i & 1 ? P[(i >> 1) * 3 + 1] : P[(i >> 1) * 3] + P[(i >> 1) * 3 + 2]), 2)); g.setIndex(I); if (o.deco) { g.setAttribute('aCur', new THREE.Float32BufferAttribute(CU, 4)); g.setAttribute('aCud', new THREE.Int8BufferAttribute(CD.map(Math.round), 4, true)); g.setAttribute('aFl', new THREE.Float32BufferAttribute(FL, 3)); } g.computeBoundingSphere(); g.computeBoundingBox(); return g;
   }
 }
 GG.Clay = Clay;
 
 /* ================= 銅獅：蹲坐，面向 +z，高 2.55 ================= */
 function lion(female) {
-  const c = new Clay(), act = female ? 1 : -1; // 雄獅右爪踏繡球，雌獅左爪撫幼獅
+  const c = new Clay(), act = female ? 1 : -1; c.fine = true; // 雄獅右爪踏繡球，雌獅左爪撫幼獅
   c.ell(0, .72, -.44, .47, .54, .58, { k: .1 }).cone([0, .8, -.4], .44, [0, 1.42, .06], .40, { k: .16 }).ell(0, 1.2, .28, .40, .50, .30, { k: .12 }).cone([0, 1.42, .1], .38, [0, 1.9, .26], .36, { k: .1 });
   c.sym(s => {
     const up = s === act ? 1 : 0;
-    c.ell(s * .35, 1.14, .22, .19, .40, .25, { k: .09 }).ell(s * .45, .48, -.34, .22, .42, .50, { k: .05, rot: [-.25, 0, 0] });
-    c.tube(up ? [[s * .37, 1.02, .34], [s * .40, .78, .52], [s * .38, .62, .62]] : [[s * .37, 1.02, .34], [s * .39, .62, .45], [s * .38, .28, .50]], [.21, .17, .165], { k: .08 });
-    c.ell(s * .39, up ? .8 : .60, up ? .56 : .50, .15, .11, .13, { k: .05 });
-    const py = up ? .40 : 0, pz = up ? .14 : 0; c.ell(s * .38, .19 + py, .64 + pz, .19, .13, .26, { k: .06 }); for (let i = -1.5; i < 2; i++) { const tx = s * .38 + i * .098, tz = .83 + pz - Math.abs(i) * .03; c.ell(tx, .16 + py, tz, .055, .085, .11, { k: .015 }).cone([tx, .16 + py, tz + .08], .032, [tx, .08 + py, tz + .13], .012, { k: .008, c: K }); }
+    c.ell(s * .35, 1.16, .20, .19, .38, .25, { k: .09 }).ell(s * .45, .48, -.34, .22, .42, .50, { k: .05, rot: [-.25, 0, 0] });
+    // 前肢：肩、肘、前臂、腕，外側伸肌與脛脊
+    const LG = up ? [[s * .36, 1.10, .28], [s * .41, .90, .44], [s * .40, .72, .58], [s * .38, .58, .68]] : [[s * .36, 1.08, .28], [s * .40, .80, .39], [s * .395, .52, .47], [s * .385, .27, .54]], ad = (p, x, y, z) => [p[0] + s * x, p[1] + y, p[2] + z];
+    c.tube(LG, [.225, .180, .150, .142], { k: .07 }); c.tube([ad(LG[0], .13, .02, .02), ad(LG[1], .115, .02, .04), ad(LG[2], .075, .02, .07), ad(LG[3], .04, .04, .08)], [.075, .066, .046, .030], { k: .045 }); c.tube([ad(LG[1], -.07, .05, .12), ad(LG[2], -.05, .02, .105), ad(LG[3], -.045, .02, .10)], [.055, .040, .028], { k: .04 });
+    c.ell(LG[1][0] - s * .02, LG[1][1] + .02, LG[1][2] - .12, .10, .13, .10, { k: .05 }); // 肘
+    // 肩、胯圓渦與火焰披毛
+    const fl = (x, y, z, R, n, a0, a1, L, ox) => { c.ell(x, y, z, .055, R, R, { k: .02, rot: [0, 0, s * .06] }).mark(6, x - s * .02, y, z, R * 1.04, [s, .06, .05]); for (let i = 0; i < n; i++) { const a = lerp(a0, a1, i / (n - 1)), u = Math.cos(a), v = Math.sin(a), l = L * (1 - .22 * Math.abs(i / (n - 1) - .5) * 2); c.tube([[x - s * .01, y + v * R * .86, z - u * R * .86], [x + s * ox * .4, y + v * (R + l * .45) - .02, z - u * (R + l * .45)], [x - s * .03 + s * ox, y + v * (R + l) + l * .22, z - u * (R + l * .82)]], [R * .30, R * .26, .012], { k: .012, c: i & 1 ? K : W }); } };
+    fl(s * .555, 1.17, .22, .155, 5, -.75, 1.25, .26, .0); fl(s * .655, .60, -.40, .185, 6, -.35, 1.60, .28, -.03);
+    for (let i = 0; i < (up ? 2 : 4); i++) { const t = i / 3, q = lerp(LG[1][1], LG[3][1] + .08, t), z = lerp(LG[1][2], LG[3][2], t) - lerp(.17, .13, t); c.tube([[s * .43, q + .05, z + .05], [s * .455, q - .03, z - .05], [s * .45, q + .02, z - .15], [s * .43, q + .09, z - .17]], [.050, .050, .034, .010], { k: .012, c: i & 1 ? K : W }); }
+    const py = up ? .40 : 0, pz = up ? .14 : 0; c.ell(s * .38, .19 + py, .64 + pz, .19, .13, .26, { k: .06 }); for (let i = -1.5; i < 2; i++) { const tx = s * .38 + i * .098, tz = .83 + pz - Math.abs(i) * .03; c.ell(tx, .205 + py, tz - .07, .048, .055, .085, { k: .012 }).ell(tx, .15 + py, tz + .015, .055, .080, .085, { k: .010 }).cone([tx, .165 + py, tz + .085], .030, [tx, .070 + py, tz + .150], .008, { k: .005, c: K }); }
     c.ell(s * .50, .15, .14, .15, .11, .34, { k: .05 }); for (let i = -1.5; i < 2; i++) { const tx = s * .50 + i * .078; c.ell(tx, .12, .47 - Math.abs(i) * .03, .045, .075, .09, { k: .012 }); }
-    // 腿側火焰紋與肘後鬃卷
-    c.tube([[s * .55, .95, .0], [s * .60, 1.12, -.12], [s * .55, 1.3, -.14], [s * .50, 1.36, -.04]], [.05, .06, .05, .035], { k: .015, c: K }); c.tube([[s * .60, .5, -.55], [s * .66, .72, -.62], [s * .60, .92, -.58], [s * .55, .94, -.46]], [.04, .055, .05, .03], { k: .015, c: K });
     // 耳
     c.ell(s * .42, 2.17, .36, .07, .16, .12, { k: .02, rot: [0, 0, s * .45] }).ell(s * .47, 2.18, .43, .035, .10, .07, { k: .02, rot: [0, 0, s * .45], sub: 1 });
   });
@@ -96,12 +105,13 @@ function lion(female) {
   [[1.64, .43, .40, .16], [1.50, .43, .40, .10], [1.36, .41, .38, .04]].forEach(([y, rx, rz, z], r) => { const n = 18; for (let i = 0; i < n; i++) { const a = (i + (r & 1) * .5) / n * PI * 2, d = [Math.cos(a), 0, Math.sin(a)]; if (d[2] > (r ? .45 : .75)) continue; c.curl(d[0] * rx, y, z + d[2] * rz, .078, d); } });
   for (const [x, y, z, r] of [[0, 1.46, .76, .07], [.13, 1.49, .76, .07], [.25, 1.55, .70, .075], [.34, 1.66, .62, .075], [.07, 1.37, .70, .062], [.20, 1.40, .68, .066]]) for (const s of x ? [1, -1] : [1]) c.curl(s * x, y, z, r, [s * x, -.3, .8]);
   // 項圈、鈴、纓
-  { const P = []; for (let i = 0; i <= 14; i++) { const a = i / 14 * PI * 2; P.push([Math.cos(a) * .43, 1.27 - Math.sin(a) * .05, .16 + Math.sin(a) * .42]); } c.tube(P, .04, { k: .008, c: K, n: 2 }); }
-  c.ell(0, 1.09, .62, .10, .11, .10, { k: .008, c: K }).ell(0, 1.03, .72, .06, .014, .05, { k: .006, sub: 1 }); c.sym(s => c.cone([s * .21, 1.2, .57], .035, [s * .23, .96, .58], .07, { k: .01, c: K }).ell(s * .21, 1.2, .58, .05, .045, .05, { k: .006, c: K }));
+  { const P = []; for (let i = 0; i <= 14; i++) { const a = i / 14 * PI * 2; P.push([Math.cos(a) * .43, 1.27 - Math.sin(a) * .05, .16 + Math.sin(a) * .42]); } c.tube(P, .036, { k: .008, n: 2 }); for (let i = 0; i < 30; i++) { const a = (i + .5) / 30 * PI * 2; if (Math.sin(a) < -.55) continue; c.ell(Math.cos(a) * .462, 1.27 - Math.sin(a) * .05, .16 + Math.sin(a) * .452, .034, .034, .034, { k: .003, c: K }); } }
+  c.ell(0, 1.195, .625, .050, .045, .030, { k: .006, c: K }).ell(0, 1.075, .650, .108, .112, .104, { k: .006 }); { const P = []; for (let i = 0; i <= 12; i++) { const a = i / 12 * PI * 2; P.push([Math.cos(a) * .110, 1.080, .650 + Math.sin(a) * .106]); } c.tube(P, .013, { k: .004, c: K, n: 2 }); } c.box(0, 1.010, .74, .058, .011, .06, { k: .003, sub: 1 }).ell(-.058, 1.012, .738, .020, .020, .03, { k: .003, sub: 1 }).ell(.058, 1.012, .738, .020, .020, .03, { k: .003, sub: 1 });
+  c.sym(s => { const x = s * .235, z = .555; c.ell(x, 1.215, z, .058, .034, .050, { k: .005, c: K }).ell(x, 1.165, z + .01, .050, .040, .046, { k: .006 }).ell(x, 1.130, z + .012, .056, .015, .050, { k: .004, c: K }).cone([x, 1.115, z + .012], .044, [x + s * .010, .960, z + .02], .062, { k: .006 }).ell(x + s * .010, .905, z + .02, .064, .020, .064, { k: .006, c: K }); });
   // 背脊、尾
   for (let i = 0; i < 6; i++) { const t = i / 5; c.ell(0, lerp(1.28, .62, t), lerp(-.42, -1.0, Math.pow(t, .7)), .06, .075, .06, { k: .015, c: K }); }
   c.tube([[0, .3, -.95], [0, .7, -1.10], [0, 1.08, -1.04], [0, 1.36, -.84]], [.10, .12, .13, .07], { k: .03 }); c.sym(s => c.tube([[s * .06, .85, -1.1], [s * .17, 1.0, -1.08], [s * .16, 1.18, -1.0]], [.05, .06, .035], { k: .012, c: K }));
-  if (!female) { const x = act * .38; c.ell(x, .27, .80, .255, .255, .255, { k: .006, c: K }); c.disp([x - .3, 0, .5, x + .3, .56, 1.1], (X, Y, Z) => { const u = X - x, v = Y - .27, w = Z - .8, r = Math.hypot(u, v, w); if (r > .33 || Y > .5) return 0; const g = Math.min(Math.abs(u), Math.abs(v), Math.abs(w), Math.abs(u + v) * .7, Math.abs(v - w) * .7); return g < .022 ? .014 : 0; }); c.tube([[x + act * .22, .3, .8], [x + act * .34, .22, .9], [x + act * .30, .08, 1.0]], [.03, .04, .03], { k: .01, c: K }); }
+  if (!female) { const x = act * .38; c.ell(x, .27, .80, .255, .255, .255, { k: .006 }).mark(2, x, .27, .80, .255, [.25, .9, .3]); for (const [a, L] of [[.35, 1], [-.5, .8]]) { const u = act * Math.cos(a), w = Math.sin(a); c.tube([[x + u * .235, .34, .80 + w * .22], [x + u * .32, .26, .82 + w * .32], [x + u * .345, .13, .84 + w * .36], [x + u * (.40 + .06 * L), .035, .85 + w * .46], [x + u * (.50 + .08 * L), .045, .84 + w * .60]], [.026, .036, .034, .032, .010], { k: .006, c: K }); } }
   else { const x = act * .38; c.ell(x, .22, .84, .15, .13, .27, { k: .01, c: K }).ell(x, .31, 1.10, .12, .115, .12, { k: .02, c: K }).ell(x, .29, 1.21, .07, .05, .06, { k: .02, c: K }); for (const s of [1, -1]) { c.ell(x + s * .09, .40, 1.07, .035, .05, .03, { k: .01, c: K }).cone([x + s * .11, .28, .95], .05, [x + s * .15, .36, .84], .04, { k: .02, c: K }).cone([x + s * .11, .26, .70], .055, [x + s * .15, .10, .62], .045, { k: .02, c: K }).ell(x + s * .045, .345, 1.205, .02, .02, .02, { k: .004, c: K }); } }
   return c;
 }
@@ -110,7 +120,6 @@ function crane() {
   const c = new Clay(); c.sym(s => { c.tube([[s * .07, 1.02, -.04], [s * .078, .58, .05], [s * .076, .05, -.03]], [.055, .03, .032], { k: .02, c: K }).ell(s * .078, .56, .05, .04, .05, .042, { k: .01, c: K }); for (const a of [-.5, 0, .5]) c.cone([s * .076, .035, -.03], .026, [s * .076 + Math.sin(a) * .15, .02, -.03 + Math.cos(a) * .17], .016, { k: .01, c: K }); c.cone([s * .076, .035, -.03], .024, [s * .076, .02, -.13], .014, { k: .01, c: K }); });
   c.ell(0, 1.16, -.08, .165, .185, .36, { k: .05, rot: [-.22, 0, 0] }).ell(0, 1.24, .15, .13, .16, .17, { k: .06 }).ell(0, 1.10, -.46, .09, .045, .19, { k: .04, c: K });
   c.sym(s => { c.ell(s * .13, 1.21, -.13, .062, .15, .34, { k: .012, rot: [-.2, 0, s * -.12] }); for (let i = 0; i < 4; i++) c.tube([[s * (.13 - i * .025), 1.20 - i * .035, -.32], [s * (.12 - i * .025), 1.10 - i * .03, -.50 - i * .02], [s * (.08 - i * .015), .93 - i * .02, -.60 - i * .025]], [.045, .036, .016], { k: .008, c: i & 1 ? K : W }); });
-  c.disp([-.3, .95, -.5, .3, 1.45, .25], (x, y, z) => { if (Math.abs(x) < .1) return 0; const r = Math.hypot(y - 1.42, z - .25); return .011 * Math.max(0, Math.sin(r * 74)) * GG.smooth(.12, .2, r); });
   c.tube([[0, 1.26, .20], [0, 1.44, .38], [0, 1.64, .40], [0, 1.84, .30], [0, 2.02, .32]], [.115, .075, .055, .047, .05], { k: .05, n: 4 }); c.ell(0, 2.08, .37, .052, .056, .085, { k: .03 }).ell(0, 2.13, .35, .034, .025, .05, { k: .01, c: K }).cone([0, 2.09, .43], .032, [0, 2.15, .70], .009, { k: .015, c: K }).cone([0, 2.065, .43], .022, [0, 2.10, .66], .008, { k: .008, c: K }); c.sym(s => c.ell(s * .045, 2.095, .395, .014, .014, .014, { k: .004, c: K }));
   return c;
 }
@@ -206,14 +215,17 @@ GG.catGeo = (o) => cat(o).mesh(o.head ? .0062 : .0095, { ao: .03, tone: .6 });
 GG.buildSculpts = function (q) {
   const S = GG.SC, M = GG.M, hi = q.key === 'low' ? 1.5 : 1, far = 34 * q.lod;
   const add = (n, near, fr, mat, o) => { S[n] = new GG.Scatter(n, near, fr, M[mat], Object.assign({ dist: far, max: 320, cell: 40, colored: true }, o)); };
-  for (const [n, f] of [['lionM', false], ['lionF', true]]) { const c = lion(f), a = c.mesh(.038 * hi, { cav: 1 }), b = c.mesh(.095, { cav: 1 }); add(n + 'b', a, b, 'bronze', { dist: far * 1.2 }); add(n + 'g', a, b, 'metal', { dist: far * 1.2 }); }
-  { const c = crane(); add('crane', c.mesh(.022 * hi, { cav: 1, cv: .03 }), c.mesh(.055, { cav: 1, cv: .05 }), 'bronze'); } { const c = tortoise(); add('tortoise', c.mesh(.024 * hi, { cav: 1, cv: .035 }), c.mesh(.06, { cav: 1, cv: .06 }), 'bronze'); }
+  const fine = q.taa ? (q.key === 'ultra' ? .62 : .72) : 1, tail = (x, y, z) => z < -.96 && y > .3 ? [y * 6, x / .034, GG.smooth(-.96, -1.02, z), 4] : y > .90 && y < 1.11 && Math.hypot(Math.abs(x) - .243, z - .573) < .074 ? [0, Math.atan2(z - .575, Math.abs(x) - .24) * 2.4, 1, 4] : null;
+  for (const [n, f] of [['lionM', false], ['lionF', true]]) { const c = lion(f), a = c.mesh(.038 * hi * fine, { cav: 1, deco: 1, flow: tail }), b = c.mesh(.085, { cav: 1, deco: 1 }); add(n + 'b', a, b, 'bronze', { dist: far * 1.2 }); add(n + 'g', a, b, 'metal', { dist: far * 1.2 }); }
+  const plume = (x, y, z) => { if (y > 1.30 && z > .16 && y < 2.04) return [-y / .036, x / .030, .7, 3]; if (y > .90 && y < 1.46 && z < .24 && (y > 1.04 || z < -.2)) { const r = Math.hypot(y - 1.42, z - .25), t = Math.atan2(1.42 - y, .25 - z); return r < .46 ? [r / .050, t * 9.5, GG.smooth(.05, .12, r), 3] : [r / .10, t * 15, 1, 4]; } return null; };
+  const shell = (x, y, z) => y > .43 && Math.hypot(x / .40, (z + .06) / .55) < 1.02 && !(z > .42 && y > .5 && Math.abs(x) < .16) ? [x / .175, (z + .06) / .175, GG.smooth(.43, .49, y), 5] : z > .44 && y > .40 && y < .90 ? [-(y + z * .5) / .042, x / .036, .8, 3] : y < .30 && y > .07 && Math.abs(x) > .22 ? [-y / .044, z / .040, .7, 3] : null;
+  { const c = crane(); add('crane', c.mesh(.022 * hi * fine, { cav: 1, cv: .03, deco: 1, flow: plume }), c.mesh(.050, { cav: 1, cv: .05, deco: 1, flow: plume }), 'bronze'); } { const c = tortoise(); add('tortoise', c.mesh(.024 * hi * fine, { cav: 1, cv: .035, deco: 1, flow: shell }), c.mesh(.055, { cav: 1, cv: .06, deco: 1, flow: shell }), 'bronze'); }
   { const c = chi(), a = c.mesh(.027 * hi, { tone: .72, ao: .10 }).scale(1.3, 1.25, 1.42), b = c.mesh(.15, { tone: .8, ao: .10 }).scale(1.3, 1.25, 1.42); const f = S.chi.far; S.chi = new GG.Scatter('chi', a, b, M.marble, { dist: 14 * q.lod, max: 85 * q.lod, cell: 48, castFar: false }); S.chi.keep = true; S.chiF = new GG.Scatter('chiF', null, f, M.marble, { dist: 85 * q.lod, max: 430, cell: 48, castFar: false }); GG.SC.chiF.beyond = true; }
   // 屋脊：近景泥塑、遠景簡形；大殿的鴟吻與垂獸另用細模，可看得更遠
   { const A = { ao: .16, tone: .62 }, D = q.lod, G = M.glaze, sc = (n, a, b, d, m, cell, cf) => { S[n] = new GG.Scatter(n, a, b, G, { dist: d * D, max: m * D, cell, colored: true, castFar: !!cf }); }, cw = chiwen(), dr = drape(), z = g => g.scale(1, 1, .66);
     const cf = S.chiw.far, hf = S.headb.far, bf = S.beast.far, xf = S.xian.far; sc('chiwL', z(cw.mesh(.030 * hi, A)), z(cw.mesh(.060, A)), 95, 1200, 160, 1); sc('chiw', z(cw.mesh(.052 * hi, A)), cf, 22, 520, 60, 1); sc('headbL', dr.mesh(.040 * hi, A), hf, 60, 420, 90); sc('headb', dr.mesh(.075 * hi, A), hf, 16, 240, 60);
     sc('xian', beast(0).mesh(.052 * hi, A), xf, 24, 180, 60); sc('beast', null, bf, 24, 180, 60); S.beast.beyond = true; for (let i = 1; i < 8; i++) sc('bt' + i, beast(i).mesh(.052 * hi, A), null, 24, 1e4, 60); }
-  S.postc = new GG.Scatter('postc', posthead().mesh(.017 * hi, { ao: .04, tone: .5 }), null, M.marble, { dist: 9 * q.lod, cell: 36, cast: false });
+  if (M.rail) GG.stoneInstances(q); else S.postc = new GG.Scatter('postc', posthead().mesh(.017 * hi, { ao: .04, tone: .5 }), null, M.marble, { dist: 9 * q.lod, cell: 36, cast: false });
   for (let i = 0; i < 6; i++) { const c = rock(i + 1, i > 2); add('rock' + i, c.mesh(.105 * hi, { ao: .5, tone: .36 }), c.mesh(.27, { ao: .5, tone: .30 }), 'rock', { dist: 26 * q.lod, cell: 60, max: 210 }); }
 };
 GG.sculptures = { lion, crane, tortoise, chi, rock, chiwen, drape, beast, cat, posthead };

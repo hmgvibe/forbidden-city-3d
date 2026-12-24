@@ -22,7 +22,7 @@ vec2 gVog(int i, float n, float a){ float r=sqrt((float(i)+.5)/n), t=float(i)*2.
 float gShTap(vec3 p, vec4 P, vec4 S, vec2 gz, float ph){ vec2 pm=P.yw;
 ${soft ? `
   float bz=(P.x*1.1+.006)/P.z, zb=0., nb=0.; vec2 rs=clamp(uShK*42.,P.x*2.,1.3)*pm;
-  for(int i=0;i<${soft[0]};i++){ vec2 o=gVog(i,${soft[0]}.,ph)*rs; float d=textureLod(tSh,clamp(p.xy+o,S.xy,S.zw),0.).r; if(d<p.z+dot(gz,o)-bz*1.6){ zb+=d; nb+=1.; } }
+  for(int i=0;i<${soft[0]};i++){ vec2 o=i==0?vec2(0.):gVog(i,${soft[0]}.,ph)*rs; float d=textureLod(tSh,clamp(p.xy+o,S.xy,S.zw),0.).r; if(d<p.z+dot(gz,o)-bz*1.6){ zb+=d; nb+=1.; } }
   if(nb<.5) return 1.;
   float w=clamp((p.z-zb/nb)*P.z*uShK,P.x*.8,1.3), s=0.; vec2 rr=w*pm; bz+=w*.10/P.z;
   for(int i=0;i<${soft[1]};i++){ vec2 o=gVog(i,${soft[1]}.,ph+1.7)*rr; s+=step(p.z+dot(gz,o)-bz,textureLod(tSh,clamp(p.xy+o,S.xy,S.zw),0.).r); }
