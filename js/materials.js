@@ -141,7 +141,7 @@ function patch(mat, kind, o) {
       ${o.surf || ''}
       vec3 gWN=normalize((vec4(normal,0.)*viewMatrix).xyz); vec3 gN0=normalize(vWN); ${leaf ? '' : 'if(!gl_FrontFacing) gN0=-gN0;'}
       ${kind === 'nosnow' ? '' : `
-      if(uWet>0.){ float ex=smoothstep(.55,.95,gSky); float pd=${gr ? 'smoothstep(.52,.66,gF(vWP.xz*.16)+(1.-gCv)*.25)*ex*smoothstep(.9,.99,gN0.y)' : '0.'}; float k=uWet*mix(.35,1.,ex*step(.3,gN0.y)); diffuseColor.rgb*=1.-.42*k; roughnessFactor=mix(roughnessFactor,mix(.32,.05,pd),k*.85); normal=normalize(mix(normal,nonPerturbedNormal,pd*.94*uWet)); gCv=mix(gCv,1.,pd);
+      if(uWet>0.){ float ex=smoothstep(.55,.95,gSky); float pd=${gr ? 'smoothstep(.52,.66,gF(vWP.xz*.16)+(1.-gCv)*.25)*ex*smoothstep(.9,.99,gN0.y)' : '0.'}; float k=uWet*mix(.35,1.,ex*step(.3,gN0.y)); diffuseColor.rgb*=1.-.58*k; roughnessFactor=mix(roughnessFactor,mix(.25,.045,pd),k*.9); normal=normalize(mix(normal,nonPerturbedNormal,pd*.94*uWet)); gCv=mix(gCv,1.,pd);
         ${gr ? `if(pd>.01){ vec2 q=vWP.xz*3.1, ci=floor(q), rn=vec2(0.); for(int i=-1;i<=1;i++) for(int j=-1;j<=1;j++){ vec2 c=ci+vec2(i,j); float h=gHash(c), t=fract(uTime*1.3+h*7.); vec2 d=q-c-vec2(gHash(c+7.3),gHash(c+3.1)); float l=length(d); rn+=d/max(l,.01)*sin((l-t*1.1)*26.)*(1.-smoothstep(0.,.22,abs(l-t*1.1)))*(1.-t); } normal=normalize(normal+(viewMatrix*vec4(rn.x,0.,rn.y,0.)).xyz*.10*pd*uWet); }` : ''} }
       if(uSnow>0.){ float up=${leaf ? 'gN0.y*.55+.42' : 'gWN.y*.6+gN0.y*.4'}; float n=gF(vWP.xz*${gr ? '.35' : '1.1'}+vWP.y*.7);
         float ex=smoothstep(.62,.93,gSky); float lim=mix(1.25,${kind === 'roof' ? '.44' : gr ? '.52' : '.5'},uSnow); float c=smoothstep(lim,lim+.2,up+(n-.5)*${kind === 'roof' ? '.34' : '.22'})*ex;
@@ -211,7 +211,7 @@ GG.buildMaterials = function (T, q) {
   const au = '{ vec3 c=diffuseColor.rgb/max(vColor.rgb,.05); float gr=c.g/max(c.r,.02), br=c.b/max(c.r,.02); gAu=smoothstep(.34,.46,gr)*(1.-smoothstep(.95,1.05,gr))*(1.-smoothstep(.34,.50,br))*smoothstep(.10,.30,c.r); }';
   M.atlas = S({ map: T.atlas, roughness: .6, alphaTest: .5, emissive: 0xffffff, emissiveMap: T.atlasE, emissiveIntensity: 1 }, 'wall', { key: 'atlas', n3: 1, pars: 'float gAu=0.;', color: au,
     surf: '{ float fd=1.-smoothstep(10.,34.,length(vViewPosition)); normal=mix(normal,gBmp(normal,gAu*.0035),fd); roughnessFactor=mix(roughnessFactor,.36,gAu); metalnessFactor=mix(metalnessFactor,.72,gAu); diffuseColor.rgb*=1.+gAu*.25; }',
-    emissive: `{ vec4 e=texture2D(emissiveMap,vEmissiveMapUv); float rnd=gHash(floor(vWP.xz*.09)+3.); totalEmissiveRadiance=e.rgb*e.rgb*uNight*(rnd>.36?1.15:.1); }` });
+    emissive: `{ vec4 e=texture2D(emissiveMap,vEmissiveMapUv); float rnd=gHash(floor(vWP.xz*.09)+3.); totalEmissiveRadiance=e.rgb*e.rgb*vec3(1.16,.76,.40)*uNight*(rnd>.30?1.9+1.3*fract(rnd*37.):.14); }` });
   /* 銅作刻紋：依泥塑留下的記號逐像素刻劃，回傳（高度 m、凹槽量） */
   const DECO = { vpars: 'attribute vec4 aCur,aCud; attribute vec3 aFl; flat varying vec4 vCr,vCd; varying vec3 vFl,vOP;', vert: 'vCr=aCur; vCd=aCud; vFl=aFl; vOP=position;', pars: `flat varying vec4 vCr,vCd; varying vec3 vFl,vOP;
 vec2 gDeco(){ if(vCr.w>.9) return vec2(0.); float t=floor(vCd.w*8.4667+.5), fd=1.-smoothstep(9.,30.,length(vViewPosition)); if(t<.5||t>7.5||fd<=0.) return vec2(0.); vec3 q=(vOP-vCr.xyz)/max(vCr.w,1e-3), d=normalize(vCd.xyz+vec3(0.,1e-4,0.)), e1=normalize(cross(abs(d.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.),d)), e2=cross(d,e1); float l=max(length(q),1e-3);
