@@ -112,8 +112,9 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;bac
 #tags,#parts{position:fixed;inset:0;z-index:5;pointer-events:none;overflow:hidden}
 #tags button{position:absolute;left:0;top:0;min-height:0;padding:4px 8px 5px 11px;border:0;border-radius:2px;background:var(--lapis);color:var(--gold);font:700 16px/1.3 var(--kai);letter-spacing:.12em;white-space:nowrap;pointer-events:auto;will-change:transform}
 #tags button::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:16px;background:var(--gold)}
-#parts div{position:absolute;left:0;top:0;width:210px;padding-left:46px;font-size:14px;line-height:1.5;text-shadow:0 1px 6px #000,0 0 2px #000}
-#parts div::before{content:"";position:absolute;left:0;top:14px;width:38px;height:1px;background:var(--gold)}
+#parts div{position:absolute;left:0;top:0;width:236px;padding-left:40px;font-size:14px;line-height:1.5;text-shadow:0 1px 6px #000,0 0 2px #000}
+#parts div::before{content:"";position:absolute;left:0;top:16px;width:32px;height:1px;background:var(--gold)}
+#parts .l{padding:0 40px 0 0;text-align:right}#parts .l::before{left:auto;right:0}
 #parts b{display:block;font:700 20px/1.4 var(--kai);color:var(--gold)}
 
 /* 輿圖 */
@@ -154,7 +155,7 @@ input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;bac
   #maplist button{flex:none;width:auto;margin:0;padding:0 12px}#maplist button.seen::after{content:none}#maplist button.seen{color:var(--tile)}
   #tour{bottom:0;left:0;width:100%;transform:none;border-radius:8px 8px 0 0;padding:16px 16px calc(12px + var(--sb))}
   #tour p{font-size:18px;line-height:1.65}#tour button{padding:0 11px;font-size:15px}
-  #parts div{width:150px;padding-left:30px;font-size:13px}#parts div::before{width:24px}
+  #parts div{width:128px;padding-left:18px;font-size:13px;line-height:1.35}#parts .l{padding:0 18px 0 0}#parts div::before{width:12px}#parts b{font-size:17px}
 }
 @media (max-height:520px){.panel,.panel.small{top:0;bottom:0;max-height:none}.head{top:3vh}#title p.keys{display:none}#mini{width:96px;height:96px}#tour p{min-height:0}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
