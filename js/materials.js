@@ -150,7 +150,7 @@ function patch(mat, kind, o) {
         if(c>.02){ vec2 q=vWP.xz*.85; float h0=gF(q)*.7+gF(q*5.)*.12, hx=gF(q+vec2(.05,0.))*.7+gF(q*5.+vec2(.25,0.))*.12, hz=gF(q+vec2(0.,.05))*.7+gF(q*5.+vec2(0.,.25))*.12; vec3 dn=vec3(h0-hx,0.,h0-hz)*3.2*c*(1.-smoothstep(20.,120.,length(vViewPosition))); normal=normalize(normal+(viewMatrix*vec4(dn,0.)).xyz);
           vec3 vd=normalize(cameraPosition-vWP); gSpk=c*step(.9972,gHash(floor(vWP.xz*70.)+floor(vd.xz*31.)*17.))*(1.-smoothstep(5.,26.,length(vViewPosition))); }` : ''}
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.90,.92,.96)*(.95+.08*n),c*.97); roughnessFactor=mix(roughnessFactor,.88,c); metalnessFactor*=1.-c; gCv=mix(gCv,1.,c); normal=normalize(mix(normal,nonPerturbedNormal,c*.6)); }`}
-      #include <lights_physical_fragment>`);
+      #include <lights_physical_fragment>${leaf ? '\n material.specularF90=.2;' : ''}`);
     // 環境反射：天穹打底，近處改用探針，再以螢幕反射補足
     f = f.replace('#include <lights_fragment_maps>', `
       #if defined( USE_ENVMAP ) && defined( ENVMAP_TYPE_PMREM )
@@ -167,7 +167,7 @@ function patch(mat, kind, o) {
       reflectedLight.indirectDiffuse+=uBounce*(.62-.38*gWN.y)*smoothstep(.0,.55,gSky)*BRDF_Lambert(material.diffuseContribution)${hd ? '*.7' : ''};
       if(gSpk>0.) reflectedLight.directSpecular+=directionalLights[0].color*gSh*gSpk*1.6;
       ${leaf ? '' : `if(uNight>.01&&abs(vWP.x)<396.&&vWP.z>-600.&&vWP.z<412.){ float pool=smoothstep(.34,.72,gN(vWP.xz*.055)); float vert=1.-abs(gWN.y); reflectedLight.indirectDiffuse+=material.diffuseContribution*vec3(1.,.50,.20)*uNight*(.035+.34*vert*(.35+.65*pool)*exp(-max(vWP.y-8.,0.)*.045)); }`}
-      ${leaf ? `{ vec3 vd=normalize(vWP-cameraPosition); float bk=pow(max(dot(vd,uSunDir),0.),3.); reflectedLight.directDiffuse+=directionalLights[0].color*gSh*diffuseColor.rgb*vec3(1.08,1.12,.58)*(.09+.34*bk+.24*max(-dot(gWN,uSunDir),0.)); }` : ''}
+      ${leaf ? `{ vec3 vd=normalize(vWP-cameraPosition); float bk=pow(max(dot(vd,uSunDir),0.),3.); reflectedLight.directDiffuse+=directionalLights[0].color*gSh*diffuseColor.rgb*vec3(1.10,1.10,.52)*(.10+.46*bk+.26*max(-dot(gWN,uSunDir),0.)); reflectedLight.directSpecular*=.3; reflectedLight.indirectSpecular*=.3; }` : ''}
       if(uLampOn>0.){ vec3 L=vec3(0.); float Ls=0.; for(int i=0;i<${NL};i++){ vec3 d=uLamp[i].xyz-vWP; float r2=dot(d,d); if(r2>900.) continue; d=normalize(d); float a=uLamp[i].w/(1.+r2*.22)*(1.-r2/900.); L+=a*(max(dot(gWN,d),0.)*.85+.15); vec3 h=normalize(d+normalize(cameraPosition-vWP)); Ls+=a*D_GGX(max(pow2(material.roughness),.02),max(dot(gWN,h),0.))*max(dot(gWN,d),0.); } reflectedLight.directDiffuse+=L*uLampC*uLampOn*material.diffuseContribution; reflectedLight.directSpecular+=min(Ls,8.)*uLampC*uLampOn*material.specularColorBlended*.6; }`);
     f = f.replace('#include <aomap_fragment>', hd ? `{ vec4 gL=gSSL(vWP); float gV=gL.a<0.?1.:gL.a; reflectedLight.indirectDiffuse*=gOcc*mix(1.,gV,.92); if(gL.a>=0.) reflectedLight.indirectDiffuse+=gL.rgb*material.diffuseContribution*${leaf ? '.8' : 'mix(1.,gCv,.5)'}; reflectedLight.indirectSpecular*=mix(1.,gV,min(material.roughness*1.4,1.))*mix(1.,gCv,.7); }`
       : 'reflectedLight.indirectDiffuse*=gOcc; reflectedLight.indirectSpecular*=mix(1.,gCv,.7);');
