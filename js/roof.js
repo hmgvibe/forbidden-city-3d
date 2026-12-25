@@ -55,6 +55,7 @@ const mir2 = R => R.concat(R.slice(0, -1).reverse().map(q => [-q[0], q[1]]));
 /* 當溝、群色條、通脊、扣脊筒瓦 */
 const ridgeProf = (w, h, k) => foot(w, mir2([[w * .5, 0], [w * .5, h * .15], [w * .37, h * .20], [w * .34, h * .30], [w * .34, h * .60], [w * .37, h * .66], [w * .49, h * .70], [w * .49, h * .79], [w * .30, h * .84], [w * .23, h * .94], [0, h]]), k);
 const ridgeProfM = (w, h, k) => foot(w, mir2([[w * .5, 0], [w * .47, h * .21], [w * .34, h * .26], [w * .34, h * .64], [w * .48, h * .70], [w * .26, h * .90], [0, h]]), k);
+const ridgeProfQ = (w, h, k) => foot(w, mir2([[w * .5, 0], [w * .39, h * .25], [w * .39, h * .64], [w * .45, h * .74], [0, h]]), k); // 手機檔
 const ridgeProfS = (w, h, k) => foot(w, [[w * .5, 0], [w * .4, h * .7], [0, h], [-w * .4, h * .7], [-w * .5, 0]], k);
 const RV = { vk: 100 }; // 脊的 v 座標加 100，著色器據此畫分件接縫
 /* 挑出山面的瓦底：瓦面是單面，從下往上看要有底板。x0..x1 為挑出範圍，zf(v)、yf(v) 為坡面，dr 為外緣隨排山下沉 */
@@ -113,7 +114,7 @@ function dgou(B, path, w, step, col, o) {
 function hip(B, path, w, h, col, o) {
   const L = [0]; for (let i = 1; i < path.length; i++) L.push(L[i - 1] + Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1], path[i][2] - path[i - 1][2]));
   const at = d => { let i = 1; while (i < L.length - 1 && L[i] < d) i++; const t = clamp((d - L[i - 1]) / (L[i] - L[i - 1] || 1), 0, 1), a = path[i - 1], b = path[i]; return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)]; };
-  const n = o.beasts || 0, tot = L[L.length - 1], st = Math.min(.16, tot * .05), sp = o.sp || .5, fl = n ? (n + 1.6) * sp + st : 0, cut = Math.min(fl, tot * .74), P = o.lite ? ridgeProfS : o.full ? ridgeProf : ridgeProfM;
+  const n = o.beasts || 0, tot = L[L.length - 1], st = Math.min(.16, tot * .05), sp = o.sp || .5, fl = n ? (n + 1.6) * sp + st : 0, cut = Math.min(fl, tot * .74), hq = GG.Q.taa, P = o.lite ? ridgeProfS : o.full ? (hq ? ridgeProf : ridgeProfM) : hq ? ridgeProfM : ridgeProfQ;
   const sub = (a, b, k) => { const r = []; for (let i = 0; i <= k; i++) r.push(at(lerp(a, b, i / k))); return r; }, tip = { vk: 100, scale: t => t < .02 ? .80 : 1 };
   if (cut > .3) B.sweep('glaze', sub(st, cut, o.full ? 5 : 3), P(w * .78, h * .5, .34), col, tip); // 獸前段低
   B.sweep('glaze', sub(cut > .3 ? cut : st, tot, o.full ? Math.max(4, path.length - 2) : cut > .3 ? 4 : 5), P(w, h), col, cut > .3 ? RV : tip);
@@ -158,7 +159,7 @@ GG.roof = function (B, o) {
   const N = full ? 9 : 6, hipAt = (hx, hz, v) => { const k = cor(0, v); return [hx(v) + out * k, Y(v) + lift * k - .02, hz(v) + out * k]; }, hipPath = (hx, hz, v1) => { const r = []; for (let i = 0; i <= N; i++) r.push(hipAt(hx, hz, v1 * i / N)); return r; };
   const four = fn => { for (const [sx, sz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) fn(sx, sz); }, hopt = { beasts: o.beasts, sp: o.sp, bs: o.bs, full, lite, pitch };
   const mir = (p, sx, sz) => p.map(q => [q[0] * sx, q[1], q[2] * sz]);
-  const RP = lite ? ridgeProfS : full ? ridgeProf : ridgeProfM, MP = lite ? ridgeProfS : ridgeProf;
+  const hq = GG.Q.taa, RP = lite ? ridgeProfS : full ? (hq ? ridgeProf : ridgeProfM) : hq ? ridgeProfM : ridgeProfQ, MP = lite ? ridgeProfS : hq ? ridgeProf : ridgeProfM;
   const beams = (hx, hz, vb) => { if (lite || o.fascia === false) return; const P = []; for (let i = 0; i <= 4; i++) P.push(hipAt(hx, hz, vb * i / 4)); four((sx, sz) => cbeam(B, mir(P, sx, sz), th, major, rcol)); };
   const dR = w => w * .5 * H / rn0 * (1 + c * .9), mainRidge = (R, y, cs, e0, e1, z, ph0) => { // e0、e1：兩端接鄰房，不安吻
     const h = o.rh || (major ? .95 : .5), w = o.rw || (major ? .5 : .32), zz = z || 0, a = e0 === undefined ? -R : e0, b = e1 === undefined ? R : e1;
