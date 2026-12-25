@@ -24,7 +24,7 @@ const U = GG.U = {
 #if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )
   getDirectionalLightInfo( directionalLights[ 0 ], directLight );
   #ifdef GG_LIT
-  float gSh = receiveShadow ? gShadow( vWP, GG_SN ) : 1.;
+  float gSh = ( receiveShadow ? gShadow( GG_SP, GG_SN ) : 1. ) * GG_SX;
   #ifdef GG_RS
   gSh *= GG_RS;
   #endif
@@ -91,15 +91,15 @@ const RLF = k => { const r = RELIEF[k]; return { pars: `float gRS=1.,gRk=0.,gHh=
 /* kind：plaster roof stone ground paint leaf metal …
    o.color 改底色、o.normal 改法線、o.surf 改粗糙與金屬度；o.ssr 反射螢幕景物、o.n3 立體噪聲、o.cav 頂點附凸凹值 */
 function patch(mat, kind, o) {
-  o = o || {}; const leaf = kind === 'leaf', gr = kind === 'ground', rl = o.relief && RLF(o.relief);
+  o = o || {}; const card = kind === 'card', leaf = kind === 'leaf' || card, gr = kind === 'ground', rl = o.relief && RLF(o.relief);
   mat.onBeforeCompile = function (s) {
     const q = GG.Q, hd = !!q.taa, prb = !!q.probe; Object.assign(s.uniforms, U, o.uniforms || {});
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>
-      varying vec3 vWP; centroid varying vec3 vWN; uniform float uTime,uWind; ${leaf ? GG.FLORA.vpars + NOISE : ''} ${o.cav ? 'centroid varying vec2 vCav;' : ''} ${o.vpars || ''}`)
+      varying vec3 vWP; centroid varying vec3 vWN; uniform float uTime,uWind; ${leaf && !card ? GG.FLORA.vpars + NOISE : ''} ${o.cav ? 'centroid varying vec2 vCav;' : ''} ${o.vpars || ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
       ${o.cav ? 'vCav=uv;' : ''} ${o.vert || ''}
-      ${leaf ? GG.FLORA.wind+' vLf=vec3(aLeaf.y,aLeaf.z,gHash(ip.xz*.37)); if(vFd.x<=0.||vFd.y>=1.) transformed=vec3(0.);' : ''}`)
-      .replace('#include <uv_vertex>', '#include <uv_vertex>\n' + (leaf ? GG.FLORA.uv : ''))
+      ${leaf && !card ? GG.FLORA.wind+' vLf=vec3(aLeaf.y,aLeaf.z,gHash(ip.xz*.37)); if(vFd.x<=0.||vFd.y>=1.) transformed=vec3(0.);' : ''}`)
+      .replace('#include <uv_vertex>', '#include <uv_vertex>\n' + (leaf && !card ? GG.FLORA.uv : ''))
       .replace('#include <fog_vertex>', `{ vec4 q=vec4(transformed,1.);
         #ifdef USE_INSTANCING
         q=instanceMatrix*q;
@@ -113,7 +113,9 @@ function patch(mat, kind, o) {
     f = f.replace('#include <common>', `#include <common>
       #define GG_LIT
       #define GG_SN ${leaf ? 'uSunDir' : 'gN0'}
-      varying vec3 vWP; centroid varying vec3 vWN; uniform float uSnow,uWet,uNight,uLampOn,uTime,uClipY; uniform vec4 uLamp[${NL}]; uniform vec3 uLampC,uBounce; ${leaf ? 'varying vec2 vFd; varying vec3 vLf; uniform sampler2D tLN; uniform vec3 uC2;' : ''} ${o.cav ? 'centroid varying vec2 vCav;' : ''}
+      #define GG_SP ${card ? '(vWP+uSunDir*vCr*.9)' : 'vWP'}
+      #define GG_SX ${card ? 'smoothstep(-.32,.52,dot(gCW,uSunDir))' : '1.'}
+      varying vec3 vWP; centroid varying vec3 vWN; uniform float uSnow,uWet,uNight,uLampOn,uTime,uClipY; uniform vec4 uLamp[${NL}]; uniform vec3 uLampC,uBounce; ${card ? GG.cardFS : leaf ? 'varying vec2 vFd; varying vec3 vLf; uniform sampler2D tLN; uniform vec3 uC2;' : ''} ${o.cav ? 'centroid varying vec2 vCav;' : ''}
       ${NOISE} ${BRK} ${o.n3 ? NOISE3 : ''} ${FOGP} ${GG.shadowGLSL(q)} ${rl ? rl.pars : ''} ${hd ? HDP(q) : ''} ${prb ? PRB : ''} ${o.pars || ''}`);
     f = f.replace('#include <clipping_planes_fragment>', 'if(vWP.y<uClipY) discard;');
     f = f.replace('#include <color_fragment>', `float gSky=1., gCv=1., gRg=-1., gSpk=0.;
@@ -123,7 +125,7 @@ function patch(mat, kind, o) {
       #if defined(USE_COLOR)||defined(USE_COLOR_ALPHA)
       diffuseColor.rgb*=max(vColor.rgb,vec3(0.));
       #endif
-      ${leaf ? GG.FLORA.fade + 'diffuseColor.rgb*=vLf.x*mix(vec3(1.),uC2,smoothstep(.25,.95,vLf.z*.75+vLf.y*.45));' : ''}
+      ${card ? GG.FLORA.fade + 'gSky=gCN.a; diffuseColor.rgb*=vCc;' : leaf ? GG.FLORA.fade + 'diffuseColor.rgb*=vLf.x*mix(vec3(1.),uC2,smoothstep(.25,.95,vLf.z*.75+vLf.y*.45));' : ''}
       ${o.color || ''}`);
     if (rl) f = f.replace('#include <map_fragment>', rl.map).replace('#define GG_LIT', '#define GG_LIT\n#define GG_RS gRS').replace('#include <color_fragment>', '#include <color_fragment>');
     if (leaf) f = f.replace('#include <alphatest_fragment>', `
@@ -132,8 +134,8 @@ function patch(mat, kind, o) {
       #else
       if(diffuseColor.a<alphaTest) discard;
       #endif`);
-    if (leaf) f = f.replace('#include <map_fragment>', 'diffuseColor*=texture2D(map,vMapUv,GG_LB);').replace('#define GG_LIT', '#define GG_LIT\n#define GG_LB ' + (hd ? '-1.2' : '-.5'));
-    if (leaf) f = f.replace('#include <normal_fragment_begin>', `vec3 normal=normalize(vNormal); vec3 nonPerturbedNormal=normal;
+    if (leaf) f = f.replace('#include <map_fragment>', card ? '{ float l=cLod(); vec4 c=cTex(map,l); gCN=cTex(tCN,l); diffuseColor*=vec4(c.rgb*c.rgb,c.a); }' : 'diffuseColor*=texture2D(map,vMapUv,GG_LB);').replace('#define GG_LIT', '#define GG_LIT\n#define GG_LB ' + (hd ? '-1.2' : '-.5'));
+    if (card) f = f.replace('#include <normal_fragment_begin>', 'vec3 gCW=normalize(vBx*(gCN.x*2.-1.)+vBy*(gCN.y*2.-1.)+vBz*(gCN.z*2.-1.)), normal=normalize((viewMatrix*vec4(gCW,0.)).xyz), nonPerturbedNormal=normal;'); else if (leaf) f = f.replace('#include <normal_fragment_begin>', `vec3 normal=normalize(vNormal); vec3 nonPerturbedNormal=normal;
       { vec3 q0=dFdx(-vViewPosition), q1=dFdy(-vViewPosition); vec2 s0=dFdx(vMapUv), s1=dFdy(vMapUv); vec3 cr=cross(q0,q1); float cl=length(cr), w=length(q0)*length(q1); if(cl>w*.02&&w>0.){ vec3 fn=cr/cl, a=cross(q1,fn), b=cross(fn,q0), Tg=a*s0.x+b*s1.x, Bg=a*s0.y+b*s1.y; float k=1./sqrt(max(max(dot(Tg,Tg),dot(Bg,Bg)),1e-20)); vec2 d=texture2D(tLN,vMapUv,GG_LB).xy*2.-1.; normal=normalize(normal+(Tg*d.x+Bg*d.y)*k*.85); } }`);
     f = f.replace('#include <normal_fragment_maps>', rl ? rl.normal : o.normal || (mat.normalMap ? PK : ''));
     if (o.emissive) f = f.replace('#include <emissivemap_fragment>', o.emissive);
@@ -141,7 +143,7 @@ function patch(mat, kind, o) {
     f = f.replace('#include <lights_physical_fragment>', `
       if(gRg>=0.) roughnessFactor=clamp(roughnessFactor*(.62+gRg*.76),.04,1.);
       ${o.surf || ''}
-      vec3 gWN=normalize((vec4(normal,0.)*viewMatrix).xyz); vec3 gN0=normalize(vWN); ${leaf ? '' : 'if(!gl_FrontFacing) gN0=-gN0;'}
+      vec3 gWN=normalize((vec4(normal,0.)*viewMatrix).xyz); vec3 gN0=${card ? 'gCW' : 'normalize(vWN)'}; ${leaf ? '' : 'if(!gl_FrontFacing) gN0=-gN0;'}
       ${kind === 'nosnow' ? '' : `
       if(uWet>0.){ float ex=smoothstep(.55,.95,gSky); float pd=${gr ? 'smoothstep(.52,.66,gF(vWP.xz*.16)+(1.-gCv)*.25)*ex*smoothstep(.9,.99,gN0.y)' : '0.'}; float k=uWet*mix(.35,1.,ex*step(.3,gN0.y)); diffuseColor.rgb*=1.-.58*k; roughnessFactor=mix(roughnessFactor,mix(.25,.045,pd),k*.9); normal=normalize(mix(normal,nonPerturbedNormal,pd*.94*uWet)); gCv=mix(gCv,1.,pd);
         ${gr ? `if(pd>.01){ vec2 q=vWP.xz*3.1, ci=floor(q), rn=vec2(0.); for(int i=-1;i<=1;i++) for(int j=-1;j<=1;j++){ vec2 c=ci+vec2(i,j); float h=gHash(c), t=fract(uTime*1.3+h*7.); vec2 d=q-c-vec2(gHash(c+7.3),gHash(c+3.1)); float l=length(d); rn+=d/max(l,.01)*sin((l-t*1.1)*26.)*(1.-smoothstep(0.,.22,abs(l-t*1.1)))*(1.-t); } normal=normalize(normal+(viewMatrix*vec4(rn.x,0.,rn.y,0.)).xyz*.10*pd*uWet); }` : ''} }
@@ -316,8 +318,8 @@ GG.Probe = class {
     if (high) { U.uPrbK.value = 0; this.all = true; this.f = 0; return; }
     const p = cam.position, r = this.r; if (this.room !== room || this.P.distanceTo(p) > 14) { this.all = true; this.f = 0; } if (!this.all && this.f === 0 && this.P.distanceTo(p) < .7) return;
     if (this.f === 0) { this.want.copy(p); this.room = room; }
-    const vv = hide.map(o => o.visible), rt = r.getRenderTarget(); for (const o of hide) o.visible = false; this.cc.position.copy(this.want); this.cc.updateMatrixWorld(true);
-    for (let i = this.all ? 6 : 1; i > 0 && this.f < 6; i--) { r.setRenderTarget(this.rt, this.f); r.clear(); r.render(this.scene, this.cc.children[this.f]); this.f++; } hide.forEach((o, i) => { o.visible = vv[i]; });
+    const vv = hide.map(o => o.visible), rt = r.getRenderTarget(); for (const o of hide) o.visible = false; this.cc.position.copy(this.want); this.cc.updateMatrixWorld(true); GG.view.all = true;
+    for (let i = this.all ? 6 : 1; i > 0 && this.f < 6; i--) { r.setRenderTarget(this.rt, this.f); r.clear(); r.render(this.scene, this.cc.children[this.f]); this.f++; } GG.view.all = false; hide.forEach((o, i) => { o.visible = vv[i]; });
     if (this.f === 6) { this.f = 0; this.all = false; this.out = this.pm.fromCubemap(this.rt.texture, this.out); U.tPrb.value = this.out.texture; this.P.copy(this.want); U.uPrbP.value.copy(this.want); U.uPrbK.value = 1; U.uPrbG.value = gy; U.uPrbI.value = room ? 1 : 0; if (room) { U.uPrbA.value.set(room[0], room[4], room[1]); U.uPrbB.value.set(room[2], room[5], room[3]); } } r.setRenderTarget(rt);
   }
 };

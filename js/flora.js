@@ -123,49 +123,60 @@ const KINDS = GG.TREES = {
 };
 const konst = (a, n) => { const t = new THREE.InstancedBufferAttribute(new Float32Array(a), n, false, 1e6); return t; };
 
-/* ---------- 樹叢：近、中兩級隨鏡頭更新名單，遠級分塊常駐 ---------- */
+/* ---------- 樹叢：三級都隨鏡頭更新名單，視野外的排在名單後段；再遠交給 cards 的面片 ---------- */
+GG.view = { d: new THREE.Vector3(0, 0, -1), h: 1, all: false };
 class Grove {
-  constructor(kind, G, lm, bm, D) { this.kind = kind; this.G = G; this.lm = lm; this.bm = bm; this.D = D; this.items = []; this.count = 0; this.last = new THREE.Vector3(1e9, 0, 0); this.group = new THREE.Group(); this.group.name = 'F_' + kind; this.layer = ''; }
-  add(m, c) { const e = m.elements; this.items.push({ m, c, x: e[12], y: e[13], z: e[14], s: Math.hypot(e[0], e[1], e[2]), v: true, k: null }); this.count++; }
+  constructor(kind, G, lm, bm, D) { this.kind = kind; this.G = G; this.lm = lm; this.bm = bm; this.D = D; this.items = []; this.count = 0; this.group = new THREE.Group(); this.group.name = 'F_' + kind; this.layer = ''; this.vd = new THREE.Vector3(); this.vh = 0; this.cv = [0, 0]; }
+  add(m, c) { const e = m.elements; this.items.push({ m, c, x: e[12], y: e[13], z: e[14], s: Math.hypot(e[0], e[1], e[2]), v: true }); this.count++; }
   build() {
-    const n = this.count, lod = this.ranges(1); this.sc = 1; this.cells = []; this.dyn = [];
-    const mk = (g, mat, cap, leaf, name) => { const im = new THREE.InstancedMesh(g, mat, cap); im.name = name; im.castShadow = im.receiveShadow = true; im.matrixAutoUpdate = false; if (leaf) im.userData.leaf = true; im.userData.nv = im.userData.na = cap; im.onBeforeRender = function (r, s, cam) { this.count = cam.isOrthographicCamera ? this.userData.na : this.userData.nv; }; this.group.add(im); return im; };
-    { const b = [this.G[0].leaf, this.G[0].bark].map(g => { g.computeBoundingBox(); return g.boundingBox; }); this.R = Math.max(...b.flatMap(q => [-q.min.x, q.max.x, -q.min.z, q.max.z])) * .92; this.H = Math.max(b[0].max.y, b[1].max.y); } this.far = [];
-    this.G.forEach((g, i) => { for (const e of [g.leaf, g.bark]) { e.setAttribute('aLod', konst(lod[i], 4)); } this.cells.push(g.leaf.attributes.aCell = null); g.leaf.setAttribute('aCell', konst([0, 0], 2)); });
-    for (let i = 0; i < 2; i++) { const L = mk(this.G[i].leaf, this.lm, n, true, 'leaf' + i), B = mk(this.G[i].bark, this.bm, n, false, 'bark' + i); for (const o of [L, B]) { o.frustumCulled = false; o.count = 0; o.instanceMatrix.setUsage(THREE.DynamicDrawUsage); } L.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); L.instanceColor.setUsage(THREE.DynamicDrawUsage); B.instanceMatrix = L.instanceMatrix; this.dyn.push({ L, B, r: 0, lo: -1 }); } this.reach(1);
-    const C = new Map(); for (const t of this.items) { const k = Math.floor(t.x / 400) + ',' + Math.floor(t.z / 400); (C.get(k) || C.set(k, []).get(k)).push(t); }
-    for (const l of C.values()) { const L = mk(this.G[2].leaf, this.lm, l.length, true, 'leaf2'), B = mk(this.G[2].bark, this.bm, l.length, false, 'bark2'); const F = { L, B, l, dirty: false }; l.forEach((t, i) => { L.setMatrixAt(i, t.m); L.setColorAt(i, t.c); t.k = F; }); L.instanceMatrix.setUsage(THREE.DynamicDrawUsage); L.instanceColor.setUsage(THREE.DynamicDrawUsage); B.instanceMatrix = L.instanceMatrix; L.computeBoundingSphere(); B.boundingSphere = L.boundingSphere; this.far.push(F); }
-    this.sets = [1]; return this.group;
+    const n = this.count, lod = this.ranges(1); this.sc = 1; this.dyn = [];
+    const mk = (g, mat, leaf, name) => { const im = new THREE.InstancedMesh(g, mat, n); im.name = name; im.castShadow = im.receiveShadow = true; im.matrixAutoUpdate = false; im.frustumCulled = false; im.count = 0; if (leaf) im.userData.leaf = true; im.userData.nv = im.userData.na = 0; im.onBeforeRender = function (r, s, cam) { this.count = cam.isOrthographicCamera || GG.view.all ? this.userData.na : this.userData.nv; }; this.group.add(im); return im; };
+    { const b = [this.G[0].leaf, this.G[0].bark].map(g => { g.computeBoundingBox(); return g.boundingBox; }); this.R = Math.max(...b.flatMap(q => [-q.min.x, q.max.x, -q.min.z, q.max.z])) * .92; this.H = Math.max(b[0].max.y, b[1].max.y); }
+    this.G.forEach((g, i) => {
+      for (const e of [g.leaf, g.bark]) e.setAttribute('aLod', konst(lod[i], 4)); g.leaf.setAttribute('aCell', konst(this.cv, 2));
+      const L = mk(g.leaf, this.lm, true, 'leaf' + i), B = mk(g.bark, this.bm, false, 'bark' + i); L.instanceMatrix.setUsage(THREE.DynamicDrawUsage); L.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); L.instanceColor.setUsage(THREE.DynamicDrawUsage); B.instanceMatrix = L.instanceMatrix; this.dyn.push({ L, B, r2: 0, l2: -1, n: 0, o: [], st: i < 2 ? 2 : 8, p: new THREE.Vector3(1e9, 0, 0) });
+    }); this.reach(1); this.sets = [1]; return this.group;
+  }
+  stale() { for (const d of this.dyn) d.p.x = 1e9; }
+  /* 樹以 160 公尺方格歸檔，每走一段才重整「附近」名單；再遠的樹只剩面片，不必逐棵輪巡 */
+  local(p) {
+    if (!this.box) { const M = new Map(), S = 160; for (const t of this.items) { const k = Math.floor(t.x / S) + ',' + Math.floor(t.z / S); let b = M.get(k); if (!b) M.set(k, b = [Math.floor(t.x / S) * S, Math.floor(t.z / S) * S, []]); b[2].push(t); } this.box = [...M.values()]; this.np = new THREE.Vector3(1e9, 0, 0); this.near = []; this.gen = 0; }
+    if (this.np.distanceToSquared(p) < 400) return this.near; this.np.copy(p); const r = this.D[2] + 34, L = this.near = [], g = ++this.gen; for (const b of this.box) { const dx = Math.max(b[0] - p.x, p.x - b[0] - 160, 0), dz = Math.max(b[1] - p.z, p.z - b[1] - 160, 0); if (dx * dx + dz * dz < r * r) for (const t of b[2]) { if (t.g !== g - 1) t.v = true; t.g = g; L.push(t); } } return L;
   }
   /* 被牆擋住的樹排到名單後段：主鏡頭只畫前段，影子與倒影仍畫全部 */
   cull(C) {
-    let ch = false; for (const t of this.items) { const r = this.R * t.s, v = !C || C.seen(t.x - r, t.z - r, t.x + r, t.z + r, t.y + this.H * t.s); if (v !== t.v) { t.v = v; t.k.dirty = ch = true; } } if (!ch) return; this.last.x = 1e9;
-    for (const F of this.far) { if (!F.dirty) continue; F.dirty = false; const M = F.L.instanceMatrix, K = F.L.instanceColor; let n = 0; for (const w of [true, false]) { for (const t of F.l) if (t.v === w) { M.array.set(t.m.elements, n * 16); K.array[n * 3] = t.c.r; K.array[n * 3 + 1] = t.c.g; K.array[n * 3 + 2] = t.c.b; n++; } if (w) F.L.userData.nv = F.B.userData.nv = n; } M.needsUpdate = K.needsUpdate = true; }
+    if (!C) { for (const t of this.items) t.v = true; this.stale(); return; } let ch = false; for (const t of this.local(C.q)) { const r = this.R * t.s, v = !C || C.seen(t.x - r, t.z - r, t.x + r, t.z + r, t.y + this.H * t.s); if (v !== t.v) { t.v = v; ch = true; } } if (!ch) return; this.stale();
     if (C && this.k) this.update(C.q, this.k);   // 名單當幀補排，免得瞬移後第一幀缺樹
   }
-  ranges(s) { const d0 = this.D[0] * s, d1 = this.D[1] * s, b0 = d0 * .16, b1 = d1 * .14; return [[-2, -1, d0 - b0, d0], [d0 - b0, d0, d1 - b1, d1], [d1 - b1, d1, 1e6, 1e6 + 1]]; }
-  reach(s) { const [d0, d1] = this.D; this.dyn.forEach((d, i) => { d.r = (i ? d1 : d0) * s + 4; d.lo = i ? d0 * s * .84 - 4 : -1; }); }
+  ranges(s) { const [d0, d1, d2] = this.D.map(d => d * s), b0 = d0 * .16, b1 = d1 * .14, b2 = d2 * .12; return [[-2, -1, d0 - b0, d0], [d0 - b0, d0, d1 - b1, d1], [d1 - b1, d1, d2 - b2, d2]]; }
+  reach(s) { const [d0, d1, d2] = this.D.map(d => d * s); this.dyn.forEach((d, i) => { const m = d.st + 2, r = [d0, d1, d2][i] + m, l = i ? (i > 1 ? d1 * .86 : d0 * .84) - m : -1; d.r2 = r * r; d.l2 = l > 0 ? l * l : -1; }); }
   /* 飛高時三級樹的分界一起收近 */
-  scale(s) { if (s === this.sc) return; this.sc = s; const R = this.ranges(s); this.G.forEach((g, i) => { for (const e of [g.leaf, g.bark]) { const a = e.attributes.aLod; a.array.set(R[i]); a.needsUpdate = true; } }); this.reach(s); this.last.x = 1e9; }
-  cell(a, b) { for (const g of this.G) { const e = g.leaf.attributes.aCell; e.array[0] = a; e.array[1] = b; e.needsUpdate = true; } }
+  scale(s) { if (s === this.sc) return; this.sc = s; const R = this.ranges(s); this.G.forEach((g, i) => { for (const e of [g.leaf, g.bark]) { const a = e.attributes.aLod; a.array.set(R[i]); a.needsUpdate = true; } }); this.reach(s); this.stale(); }
+  cell(a, b) { this.cv = [a, b]; for (const g of this.G) { const e = g.leaf.attributes.aCell; e.array[0] = a; e.array[1] = b; e.needsUpdate = true; } }
+  static fit(k) { return k < .62 ? .58 : k < .8 ? .76 : 1; }
   update(p, k) {
-    this.k = k; this.scale(k < .62 ? .58 : k < .8 ? .76 : 1); if (this.last.distanceToSquared(p) < 4) return; this.last.copy(p);
-    for (const d of this.dyn) { let n = 0; const M = d.L.instanceMatrix, K = d.L.instanceColor, r2 = d.r * d.r, l2 = d.lo > 0 ? d.lo * d.lo : -1; for (const w of [true, false]) { for (const t of this.items) { if (t.v !== w) continue; const x = t.x - p.x, y = t.y - p.y, z = t.z - p.z, q = x * x + y * y + z * z; if (q > r2 || q < l2) continue; M.array.set(t.m.elements, n * 16); K.array[n * 3] = t.c.r; K.array[n * 3 + 1] = t.c.g; K.array[n * 3 + 2] = t.c.b; n++; } if (w) d.L.userData.nv = d.B.userData.nv = n; }
-      d.L.count = d.B.count = d.L.userData.na = d.B.userData.na = n; d.L.visible = d.B.visible = n > 0; if (n) { M.clearUpdateRanges(); M.addUpdateRange(0, n * 16); M.needsUpdate = true; K.clearUpdateRanges(); K.addUpdateRange(0, n * 3); K.needsUpdate = true; } }
+    this.k = k; this.scale(Grove.fit(k)); const V = GG.view, turn = this.vd.dot(V.d) < .9925 || Math.abs(this.vh - V.h) > .03, due = turn ? this.dyn : this.dyn.filter(d => d.p.distanceToSquared(p) > d.st * d.st); if (!due.length) return; if (turn) { this.vd.copy(V.d); this.vh = V.h; }
+    const dx = this.vd.x, dy = this.vd.y, dz = this.vd.z, cm = Math.cos(Math.min(3.1, this.vh + .19)), put = (d, t) => { const n = d.n++; d.L.instanceMatrix.array.set(t.m.elements, n * 16); const K = d.L.instanceColor.array; K[n * 3] = t.c.r; K[n * 3 + 1] = t.c.g; K[n * 3 + 2] = t.c.b; };
+    let mx = 0; for (const d of due) { d.p.copy(p); d.n = 0; d.o.length = 0; mx = Math.max(mx, d.r2); }
+    for (const t of this.local(p)) {
+      const x = t.x - p.x, y = t.y - p.y, z = t.z - p.z, q = x * x + y * y + z * z; if (q > mx) continue; let c = -1;
+      for (const d of due) { if (q > d.r2 || q < d.l2) continue; if (c < 0) { const h = this.H * t.s * .5, r = Math.max(h, this.R * t.s) + 2, a = x * dx + z * dz, b = (y + h) * dy; c = t.v && (q < 400 || a + Math.abs(b) > cm * Math.sqrt(q) - r) ? 1 : 0; } if (c) put(d, t); else d.o.push(t); }
+    }
+    for (const d of due) { const L = d.L, B = d.B; L.userData.nv = B.userData.nv = d.n; for (const t of d.o) put(d, t); d.o.length = 0; const n = d.n; L.count = B.count = L.userData.na = B.userData.na = n; L.visible = B.visible = n > 0; if (n) for (const [a, w] of [[L.instanceMatrix, 16], [L.instanceColor, 3]]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * w); a.needsUpdate = true; } }
   }
 }
 GG.Grove = Grove;
 
 GG.buildFlora = function (q) {
-  const T = GG.T, M = GG.M, F = GG.FLORA, D = [27 * q.lod, 96 * q.lod], few = q.key === 'low' ? .5 : q.key === 'mid' ? .75 : 1; GG.FL = {};
+  const T = GG.T, M = GG.M, F = GG.FLORA, D = [27 * q.lod, 96 * q.lod, 96 * q.lod + 90 * Math.min(1.6, q.lod)], few = q.key === 'low' ? .5 : q.key === 'mid' ? .75 : 1; GG.FL = {};
   const S = (p, kind, o) => GG.patch(new THREE.MeshStandardMaterial(Object.assign({ vertexColors: true, metalness: 0 }, p)), kind, o), rep = (t, a) => { t = t.clone(); t.repeat.set(a, a); t.needsUpdate = true; return t; };
   M.barks = {}; for (const b of ['locust', 'cypress', 'pine', 'lace', 'cherry']) { const t = T.bark && T.bark[b]; M.barks[b] = c => S(Object.assign({ roughness: .93, color: c }, t ? { map: t[0], normalMap: t[1], normalScale: new THREE.Vector2(1, 1) } : {}), 'wall', { key: 'bark' + (t ? 1 : 0), vpars: F.bvpars, vert: F.bvert, pars: 'varying vec2 vFd;', color: F.fade + (t ? '' : 'diffuseColor.rgb*=.34*(.6+gN(vec2((vWP.x+vWP.z)*9.,vWP.y*1.4))*.7);') + 'diffuseColor.rgb*=.80+gF(vWP.xz*.9+vWP.y*.4)*.36;' }); }
   for (const k in KINDS) {
-    if (KINDS[k].f && !(GG.yardOn = q.trees >= 1)) continue; const K = KINDS[k], f = FORM[K.f || k], uC2 = { value: new THREE.Color(1, 1, 1) }, lm = S({ map: T.leaves, alphaTest: .42, side: THREE.DoubleSide, roughness: .62, alphaToCoverage: q.msaa > 0 }, 'leaf', { key: 'leaf', uniforms: { tLN: { value: T.leavesN }, uC2 } }), bm = M.barks[K.b](K.bc); K.lm = lm; K.uC2 = uC2;
+    const K = KINDS[k], f = FORM[K.f || k], uC2 = { value: new THREE.Color(1, 1, 1) }, lm = S({ map: T.leaves, alphaTest: .42, side: THREE.DoubleSide, roughness: .62, alphaToCoverage: q.msaa > 0 }, 'leaf', { key: 'leaf', uniforms: { tLN: { value: T.leavesN }, uC2 } }), bm = M.barks[K.b](K.bc); K.lm = lm; K.uC2 = uC2;
     for (let v = 0; v < K.v; v++) {
       const R = GG.rng(k.length * 131 + 7 + v * 977), t = grow(f.lv, R, f.len * (v ? .9 : 1), f.r * (v ? 1.12 : 1)), nl = t.tips.length, o = { asp: k === 'willow' ? 1.15 : 1, flatf: k === 'pine' ? 1.3 : 1 }, m0 = few, m1 = Math.min(1, 460 * few / nl), m2 = Math.min(1, 120 * Math.sqrt(few) * (K.far || 1) / nl), G = k === 'willow' ? [m0, m1 * .55, m2 * .7] : [m0, m1, m2], gr = a => Math.pow(m0 / a, .42);
-      const sd = (a, st) => { a.step = st; return a; }, geo = [{ leaf: leaves(t.tips, GG.rng(5), G[0], few < 1 ? 1.12 : 1, o), bark: bark(t.wood, q.key === 'low' ? [9, 5, 3, 3] : q.taa ? [18, 8, 5, 3] : [14, 6, 4, 3], f.bark) }, { leaf: leaves(t.tips, GG.rng(5), G[1], gr(G[1]) * (few < 1 ? 1.12 : 1), o), bark: bark(t.wood, sd(k === 'sabina' ? [7, 3, 0, 0] : [9, 5, 3, 0], 2), f.bark) }, { leaf: leaves(t.tips, GG.rng(5), G[2], gr(G[2]) * 1.28, o), bark: bark(t.wood, sd(K.far ? [3, 0, 0, 0] : /cypress|sabina|pine/.test(k) ? [4, 0, 0, 0] : [4, 3, 0, 0], 4), f.bark) }];
-      GG.SC['F_' + k + v] = new Grove(k, geo, lm, bm, D);
+      const sd = (a, st) => { a.step = st; return a; }, geo = [{ leaf: leaves(t.tips, GG.rng(5), G[0], few < 1 ? 1.12 : 1, o), bark: bark(t.wood, q.key === 'low' ? [9, 5, 3, 3] : q.taa ? [18, 8, 5, 3] : [14, 6, 4, 3], f.bark) }, { leaf: leaves(t.tips, GG.rng(5), G[1], gr(G[1]) * (few < 1 ? 1.12 : 1), o), bark: bark(t.wood, k === 'cypress' ? sd([7, 3, 0, 0], 3) : sd(k === 'sabina' ? [7, 3, 0, 0] : q.taa ? [9, 5, 3, 0] : [8, 4, 3, 0], q.taa ? 2 : 3), f.bark) }, { leaf: leaves(t.tips, GG.rng(5), G[2], gr(G[2]) * 1.28, o), bark: bark(t.wood, sd(K.far ? [3, 0, 0, 0] : /cypress|sabina|pine/.test(k) ? [4, 0, 0, 0] : [4, 3, 0, 0], 4), f.bark) }];
+      const g = GG.SC['F_' + k + v] = new Grove(k, geo, lm, bm, D); g.uC2 = uC2;
     }
   }
   // 樹池石框
@@ -174,13 +185,13 @@ GG.buildFlora = function (q) {
 const tm = new THREE.Matrix4(), tq = new THREE.Quaternion(), tv = new THREE.Vector3(), ts = new THREE.Vector3(), Yax = new THREE.Vector3(0, 1, 0);
 GG.treePos = [];
 GG.plantTree = function (k, x, y, z, R, s, wd) {
-  s = (s || 1) * (.80 + R() * .42); wd = s * (wd || 1); tq.setFromAxisAngle(Yax, R() * 6.283); tm.compose(tv.set(x, y, z), tq, ts.set(wd * (.92 + R() * .16), s, wd * (.92 + R() * .16))); const v = .86 + R() * .28, e = GG.splatAt(x, z); GG.SC['F_' + k + (R() * KINDS[k].v | 0)].add(tm.clone(), new THREE.Color(v * (1 + (R() - .5) * .12), v, v * (1 + (R() - .5) * .10))); GG.treePos.push([x, z, k, s]);
-  if (y < .5 && e && e[0] < 90 && e[2] < 90) { GG.SC.pit.add(new THREE.Matrix4().makeTranslation(x, y, z)); GG.pits.push([x, z]); } if (y < 60) GG.PH.boxes.push([x - .28, z - .28, x + .28, z + .28, y - 1, y + 3]);
+  s = (s || 1) * (.80 + R() * .42); wd = s * (wd || 1); tq.setFromAxisAngle(Yax, R() * 6.283); tm.compose(tv.set(x, y, z), tq, ts.set(wd * (.92 + R() * .16), s, wd * (.92 + R() * .16))); const v = .86 + R() * .28, e = GG.splatAt(x, z); GG.SC['F_' + k + (R() * KINDS[k].v | 0)].add(tm.clone(), new THREE.Color(v * (1 + (R() - .5) * .12), v, v * (1 + (R() - .5) * .10))); if (Math.abs(x) < 520 && z > -1300 && z < 1130) GG.treePos.push([x, z, k, s]);
+  if (y < .5 && e && e[0] < 90 && e[2] < 90) { GG.SC.pit.add(new THREE.Matrix4().makeTranslation(x, y, z)); GG.pits.push([x, z]); } if (y < 60 && (!GG.inWalk || GG.inWalk(x, z, -3))) GG.PH.boxes.push([x - .28, z - .28, x + .28, z + .28, y - 1, y + 3]);
 };
 
 /* ---------- 四季 ---------- */
 GG.setSeason = function (s) {
-  for (const k in KINDS) { const K = KINDS[k]; if (!K.lm) continue; const a = new THREE.Color(K.col[s]), b = new THREE.Color(K.c2[s]), c = K.c[s] || K.c.d; K.lm.color.copy(a).multiplyScalar(k === 'bloom' && s === 'spring' ? 1.15 : 1.5); K.uC2.value.setRGB(b.r / a.r, b.g / a.g, b.b / a.b); for (let v = 0; v < K.v; v++) { const g = GG.SC['F_' + k + v]; if (g && g.dyn) g.cell(c[0], c[1]); } }
+  for (const k in KINDS) { const K = KINDS[k]; if (!K.lm) continue; const a = new THREE.Color(K.col[s]), b = new THREE.Color(K.c2[s]), c = K.c[s] || K.c.d; K.lm.color.copy(a).multiplyScalar(k === 'bloom' && s === 'spring' ? 1.15 : 1.5); K.uC2.value.setRGB(b.r / a.r, b.g / a.g, b.b / a.b); for (let v = 0; v < K.v; v++) { const g = GG.SC['F_' + k + v]; if (g && g.dyn) g.cell(c[0], c[1]); } } if (GG.CARDS && GG.app) GG.CARDS.bake(GG.app.R.r);
   const ph = GG.T.photo, g = (ph ? { spring: [.76, .86, .50], summer: [.60, .72, .42], autumn: [.94, .90, .58], winter: [1, .96, .86] } : { spring: [.92, 1.05, .62], summer: [.70, .95, .50], autumn: [1.15, .98, .58], winter: [1.05, .94, .72] })[s]; U.uGrassC.value.setRGB(...g); U.uDry.value = { spring: .15, summer: 0, autumn: .42, winter: 1 }[s]; U.uLit.value = { spring: 0, summer: 0, autumn: 1, winter: .22 }[s]; U.uCan.value.setRGB(...{ spring: [.150, .235, .060], summer: [.062, .130, .034], autumn: [.255, .180, .042], winter: [.2, .16, .12] }[s]); U.uCan2.value.setRGB(...{ spring: [.095, .165, .045], summer: [.090, .150, .040], autumn: [.095, .120, .038], winter: [.2, .16, .12] }[s]); U.uBare.value = s === 'winter' ? 1 : 0;
   if (GG.lotus) GG.lotus.visible = s === 'summer' || s === 'autumn'; if (GG.lotusF) GG.lotusF.visible = s === 'summer'; if (GG.lotusMat) GG.lotusMat.color.set(s === 'summer' ? 0x5c9a4a : 0x9a8848); if (GG.turf) GG.turf.season(s);
 };

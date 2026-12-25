@@ -1,5 +1,5 @@
 /* 紫禁城 · shadow：多級日影。各級畫進同一張深度圖集，只佔一個取樣器；
-   近級只管腳邊、末級覆蓋全城，視點移動或日頭改變時才重繪。
+   近級只管腳邊、末級覆蓋全城（出了宮城就跟著移過去），視點移動或日頭改變時才重繪。
    高畫質以「先找遮擋物、再依距離放寬」的方式讓影子近清遠柔。 */
 (function () {
 'use strict';
@@ -51,8 +51,8 @@ GG.CSM = class {
     this.mat = new THREE.MeshDepthMaterial({ side: THREE.DoubleSide }); this.mat.colorWrite = false; this.mat.polygonOffset = true; this.mat.polygonOffsetFactor = 1.1; this.mat.polygonOffsetUnits = 2; this.leaf = null; this.folk = GG.folkDepth ? GG.folkDepth(this.mat) : null; this.want = this.c.map(() => [new V3(), 0]); this.t = 0;
   }
   /* 投影者以圖層標記：1 不透明、2 葉片、4 人物（帶姿勢）。須在場景變動後呼叫 */
-  /* 圖層：1 各級都畫；5 瓦當門釘等小件，只進最近兩級；6 望柱脊獸等中件，不進最遠一級；2 樹葉；4 人物 */
-  tag() { this.scene.traverse(o => { if (!o.isMesh) return; for (const l of [1, 2, 4, 5, 6]) o.layers.disable(l); if (!o.castShadow) return; let l = 1; if (o.userData.folk && this.folk) l = 4; else if (o.userData.leaf) l = 2; else if (o.isInstancedMesh) { const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); const r = g.boundingSphere.radius; l = r < .36 ? 5 : r < 1.3 ? 6 : 1; } o.layers.enable(l); }); }
+  /* 圖層：1 各級都畫；5 瓦當門釘等小件，只進最近兩級；6 望柱脊獸等中件，不進最遠一級；2 樹葉；3 遠樹面片；4 人物 */
+  tag() { this.scene.traverse(o => { if (!o.isMesh) return; for (const l of [1, 2, 3, 4, 5, 6]) o.layers.disable(l); if (!o.castShadow) return; let l = 1; if (o.userData.folk && this.folk) l = 4; else if (o.userData.leaf) l = 2; else if (o.userData.card) l = 3; else if (o.isInstancedMesh) { const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); const r = g.boundingSphere.radius; l = r < .36 ? 5 : r < 1.3 ? 6 : 1; } o.layers.enable(l); }); }
   allDue() { for (const c of this.c) c.due = true; }
   place(i, focus, R, K) {
     const c = this.cam[i], [rx, ry, s] = this.rect[i], last = i === this.n - 1 && this.n > 1, far = last ? 2600 : 700, tx = 2 * R / s; c.left = -R; c.right = R; c.top = R; c.bottom = -R; c.near = 1; c.far = far; c.updateProjectionMatrix();
@@ -63,13 +63,13 @@ GG.CSM = class {
   }
   draw(i) {
     const r = this.r, sc = this.scene, [x, y, s] = this.rect[i], c = this.cam[i], ov = sc.overrideMaterial, ac = r.autoClear, rt = r.getRenderTarget(); this.rt.viewport.set(x, y, s, s); this.rt.scissor.set(x, y, s, s); r.setRenderTarget(this.rt); r.autoClear = false; r.clear(); sc.overrideMaterial = this.mat; c.layers.set(1); if (i < this.n - 1) { c.layers.enable(6); if (i < 2) c.layers.enable(5); } r.render(sc, c);
-    if (this.leaf) { sc.overrideMaterial = this.leaf; c.layers.set(2); r.render(sc, c); } if (this.folk && GG.folkOn) { sc.overrideMaterial = this.folk; c.layers.set(4); r.render(sc, c); } sc.overrideMaterial = ov; r.autoClear = ac; r.setRenderTarget(rt); this.c[i].due = false;
+    if (this.leaf) { sc.overrideMaterial = this.leaf; c.layers.set(2); r.render(sc, c); } if (GG.CARDS) { sc.overrideMaterial = GG.CARDS.depth; c.layers.set(3); r.render(sc, c); } if (this.folk && GG.folkOn) { sc.overrideMaterial = this.folk; c.layers.set(4); r.render(sc, c); } sc.overrideMaterial = ov; r.autoClear = ac; r.setRenderTarget(rt); this.c[i].due = false;
   }
   /* 每幀：決定各級中心與半徑；一幀最多重繪一級，除非全部過期 */
   update(cam, dir, hy, K, live) {
     const p = cam.position, q = this.q, n = this.n, gd = dir.y < -.04 ? hy / -dir.y : 1e9; let best = -1, bs = 0, all = this.c.every(c => c.due); this.t++;
     for (let i = 0; i < n; i++) {
-      const c = this.c[i], w = this.want[i]; if (i === n - 1 && n > 1) { w[0].set(0, 0, -90); w[1] = 590; }
+      const c = this.c[i], w = this.want[i]; if (i === n - 1 && n > 1) { const f = this.fz || (this.fz = [0, -90]), X = p.x > 330 ? p.x - 330 : p.x < -330 ? p.x + 330 : 0, Z = -90 + (p.z > 330 ? p.z - 330 : p.z < -510 ? p.z + 510 : 0); if (Math.abs(X - f[0]) > 190 || Math.abs(Z - f[1]) > 190 || !X && f[0] && Math.abs(p.x) < 200 || Z === -90 && f[1] !== -90 && p.z < 200 && p.z > -380) { f[0] = X; f[1] = Z; } w[0].set(f[0], 0, f[1]); w[1] = 590; }
       else { const R = w[1] = Math.min(330, Math.max(q.csm[i], hy > 6 ? (hy - 6) * [.42, 1.25, 2.9][Math.min(2, i + (n > 3 ? 0 : n > 2 ? 1 : 2))] : 0)), t = Math.min(R * .72, gd); w[0].copy(p).addScaledVector(dir, t); if (gd > 1e8) w[0].y = Math.min(w[0].y, p.y + R * .2); }
       const mv = c.f.distanceTo(w[0]) / Math.max(1, w[1]) / .15 + Math.abs(w[1] - c.R) / Math.max(1, c.R) / .15, sc = c.due ? 50 - i : mv > 1 ? mv : live && i === 0 && this.t % 2 === 0 ? .5 : 0; if (sc > bs) { bs = sc; best = i; }
     }
