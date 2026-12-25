@@ -94,7 +94,6 @@ E.wells = B => { for (const [x, z, k] of [[73.2, -332.2], [82.6, -394.4], [-82.0
 /* ---------- 盝頂長庫：四面黃瓦坡，中央平臺 ---------- */
 E.luding = function (B, x, z, W, D, n) {
   E.H(B, { x, z, face: 'e', W, D, n, m: 3, h: 5.2, base: .45, be: .7, dg: .3, r: .2, ov: 1.1, bh: .4, major: 0, d3: 0, porch: 0, roof: 'skirt', rise: 2.1, ro: { d: 3.9, H: 2.1, lu: 2, luCol: 0x86857f }, front: 'w', back: 'w', side: 'b', tile: 'Y', beasts: 3, sp: .26, lite: 1, stairs: [['s', 0, 5, {}]], lanterns: false });
-  B.begin(x, z); B.push().move(x, 0, z).rotY(PI / 2); const y = 7.75, a = W / 2 - 7; for (let u = -a; u < a; u += 6.2) { B.box('paint', u, y, -1.3, u + 4.4, y + .5, 1.3, C(0x9aa0a2), { f: 'nsewt' }); near(B, () => { for (let k = 1; k < 4; k++) B.box('paint', u + k * 1.1 - .03, y + .5, -1.3, u + k * 1.1 + .03, y + .54, 1.3, C(0x6f7577), { f: 'nsewt' }); }); } B.pop(); // 天窗
 };
 
 /* ---------- 金水河西段：低石帶、板橋 ---------- */
@@ -150,8 +149,6 @@ E.annex = function (B) {
   E.triGate(B, { x: -276.2, z: -434.4, w: 11.6, d: 5.0, ph: 4.3, H: 2.5, arches: [[-3.9, 1.8, 1.55], [0, 2.7, 1.9], [3.9, 1.8, 1.55]] });
   E.archGate(B, { x: -275.9, z: -459.1, w: 6.6, d: 3.2, ph: 4.4, ow: 2.4, hs: 2.0, plaque: '' }); for (const s of [-1, 1]) GG.glazeScreen(B, { x: -275.9 + s * 6.4, z: -458.8, L: 4.6, T: 1, h: 3.9, m: 'c', two: 1 });
   E.wells(B); E.hexwell(B, 216.05, -165.95); E.luding(B, -354.4, 38.5, 71.2, 14.3, 19); E.luding(B, -356.4, 187.6, 71.2, 11.7, 19); E.luding(B, -357.2, 322.5, 73.8, 11.1, 19);
-  // 西河沿文物醫院：灰瓦長房屋脊上嵌的玻璃天窗
-  for (const [x, z, l] of [[-351.3, -293.3, 50], [-351.5, -228.6, 50], [-351.4, -163.6, 42], [-351.4, -107.6, 42]]) { B.begin(x, z); B.push().move(x, 9.6, z); B.box('metal', -1.45, -.6, -l / 2, 1.45, .55, l / 2, C(0x5f7f8c), { f: 'nsewt' }); for (let k = 0; k <= 12; k++) { const q = -l / 2 + l * k / 12; B.box('paint', -1.5, -.6, q - .07, 1.5, .62, q + .07, C(0xc9ccc8), { f: 'nsewt' }); } B.box('paint', -1.55, .5, -l / 2 - .1, -1.38, .64, l / 2 + .1, C(0xc9ccc8), { f: 'nsewt' }); B.box('paint', 1.38, .5, -l / 2 - .1, 1.55, .64, l / 2 + .1, C(0xc9ccc8), { f: 'nsewt' }); B.pop(); }
   for (const c of GG.CROSS) E.slabBridge(B, c);
   const r = GG.rng(77); for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) E.timber(B, -262 + i * 9.5, 58 + j * 7.2, (r() - .5) * .16, 6.6, 5 + i * 3 + j);
   B.begin(-220, 66); for (let i = 0; i < 16; i++) { const x = -222 + (i % 4) * 3.4 + r() * .6, z = 60 + (i >> 2) * 3.2 + r() * .5, w = .9 + r() * .5, d = .6 + r() * .4, h = .5 + r() * .5; B.box('marble', x - w, 0, z - d, x + w, h, z + d, C(r() < .5 ? 0xe6e2d8 : 0xd3cdbf), { f: 'nsewt' }); GG.solid(B, x - w, z - d, x + w, z + d, 0, h); } GG.occupy(-217, 65, 16, 15);
