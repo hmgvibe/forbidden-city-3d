@@ -125,7 +125,7 @@ const build = function (B, x0, z0, x1, z1, h, t, o) {
 
 /* ---------- 隨牆門／琉璃門：沿局部 x 橫跨，門洞開敞 ---------- */
 GG.gate = function (B, o) {
-  const L = o.w, T = Math.max(1.5, o.d), h = o.h || 6, big = o.big === undefined ? T >= 2.6 && L > 4.6 : o.big, ow = o.ow || clamp(L * .46, 1.8, 4.2), ph = big ? h * .60 : h * .66, oh = Math.min(ph - .25, ow * 1.18 + .4), tile = o.tile || 'Y', X = L / 2 - (big ? .35 : .1), Z = big ? Math.min(T / 2 - .3, 1.5) : Math.min(T / 2, .9);
+  const ow = o.ow || clamp(o.w * .46, 1.8, 4.2), L = Math.max(o.w, ow + .9), T = Math.max(1.5, o.d), h = o.h || 6, big = o.big === undefined ? T >= 2.6 && L > 4.6 : o.big, ph = big ? h * .60 : h * .66, oh = Math.min(ph - .25, ow * 1.18 + .4), tile = o.tile || 'Y', X = L / 2 - (big ? .35 : .1), Z = big ? Math.min(T / 2 - .3, 1.5) : Math.min(T / 2, .9);
   B.begin(o.x, o.z); B.push().move(o.x, o.y || 0, o.z).rotY(o.rot || 0);
   for (const s of [-1, 1]) { const a = s < 0 ? -X : ow / 2, b = s < 0 ? -ow / 2 : X; B.box('marble', a - .05, 0, -Z - .08, b + .05, .8, Z + .08, C(0xefece4), { f: 'nsewt' }); B.box('plaster', a, .8, -Z, b, ph, Z, C(RED), { f: 'nsew' }); GG.solid(B, a, -Z, b, Z, 0, h, ph);
     if (big) for (const q of [1, -1]) { const m = (a + b) / 2, r = Math.min((b - a) * .33, .7), y = ph * .55; GG.inst(B, 'boss', m, y, q * Z, [r * q * .69, r * .9, 0], [-r * q * .69, r * .9, 0], [0, 0, q * r]); } }

@@ -50,9 +50,11 @@ GG.Render = class {
   buildSD() {
     this.ao = sm({ tD: v(null), uP: m4(), uPI: m4(), uR: v2(), uRad: v(1.5) }, `
       varying vec2 vUv; uniform sampler2D tD; uniform mat4 uP,uPI; uniform vec2 uR; uniform float uRad;
-      vec3 vp(vec2 u){ float z=textureLod(tD,u,0.).r; vec4 p=uPI*vec4(u*2.-1.,z*2.-1.,1.); return p.xyz/p.w; }
-      void main(){ float z=textureLod(tD,vUv,0.).r; if(z>=.99999){ gl_FragColor=vec4(1.); return; } vec3 p=vp(vUv); vec2 e=1./uR;
-        vec3 l=p-vp(vUv-vec2(e.x,0.)), r=vp(vUv+vec2(e.x,0.))-p, d=p-vp(vUv-vec2(0.,e.y)), u=vp(vUv+vec2(0.,e.y))-p; vec3 dx=abs(l.z)<abs(r.z)?l:r, dy=abs(d.z)<abs(u.z)?d:u; vec3 n=normalize(cross(dx,dy));
+      /* 半解析度的取樣點落在四個像素的交點上，進位方向不定會在平面上生出橫紋：改為指定像素，並以該像素中心還原位置 */
+      ivec2 px(vec2 u){ ivec2 s=textureSize(tD,0); return clamp(ivec2(floor(u*vec2(s)+.01)),ivec2(0),s-1); }
+      vec3 vp(vec2 u){ ivec2 i=px(u); vec2 c=(vec2(i)+.5)/vec2(textureSize(tD,0)); vec4 p=uPI*vec4(c*2.-1.,texelFetch(tD,i,0).r*2.-1.,1.); return p.xyz/p.w; }
+      void main(){ float z=texelFetch(tD,px(vUv),0).r; if(z>=.99999){ gl_FragColor=vec4(1.); return; } vec3 p=vp(vUv); vec2 e=1./uR;
+        vec3 l=p-vp(vUv-vec2(e.x,0.)), r=vp(vUv+vec2(e.x,0.))-p, d=p-vp(vUv-vec2(0.,e.y)), u=vp(vUv+vec2(0.,e.y))-p; vec3 dx=vUv.x+e.x>=1.||(vUv.x>e.x&&abs(l.z)<abs(r.z))?l:r, dy=vUv.y+e.y>=1.||(vUv.y>e.y&&abs(d.z)<abs(u.z))?d:u; vec3 n=normalize(cross(dx,dy)); /* 畫面邊緣只有單側鄰點 */
         float dist=-p.z; float rad=uRad*uP[1][1]*.5/dist; rad=clamp(rad,.004,.16); float phi=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))*6.2832; float o=0.;
         for(int i=0;i<12;i++){ float f=(float(i)+.5)/12.; float a=phi+float(i)*2.39996; vec2 q=vUv+vec2(cos(a),sin(a)*uR.x/uR.y)*rad*f*vec2(uR.y/uR.x,uR.y/uR.x); vec3 s=vp(q)-p; float dd=dot(s,s); float k=dot(s,n)/sqrt(dd+1e-4); o+=max(0.,k-.10-.0006*dist)*smoothstep(uRad*uRad*2.6,0.,dd); }
         o=1.-o/12.*2.6; o=mix(o,1.,smoothstep(120.,420.,dist)); gl_FragColor=vec4(clamp(o,0.,1.),dist/2000.,0.,1.); }`);

@@ -1,5 +1,5 @@
 /* 紫禁城 · annex：對照照片補建的小品——弧牆八角門小樓（碧琳館、竹香館）、英華殿三券門、
-   奉先門外六角井亭、西華門兩側盝頂長庫、金水河西段的石帶與板橋、料場 */
+   奉先門外六角井亭、西華門兩側盝頂長庫、金水河西段的石帶與板橋 */
 (function () {
 'use strict';
 const GG = window.GG, C = GG.C, lerp = GG.lerp, PI = Math.PI, AT = GG.AT, W3 = [255, 255, 255], E = GG.build = GG.build || {};
@@ -108,13 +108,6 @@ E.slabBridge = function (B, c) {
   for (const s of [0, 1]) { const q = ax === 'x' ? [x0, s ? z1 - .3 : z0, x1, s ? z1 : z0 + .3] : [s ? x1 - .3 : x0, z0, s ? x1 : x0 + .3, z1]; B.box('marble', q[0], .05, q[1], q[2], .62, q[3], m, { f: 'nsewt' }); GG.solid(B, q[0], q[1], q[2], q[3], 0, .7); }
 };
 
-/* ---------- 料場：木料垛、石料 ---------- */
-E.timber = function (B, x, z, rot, L, seed) {
-  const r = GG.rng(seed || 3); B.begin(x, z); B.push().move(x, 0, z).rotY(rot); const R = .23; for (const k of [-1, 1]) B.box('paint', k * L * .32 - .12, 0, -1.6, k * L * .32 + .12, .16, 1.6, C(0x6b5340), { f: 'nsewt' });
-  for (let j = 0; j < 4; j++) for (let i = 0; i < 6 - j; i++) { const zc = (i - (5 - j) / 2) * R * 2.06, y = .16 + R + j * R * 1.76, l = L * (.88 + r() * .12), g = .82 + r() * .3, c = GG.mul(C(0xb08b62), g), n = 7; for (let k = 0; k < n; k++) { const a = k / n * 2 * PI, b = (k + 1) / n * 2 * PI, p = (u, t) => [u, y + R * Math.sin(t), zc + R * Math.cos(t)]; B.quad('paint', p(-l / 2, a), p(l / 2, a), p(l / 2, b), p(-l / 2, b), [0, 0, 1, 1], c, j === 3 ? 1 : .75); } for (const s of [-1, 1]) { const e = s * l / 2; for (let k = 0; k < 3; k++) { const t = [k * 2, k * 2 + 1, k * 2 + 2].map(v => v / 6 * 2 * PI), p = v => [e, y + R * Math.sin(v), zc + R * Math.cos(v)]; const q = [[e, y, zc], p(t[0]), p(t[1]), p(t[2])]; s > 0 ? B.quad('paint', q[0], q[3], q[2], q[1], [0, 0, 1, 1], C(0xd8bd92)) : B.quad('paint', q[0], q[1], q[2], q[3], [0, 0, 1, 1], C(0xd8bd92)); } } }
-  GG.solid(B, -L / 2, -1.5, L / 2, 1.5, 0, 1.7); B.pop(); GG.occupy(x, z, 5, 5);
-};
-
 /* 一併建造 */
 /* 景祺閣：兩層七間，下層四面出廊，二層平座迴廊；東側緊貼疊石假山，漢白玉小橋通二層 */
 E.jingqi = function (B) {
@@ -172,7 +165,5 @@ E.annex = function (B) {
   E.archGate(B, { x: -275.9, z: -459.1, w: 6.6, d: 3.2, ph: 4.4, ow: 2.4, hs: 2.0, plaque: '' }); for (const s of [-1, 1]) GG.glazeScreen(B, { x: -275.9 + s * 6.4, z: -458.8, L: 4.6, T: 1, h: 3.9, m: 'c', two: 1 });
   E.wells(B); E.hexwell(B, 216.05, -165.95); E.luding(B, -354.4, 38.5, 71.2, 14.3, 19); E.luding(B, -356.4, 187.6, 71.2, 11.7, 19); E.luding(B, -357.2, 322.5, 73.8, 11.1, 19);
   for (const c of GG.CROSS) E.slabBridge(B, c);
-  const r = GG.rng(77); for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) E.timber(B, -262 + i * 9.5, 58 + j * 7.2, (r() - .5) * .16, 6.6, 5 + i * 3 + j);
-  B.begin(-220, 66); for (let i = 0; i < 16; i++) { const x = -222 + (i % 4) * 3.4 + r() * .6, z = 60 + (i >> 2) * 3.2 + r() * .5, w = .9 + r() * .5, d = .6 + r() * .4, h = .5 + r() * .5; B.box('marble', x - w, 0, z - d, x + w, h, z + d, C(r() < .5 ? 0xe6e2d8 : 0xd3cdbf), { f: 'nsewt' }); GG.solid(B, x - w, z - d, x + w, z + d, 0, h); } GG.occupy(-217, 65, 16, 15);
 };
 })();

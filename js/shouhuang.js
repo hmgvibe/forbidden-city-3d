@@ -27,7 +27,7 @@ E.octaStele = function (B, x, z, R, name) {
   for (let k = 0; k < n; k++) {
     B.push().rotY((k + .5) * 2 * PI / n); GG.column(B, 0, rr, 0, h, .20, { bh: .5 }); GG.column(B, 0, r2 / cs, h + .3, h2, .16, { bh: .45, base: false }); B.pop();
     B.push().rotY(k * 2 * PI / n); band(R, h, .5, .42, k, .32); band(r2, h2, .45, .40, k + 1, .30);
-    if (k) GG.infill(B, k & 1 ? 'w' : 'd', -w + .2, w - .2, R - .02, 0, h - .5, {});
+    if (k) { GG.infill(B, k & 1 ? 'w' : 'd', -w + .2, w - .2, R - .02, 0, h - .5, {}); B.push().rotY(PI); GG.infill(B, k & 1 ? 'w' : 'd', -w + .2, w - .2, .10 - R, 0, h - .5, { lite: 1 }); B.pop(); } // 內外兩面
     B.box('paint', -w2 + .1, 5.42, r2 - .08, w2 - .1, h2 - .45, r2 + .04, C(0x8a2519), { f: 'ns', sky: .6 }); near(B, () => { const m = 5, q = (2 * w2 - .36) / m; for (let j = 0; j < m; j++) { const a = -w2 + .18 + j * q; B.box('gold', a + .05, 5.58, r2 + .04, a + q - .05, 5.61, r2 + .055, C(0xd9a040), { f: 'st' }); B.box('gold', a + .05, h2 - .60, r2 + .04, a + q - .05, h2 - .57, r2 + .055, C(0xd9a040), { f: 'sb' }); } });
     B.pop();
   }
