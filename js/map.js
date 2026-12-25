@@ -2,7 +2,7 @@
 (function () {
 'use strict';
 const GG = window.GG, clamp = GG.clamp, PI = Math.PI;
-const X0 = -980, Z0 = -1760, X1 = 620, Z1 = 1100, TAU = PI * 2;
+const X0 = -1330, Z0 = -1760, X1 = 620, Z1 = 1100, TAU = PI * 2;
 const COL = { pave: '#c9c2b3', city: '#a9a498', grass: '#8a9b63', water: '#5f8b95', stone: '#efeadf', roof: '#dba52e', green: '#4f8a5a', dark: '#4a4f52', gray: '#83807a', wall: '#a5382a', brick: '#7d7567' };
 function base(D, k) {
   const c = document.createElement('canvas'); c.width = (X1 - X0) * k; c.height = (Z1 - Z0) * k; const x = c.getContext('2d'); x.setTransform(k, 0, 0, k, -X0 * k, -Z0 * k);
@@ -11,6 +11,8 @@ function base(D, k) {
   // 城外：胡同四合院、三海與瓊華島
   for (const [a, b, w] of GG.cityLots || []) { const l = a - w / 2 + .8, W = w - 1.6, r = l + W; box(l, b - 32.6, r, b + 32.6, '#b9b3a6'); for (const [p, q, u, v] of [[l + 1, b + 27, r - 1, b + 32], [l + 5, b - 6, r - 5, b + 1.4], [l + 1, b + 6, l + 5.6, b + 16], [r - 5.6, b + 6, r - 1, b + 16], [l + 1, b - 21, l + 5.4, b - 12], [r - 5.4, b - 21, r - 1, b - 12], [l + 1, b - 31.5, r - 1, b - 25.4]]) { box(p, q, u, v, '#8d8a83'); x.fillStyle = 'rgba(40,36,30,.22)'; if (u - p > v - q) x.fillRect(p, (q + v) / 2, u - p, (v - q) / 2); else x.fillRect((p + u) / 2, q, (u - p) / 2, v - q); } }
   for (const P of GG.PARK || []) poly(P, COL.grass); for (const l of GG.LAKES || []) { poly(l.o, COL.water); for (const h of l.h) poly(h, COL.grass); }
+  { x.lineCap = 'butt'; x.lineJoin = 'round'; const S = GG.MAPL || [], ln = (P, w, f) => { x.strokeStyle = f; x.lineWidth = w; x.beginPath(); P.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.stroke(); }, disc = (a, b, r, f) => { x.fillStyle = f; x.beginPath(); x.arc(a, b, r, 0, TAU); x.fill(); }; if (S.length) { disc(-653.5, -646, 40.5, COL.brick); disc(-653.5, -646, 38, COL.pave); box(-652.5, -986, -613.5, -947, COL.wall); box(-649, -982, -617, -951, COL.stone); }
+    for (const [P, w, k, br] of S) { if (br) ln(P, w + 1.6, 'rgba(60,44,24,.45)'); ln(P, w, k === 'wall' ? COL.wall : k === 'pave' ? COL.pave : COL.stone); } if (S.length) { disc(-633, -966.6, 9, '#fffdf6'); disc(-633, -966.6, 3.2, '#d9d2c2'); disc(-671, -279, 8, COL.roof); } }
   for (const b of D.city) if (b[6]) { x.save(); x.translate(b[0], b[1]); x.rotate((b[4] || 0) * PI / 180); x.fillStyle = COL.roof; x.fillRect(-b[2] / 2, -b[3] / 2, b[2], b[3]); x.restore(); }
   box(-394, -590, 394, 407, COL.pave); box(-100, 407, 100, 800, COL.pave); box(-212, -1220, 215, -684, COL.grass); box(-20, -735, 24, -684, COL.pave); box(-32, -1220, 42, -1095, COL.pave);
   for (let i = 0; i < 9; i++) { x.fillStyle = `rgba(66,88,48,${.09})`; x.beginPath(); x.ellipse(2, -850, 200 - i * 17, 95 - i * 9, 0, 0, TAU); x.fill(); }
@@ -48,7 +50,7 @@ GG.Map = class {
     const [ax, ay] = this.to(this.p.x, this.p.z); this.arrow(x, clamp(ax, 14, a.r - 14), clamp(ay, 76, a.b - 14), this.yaw, 10);
   }
   zoom(f, px, py) { const [x, z] = this.from(px, py); this.s = clamp(this.s * f, .35, 7); const [q, r] = this.from(px, py); this.cx += x - q; this.cz += z - r; this.lim(); this.draw(); }
-  lim() { this.cx = clamp(this.cx, -460, 460); this.cz = clamp(this.cz, -1230, 760); }
+  lim() { this.cx = clamp(this.cx, -1230, 520); this.cz = clamp(this.cz, -1690, 1030); }
   bind() {
     const c = this.cv, P = new Map(); let mv = 0, pd = 0; c.addEventListener('pointerdown', e => { try { c.setPointerCapture(e.pointerId); } catch (q) { /* 無 */ } P.set(e.pointerId, [e.clientX, e.clientY]); if (P.size === 1) mv = 0; pd = 0; c.style.cursor = 'grabbing'; });
     c.addEventListener('pointermove', e => { const o = P.get(e.pointerId); if (!o) { const h = this.at(e.clientX, e.clientY); c.style.cursor = h ? 'pointer' : 'grab'; return; } const dx = e.clientX - o[0], dy = e.clientY - o[1]; P.set(e.pointerId, [e.clientX, e.clientY]); mv += Math.abs(dx) + Math.abs(dy); if (P.size === 1) { if (mv > 6) { this.cx -= dx / this.s; this.cz -= dy / this.s; this.lim(); this.draw(); } } else { const v = [...P.values()], l = Math.hypot(v[0][0] - v[1][0], v[0][1] - v[1][1]); if (pd) this.zoom(l / pd, (v[0][0] + v[1][0]) / 2, (v[0][1] + v[1][1]) / 2); pd = l; mv = 99; } });

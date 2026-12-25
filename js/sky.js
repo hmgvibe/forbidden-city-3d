@@ -33,7 +33,7 @@ function sample(alt) {
 }
 
 const SKY_FS = `
-varying vec3 vD; uniform vec3 uZen,uHor,uSunC,uSunD,uMoonD,uGround,uFogC; uniform float uNt,uT,uCloud,uStar,uSunVis,uEnv,uOver,uMtn; uniform sampler2D tCl; uniform vec3 uFogS;
+varying vec3 vD; uniform vec3 uZen,uHor,uSunC,uSunD,uMoonD,uGround,uFogC; uniform float uNt,uT,uCloud,uStar,uSunVis,uDisc,uEnv,uOver,uMtn; uniform sampler2D tCl; uniform vec3 uFogS;
 ${GG.GLSL.NOISE}
 float fb(vec2 p){ float a=.5,s=0.; for(int i=0;i<5;i++){ s+=a*gN(p); p=p*2.03+vec2(17.1,9.2); a*=.5; } return s; }
 void main(){
@@ -44,7 +44,7 @@ void main(){
     // 星與月
     if(uStar>0.){ vec3 q=d*170.; vec3 ip=floor(q); vec3 fp=fract(q)-.5; float r=gHash(ip.xy+ip.z*37.1); float s=smoothstep(.985,1.,r)*smoothstep(.30,.02,length(fp)); c+=vec3(.9,.95,1.1)*s*uStar*(1.+.6*sin(uT*2.+r*400.))*smoothstep(.02,.25,h)*1.4; }
     float md=dot(d,uMoonD); if(uStar>0.&&md>.9){ float disc=smoothstep(.99986,.99992,md); vec2 mp=(d-uMoonD).xy*160.; float tx=.78+.3*fb(mp*1.2+3.); c+=vec3(1.,.97,.88)*disc*3.2*tx*uStar; c+=vec3(.5,.62,.85)*(pow(max(md,0.),900.)*.35+pow(max(md,0.),60.)*.08)*uStar; }
-    c+=uSunC*smoothstep(.99985,.99994,sd)*22.*uSunVis;
+    c+=uSunC*smoothstep(.99985,.99994,sd)*22.*uSunVis*uDisc;
   }
   // 雲：高檔畫質以 2.5 維切片步進，有底有頂；其餘用單層
   #ifdef HDC
@@ -73,7 +73,7 @@ const SKY_VS = 'varying vec3 vD; void main(){ vD=position; vec4 p=projectionMatr
 GG.Sky = class {
   constructor(renderer, scene, q) {
     this.r = renderer; this.scene = scene; this.q = q;
-    const u = () => ({ uZen: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uSunC: { value: new THREE.Color() }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uMoonD: { value: new THREE.Vector3(0, .5, -.8) }, uGround: { value: new THREE.Color() }, uFogC: { value: new THREE.Color() }, uNt: { value: 0 }, uT: { value: 0 }, uCloud: { value: .4 }, uStar: { value: 0 }, uSunVis: { value: 1 }, uEnv: { value: 0 }, uOver: { value: 0 }, uMtn: { value: 1 }, tCl: { value: GG.T && GG.T.cloud || null }, uFogS: { value: new THREE.Color() } });
+    const u = () => ({ uDisc: { value: 1 }, uZen: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uSunC: { value: new THREE.Color() }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uMoonD: { value: new THREE.Vector3(0, .5, -.8) }, uGround: { value: new THREE.Color() }, uFogC: { value: new THREE.Color() }, uNt: { value: 0 }, uT: { value: 0 }, uCloud: { value: .4 }, uStar: { value: 0 }, uSunVis: { value: 1 }, uEnv: { value: 0 }, uOver: { value: 0 }, uMtn: { value: 1 }, tCl: { value: GG.T && GG.T.cloud || null }, uFogS: { value: new THREE.Color() } });
     const mk = env => { const m = new THREE.ShaderMaterial({ uniforms: u(), vertexShader: SKY_VS, fragmentShader: SKY_FS, side: THREE.BackSide, depthWrite: false, depthTest: true, fog: false, defines: !env && q.taa && GG.T.cloud ? { HDC: q.key === 'ultra' ? 18 : 11 } : {} }); m.uniforms.uEnv.value = env; return m; };
     const g = new THREE.SphereGeometry(1, 48, 32);
     this.dome = new THREE.Mesh(g, mk(0)); this.dome.frustumCulled = false; this.dome.renderOrder = 1000; this.dome.name = 'sky'; scene.add(this.dome);
