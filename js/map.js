@@ -19,7 +19,8 @@ function base(D, k) {
   // 中軸御路與三臺
   box(-1.7, 280, 1.7, 760, COL.stone); box(-1.7, -204, 1.7, 230, COL.stone); box(-1.7, -684, 1.7, -400, COL.stone); for (const [a, b, c2, d] of [[-64, -34, 64, 40], [-43, -160, 43, 80], [-60, -152, 60, -98], [-30, -402, 30, -206], [-34, 200, 34, 232]]) box(a, b, c2, d, COL.stone);
   // 牆
-  x.lineCap = 'butt'; x.strokeStyle = COL.wall; D.s.forEach((s, i) => { if (GG.NOWALL && GG.NOWALL.has(i)) return; x.lineWidth = 1.7; x.beginPath(); x.moveTo(s[0], s[1]); x.lineTo(s[2], s[3]); x.stroke(); });
+  for (const [a, b, w, d] of D.w) { const p = Math.max(w, 1.7) / 2, q = Math.max(d, 1.7) / 2; box(a - p, b - q, a + p, b + q, COL.wall); }
+  x.lineCap = 'butt'; x.strokeStyle = COL.wall; D.s.forEach((s, i) => { if (GG.NOWALL && GG.NOWALL.has(i)) return; x.lineWidth = Math.max(1.7, s[5] || 0); x.beginPath(); x.moveTo(s[0], s[1]); x.lineTo(s[2], s[3]); x.stroke(); });
   x.strokeStyle = COL.brick; x.lineWidth = 9; x.strokeRect(-376.5, -572, 753, 961); x.strokeStyle = '#e9e1cf'; x.lineWidth = 1; x.strokeRect(-380.5, -576, 761, 969);
   // 屋頂：依實際建成的位置、大小與瓦色
   const TC = { Y: COL.roof, G: COL.green, X: COL.gray, K: COL.dark, N: '#2f468c', B: '#3a6aa6', T: '#4c9896', E: '#3d8f72', C: '#4793a0', V: '#7a7182', P: '#6a5090', GD: '#e8bf62' };

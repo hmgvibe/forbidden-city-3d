@@ -113,7 +113,7 @@ function faceN(B, mat, x0, x1, y1, holes, z, col, o) {
 function vault(B, cx, w, hs, z0, z1, sq, col) { const P = archPts(cx, w, hs, sq); let L = 0; for (let i = 0; i < P.length - 1; i++) { const p = P[i], q = P[i + 1], l = Math.hypot(q[0] - p[0], q[1] - p[1]); for (let k = 0; k < 4; k++) { const a = lerp(z1, z0, k / 4), b = lerp(z1, z0, (k + 1) / 4), s = t => .34 + .5 * Math.pow(Math.abs(t - .5) * 2, 2); B.quad('brick', [p[0], p[1], a], [p[0], p[1], b], [q[0], q[1], b], [q[0], q[1], a], [-a, L, -b, L + l], C(col || 0xd8d4cc), [s(k / 4), s((k + 1) / 4), s((k + 1) / 4), s(k / 4)]); } L += l; } }
 /* 城門：兩扇內開貼壁，門釘朝門洞；扇高依券腳弧線收住，不戳進券頂 */
 function leaves(B, cx, w, h, z, o) { const lw = w / 2 - .02, T = GG.GATE.T * lw, f = .07 + T; h = Math.min(h, h - w * .22 + Math.sqrt(f * (w - f)) - .05); for (const s of [-1, 1]) GG.gateLeaf(B, [cx + s * (w / 2 - f), .05, s < 0 ? z : z - lw], 0, s, lw, h - .05, -s, o); }
-GG.faceN = faceN; GG.vault = vault; GG.gateLeaves = leaves;
+GG.faceN = faceN; GG.vault = vault; GG.archPts = archPts; GG.gateLeaves = leaves;
 
 /* 城台女牆：沿局部 (x0,z0)-(x1,z1)，merlon 為垛口 */
 GG.parapet = function (B, x0, z0, x1, z1, y, o) {

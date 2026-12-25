@@ -237,7 +237,7 @@ GG.roof = function (B, o) {
     if (o.collar !== false) { // 圍脊與合角吻
       const y = y0 + H - .05, p = MP(hw * 1.1, hh * .95), cc = o.cornerChi === undefined ? (lite ? 0 : hh * 1.45) : o.cornerChi; for (const s of [-1, 1]) { const P = [[-R1 - .1, y, R2 * s], [0, y, R2 * s], [R1 + .1, y, R2 * s]], Q = [[R1 * s, y, -R2 - .1], [R1 * s, y, 0], [R1 * s, y, R2 + .1]]; B.sweep('glaze', P, p, rcol, RV); B.sweep('glaze', Q, p, rcol, RV); if (!lite) { const dk = hw * .5 * H / d, pz = fit(2 * Z, pitch); dgou(B, [P[0], P[2]], hw * 1.1, pm, rcol, { dp: dk, ph: R1 + .1, side: s }); dgou(B, [Q[0], Q[2]], hw * 1.1, pz, rcol, { dp: dk, ph: R2 + .1, side: -s }); } }
       if (cc > 0) four((sx, sz) => { chiwen(B, (R1 - cc * .16) * sx, y - .05, R2 * sz, cc, -sx, rcol, false); B.push().rotY(PI / 2); chiwen(B, (R2 - cc * .16) * -sz, y - .05, R1 * sx, cc, sz, rcol, false); B.pop(); }); }
-    if (o.lu) { B.box('tile', -R1, y0 + H - .1, -R2, R1, y0 + H + .05, R2, C(tint), { f: 't', uv: 1 / pitch }); GG.finial(B, 0, y0 + H, 0, o.fin || 3, 'metal'); }
+    if (o.lu === 2) B.box('slab', -R1, y0 + H - .1, -R2, R1, y0 + H + .02, R2, C(o.luCol || 0x8b8a84), { f: 't' }); else if (o.lu) { B.box('tile', -R1, y0 + H - .1, -R2, R1, y0 + H + .05, R2, C(tint), { f: 't', uv: 1 / pitch }); GG.finial(B, 0, y0 + H, 0, o.fin || 3, 'metal'); }
   }
 };
 /* 寶頂 */
