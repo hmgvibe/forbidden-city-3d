@@ -2,7 +2,7 @@
 (function () {
 'use strict';
 const GG = window.GG, C = GG.C, PI = Math.PI, W3 = [255, 255, 255], lerp = GG.lerp, clamp = GG.clamp, m = 'city';
-const FREE = [[-484, -676, 484, 486], [-226, -1220.5, 234, -676], [-460, 486, 390, 1008], [-48, 1000, 48, 1990], [-170, -3010, -30, -2690], [-3000, 1884, 3000, 1956], [-1600, 1008, 1600, 1058], [-192, 1000, 192, 1097]];
+const FREE = [[-484, -676, 484, 486], [-226, -1220.5, 234, -676], [-460, 486, 390, 1008], [-48, 1000, 48, 1990], [-170, -3010, -30, -2690], [-3000, 1884, 3000, 1956], [-1600, 1008, 1600, 1058], [-192, 1000, 192, 1097], [-331, -924, -226, -640], [-520, -937.5, -212, -924]]; // 末兩項：大高玄殿與景山西街、陟山門街
 const wood = [C(0x6b2a20), C(0x5a3326), C(0x36503f), C(0x7a3226)], brick = [C(0x8b8883), C(0x9a968f), C(0x7f7c78)], tile = C(0x73777b), F1 = [-1, -1, -1, -1], FW = [-2, -2, -2, -2];
 
 /* 一間房：w 面闊、d 進深、h 檐高；面向 +z */
@@ -28,6 +28,14 @@ function lot(seed, far, kind, trees) {
   return b.geometry(m);
 }
 
+/* 臨街鋪面一段：東西 26 公尺，兩三間門面相連，後帶小院 */
+function shops(seed, far) {
+  const b = new GG.Builder(), R = GG.rng(1300 + seed * 29); let i = seed, x = -12.6; const H = (x, z, w, d, h, rot, o) => house(b, x, z, w, d, h, rot, Object.assign({ far, i: i++, front: 1 }, o));
+  for (const w of seed & 1 ? [8.6, 11.4, 5.4] : [11.8, 6.4, 7.2]) { H(x + w / 2, (R() - .5) * .5, w - .1, 6.2 + (R() - .5) * .8, 3.3 + R() * .5, 0); x += w; }
+  H(-5.4, -10.4, 11, 4.8, 3.2, 0); if (!far) H(8.4, -7.6, 6.4, 4.4, 2.9, -PI / 2); const c = C(0x86837d); for (const q of [[-12.8, -13.8, 12.8, -13.4], [-12.8, -13.4, -12.4, -3], [12.4, -13.4, 12.8, -3]]) b.box(m, q[0], 0, q[1], q[2], 2.6, q[3], c, { full: F1, f: 'nsewt', sky: .7 });
+  return b.geometry(m);
+}
+
 GG.buildCity = function (B, D) {
   const q = GG.Q, R = GG.rng(77), S = GG.SC, ext = q.city || 1; GG.temples(D);
   // 景山內的附屬殿房
@@ -39,6 +47,9 @@ GG.buildCity = function (B, D) {
   /* 碰到宮城、街道等空地的宅院收窄到剛好貼齊；剩不到六成就不蓋 */
   const fit = b => { for (const f of FREE) { if (b[2] <= f[0] || b[0] >= f[2] || b[3] <= f[1] || b[1] >= f[3]) continue; const o = [[0, f[2]], [1, f[3]], [2, f[0]], [3, f[1]]].map(([k, v]) => [k, v, k & 1 ? k > 1 ? v - b[1] : b[3] - v : k > 1 ? v - b[0] : b[2] - v]).map(e => [...e, e[2] / (e[0] & 1 ? 66 : 26)]).sort((p, q) => q[3] - p[3])[0]; if (o[3] < (o[0] & 1 ? .62 : .72)) return null; b[o[0]] = o[1] + (o[0] < 2 ? .4 : -.4); } return b; };
   let row = 0; for (let z = -640 + 73 * Math.ceil((zN + 640) / 73); z < zS; z += 73 + (row % 6 === 0 ? 9 : 0), row++) { if (z > 975 && z < 1110) z = 1110; let k = 0; for (let x = -X; x < X;) { const w = 26 * lerp(.86, 1.18, R()); if (++k % 9 === 0) { x += 13 + (k % 27 === 0 ? 10 : 0); continue; } const cx = x + w / 2; x += w + .3; const zz = z + (R() - .5) * 2.4, b = fit([cx - w / 2, zz - 33, cx + w / 2, zz + 33]); if (!b || wet(...b)) continue; const mx = (b[0] + b[2]) / 2, mz = (b[1] + b[3]) / 2, wx = b[2] - b[0], wz = b[3] - b[1], v = R() < .035 && wz > 60 ? N - 1 : R() * (N - 1) | 0, g = .86 + R() * .28; M4.compose(new THREE.Vector3(mx, -.02, mz), qt.setFromAxisAngle(Yv, (R() - .5) * .02), new THREE.Vector3(wx / 26, .92 + R() * .2, wz / 66)); if (mx > -1350 && mx < 640 && mz > -1800 && mz < 1760) (GG.cityLots = GG.cityLots || []).push([mx, mz, wx, wz]); S['lot' + v].add(M4.clone(), new THREE.Color(g, g * (.98 + R() * .03), g * (.95 + R() * .06)), ''); for (const t of TR[v]) { v3.set(t[0], 0, t[1]).applyMatrix4(M4); yt.push([v3.x, v3.z, t[2]]); } } }
+  for (const [z, d, v] of [[-709.5, 66, 1], [-777, 66, 4], [-844.5, 66, 2], [-901, 44, 3]]) { M4.compose(new THREE.Vector3(-229.4, -.02, z), qt.identity(), new THREE.Vector3(20 / 26, 1, d / 66)); (GG.cityLots = GG.cityLots || []).push([-229.4, z, 20, d]); S['lot' + v].add(M4.clone(), new THREE.Color(.98, .97, .96), ''); for (const t of TR[v]) { v3.set(t[0], 0, t[1]).applyMatrix4(M4); yt.push([v3.x, v3.z, t[2]]); } } // 景山西牆外的民宅
+  for (let i = 0; i < 2; i++) { const s = S['shop' + i] = new GG.Scatter('shop' + i, shops(i, 0), shops(i, 1), GG.M.city, { dist, cell: 420, colored: true, castFar: false }); s.gate = p => p.y > 8.6 || Math.abs(p.x) > 236 && p.z < -630; }
+  for (const [a, b] of [[-452, -334], [243, 478]]) { const n = Math.floor((b - a) / 26.4); for (let i = 0; i < n; i++) { const x = a + (i + .5) * (b - a) / n; if (a > 0 && i === 4) continue; M4.compose(new THREE.Vector3(x, -.02, -680.4), qt.identity(), new THREE.Vector3((b - a) / n / 26, 1, 1)); S['shop' + (i & 1)].add(M4.clone(), new THREE.Color(.97, .95, .92), ''); (GG.cityLots = GG.cityLots || []).push([x, -684, 26, 20]); } } // 景山前街北側的鋪面
   // 街樹
   for (let i = 0, G = 9500 * ext * ext; i < G; i++) { const x = (R() * 2 - 1) * X, z = lerp(zN, zS, R()); if (FREE.some((f, k) => k !== 6 && x > f[0] - 3 && x < f[2] + 3 && z > f[1] - 3 && z < f[3] + 3) || [[0, 0], [9, 0], [-9, 0], [0, 9], [0, -9]].some(([a, c]) => GG.inLakeO(x + a, z + c)) || GG.inPark(x, z) && (R() < .35 || GG.shoreD(x, z) < 24)) continue; yt.push([x, z, (.62 + R() * .72) * 4.6, 1]); }
   landmarks(B);

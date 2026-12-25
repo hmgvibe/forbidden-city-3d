@@ -389,6 +389,7 @@ E.jingshan = function (B) {
     H(B, { x: X, z: -745.5, y: h, W: 19.9, D: 9.4, n: 5, m: 3, h: 4.4, base: .35, be: .9, major: 1, d3: 0, dg: .5, ov: 1.5, roof: 'xieshan', rise: 4.2, dbl: { d: .7, h: 8.6, dg: .5, sH: 1.2, win: 1 }, porch: 1.8, front: 'wdd', side: 'b', back: 'b', beasts: 5, sp: .30, chiS: 1.35, plaque: '綺望樓', ps: 1.1, stairs: [['s', 0, 4, { tread: .3 }]] }); GG.occupy(X, -742, 36, 24); }
   // 景山門與園牆
   H(B, { x: .6, z: -686, W: 21, D: 9, n: 5, m: 2, h: 4.4, base: .8, open: 1, front: 'none', back: 'bbG', porchB: 3, side: 'b', major: 1, d3: 0, dg: .45, ov: 1.8, roof: 'xieshan', rise: 4.4, beasts: 3, sp: .3, chiS: 1.3, plaque: '景山門', ps: 1.1, stairs: [['s', 0, 5, {}], ['n', 0, 5, {}]] });
+  E.gaoxuan(B); // 園西的大高玄殿：見 gaoxuan.js
   E.parkWalls(B); E.shouhuang(B); E.guande(B); E.brickTower(B, 159.9, -1196.4, '集祥閣'); E.brickTower(B, -149.4, -1199.4, '興慶閣'); // 見 shouhuang.js
 };
 
