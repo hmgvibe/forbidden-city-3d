@@ -81,15 +81,15 @@ E.hexwell = function (B, x, z) {
 };
 
 /* ---------- 宮院井亭（照景陽宮、景仁宮井亭）：方形四柱，柱間石欄板，盝頂中空，四角走獸 ---------- */
-E.wellsq = function (B, x, z, k) {
-  k = k || 1; const c = 1.02 * k, h = 2.35 * (.7 + .3 * k), R = 1.86 * k, st = C(0xb9b4a8); B.begin(x, z); B.push().move(x, 0, z); B.box('marble', -c - .52, 0, -c - .52, c + .52, .12, c + .52, C(0xc9c4b8), { f: 'nsewt' }); B.box('marble', -c - .3, .12, -c - .3, c + .3, .2, c + .3, C(0xd4cfc3), { f: 'nsewt' }); B.push().move(0, .2, 0);
-  for (let i = 0; i < 4; i++) { B.push().rotY(i * PI / 2); GG.column(B, c, c, 0, h, .12, { bh: .28, sky: .9 }); B.box('marble', -c + .10, 0, c - .11, c - .10, .74, c + .07, st, { f: 'nsew', sky: .85 }); B.box('marble', -c + .06, .74, c - .15, c - .06, .90, c + .11, C(0xc6c1b5), { f: 'nsewtb' }); B.pop(); }
+E.wellsq = function (B, x, z, k, o) {
+  k = k || 1; o = o || {}; const c = 1.02 * k, h = 2.35 * (.7 + .3 * k), R = 1.86 * k, st = C(0xb9b4a8), red = C(0xa52a1e); B.begin(x, z); B.push().move(x, 0, z); B.box('marble', -c - .52, 0, -c - .52, c + .52, .12, c + .52, C(0xc9c4b8), { f: 'nsewt' }); B.box('marble', -c - .3, .12, -c - .3, c + .3, .2, c + .3, C(0xd4cfc3), { f: 'nsewt' }); B.push().move(0, .2, 0);
+  for (let i = 0; i < 4; i++) { B.push().rotY(i * PI / 2); GG.column(B, c, c, 0, h, .12, { bh: .28, sky: .9 }); if (o.wood) { const g = i ? 0 : .42, rl = (a, b) => { B.box('paint', a, .50, c - .05, b, .58, c + .05, red, { f: 'nsewtb' }); B.box('paint', a, .10, c - .03, b, .15, c + .03, red, { f: 'nsewtb' }); B.box('paint', a, .38, c - .025, b, .42, c + .025, red, { f: 'nsewtb' }); const m = Math.max(2, Math.round((b - a) / .16)); for (let q = 0; q <= m; q++) { const t = lerp(a + .02, b - .02, q / m); B.box('paint', t - .02, q & 1 ? .15 : .15, c - .02, t + .02, q % 3 === 1 ? .38 : .50, c + .02, red, { f: 'nsew' }); } }; if (g) { rl(-c + .1, -g); rl(g, c - .1); for (const q of [-g, g]) B.box('paint', q - .05, 0, c - .06, q + .05, .60, c + .06, red, { f: 'nsewt' }); } else rl(-c + .1, c - .1); } else { B.box('marble', -c + .10, 0, c - .11, c - .10, .74, c + .07, st, { f: 'nsew', sky: .85 }); B.box('marble', -c + .06, .74, c - .15, c - .06, .90, c + .11, C(0xc6c1b5), { f: 'nsewtb' }); } B.pop(); }
   GG.solid(B, -c - .14, -c - .14, c + .14, c + .14, -.2, 1.05); for (const i of [-1, 1]) for (const j of [-1, 1]) GG.solid(B, i * c - .13, j * c - .13, i * c + .13, j * c + .13, 0, h);
   GG.entablature(B, c * 2, c * 2, h, { bh: .28, dg: .20, beam: 'SU', xs: [-c, c], zs: [-c, c], major: 0, r: .12, two: 1, inn: 1, gap: GG.eaveGap({ Z: R, H: .92 * k, y: h + .17, ov: R - c, lift: .24, Lc: .7 }, h + .20, R - c) });
-  GG.roof(B, { type: 'cuanjian', ov: R - c, sides: 4, Z: R, H: .92 * k, y: h + .17, tile: 'Y', fin: .01, lift: .24, Lc: .7, soffit: .75, hw: .13, hh: .17, nv: 4, cut: .52 * k, beasts: 3, sp: .17, bs: .21 });
+  GG.roof(B, { type: 'cuanjian', ov: R - c, sides: 4, Z: R, H: .92 * k, y: h + .17, tile: o.tile || 'Y', fin: .01, lift: .24, Lc: .7, soffit: .75, hw: .13, hh: .17, nv: 4, cut: .52 * k, beasts: 3, sp: .17, bs: .21 });
   B.cyl('marble', 0, 0, .5, 0, .5, 8, C(0xd8d3c6), { cap: 1 }); B.cyl('paint', 0, .501, .505, 0, .34, 12, C(0x0c0c0c), { cap: 1 }); B.pop(); B.pop(); GG.occupy(x, z, 5.4 * k, 5.4 * k);
 };
-E.wells = B => { for (const [x, z, k] of [[73.2, -332.2], [82.6, -394.4], [-82.0, -395.6], [138.4, -443.6], [-143, -395], [-91, -146.4, 1.34], [89.8, -146.5, 1.34]]) E.wellsq(B, x, z, k); }; // 景仁、承乾、體和殿、景陽、長春、乾清門外兩側
+E.wells = B => { for (const [x, z, k] of [[73.2, -332.2], [82.6, -394.4], [-82.0, -395.6], [138.4, -443.6], [-143, -395], [-91, -146.4, 1.34], [89.8, -146.5, 1.34]]) E.wellsq(B, x, z, k); for (const x of [246.2, 279.4, 311.8]) E.wellsq(B, x, -55.6, 1.05, { tile: 'G', wood: 1 }); }; // 景仁、承乾、體和殿、景陽、長春、乾清門外兩側；南三所中殿前各一，綠瓦、朱漆木欄
 
 /* ---------- 盝頂長庫：四面黃瓦坡，中央平臺 ---------- */
 E.luding = function (B, x, z, W, D, n) {
