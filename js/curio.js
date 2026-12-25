@@ -39,7 +39,7 @@ GG.ironPalace = function (B) {
       const O = []; for (let a = 0; a <= 14; a++) { const t = .03 + a / 14 * (PI - .06); O.push([q[0] + Math.cos(t) * (r + .10), q[2] + Math.sin(t) * (r + .10), hd + .02]); } B.sweep('marble', O, [[.07, -.10], [.07, .10], [-.07, .10], [-.07, -.10]], st); B.box('marble', q[0] - .13, q[2] + r + .02, hd, q[0] + .13, q[2] + r + .42, hd + .16, st, { f: 'nsewtb' }); B.box('marble', q[0] - r - .22, q[2] - .10, hd, q[0] - r + .02, q[2] + .06, hd + .10, st); B.box('marble', q[0] + r - .02, q[2] - .10, hd, q[0] + r + .22, q[2] + .06, hd + .10, st); }
     for (let k = 0; k <= n; k++) { const x = -l / 2 + k * w; B.box('marble', x - .16, 0, hd, x + .16, T - .62, hd + .10, st, { f: 'sew' }); B.box('marble', x - .21, T - .74, hd, x + .21, T - .60, hd + .16, st); B.box('marble', x - .21, 0, hd, x + .21, .30, hd + .15, st, { f: 'sewt' }); }
     B.quad('carve', [-L / 2, T - .60, hd + .04], [L / 2, T - .60, hd + .04], [L / 2, T - .12, hd + .04], [-L / 2, T - .12, hd + .04], [0, 0, Math.round(L / 1.9), 1], st, .9); B.box('marble', -L / 2 - .1, T - .14, hd - .5, L / 2 + .1, T, hd + .24, st, { f: 'stbew' }); });
-  B.box('marble', -W, T - .10, -D, W, T, D, sd, { f: 'tb' });
+  B.box('marble', -W + .5, T - .10, -D + .5, W - .5, T, D - .5, sd, { f: 'tb' });
   const ring = (kx, kz, r, y, w, n, col) => { for (let k = 0; k < n; k++) { const a = (k + .5) / n * PI * 2, b = (k + 1.5) / n * PI * 2; bar([kx + r * Math.cos(a), y, kz + r * Math.sin(a)], [kx + r * Math.cos(b), y, kz + r * Math.sin(b)], w, col); } };
   /* 鐵亭：柱、三道圈梁、券拱、欄杆、肋架穹頂 */
   const kiosk = (kx, kz, r, y, h, dome, n) => { const V = Array.from({ length: n }, (_, k) => { const a = (k + .5) / n * PI * 2; return [kx + r * Math.cos(a), kz + r * Math.sin(a)]; });

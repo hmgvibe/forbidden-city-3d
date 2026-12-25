@@ -62,7 +62,7 @@ E.stoneLamp = function (B, x, z) {
 E.triGate = function (B, o) {
   const X = o.w / 2, Z = o.d / 2, ph = o.ph, y0 = o.y || 0, bh = .42, dg = .42, RED = C(0xa3382a), A = o.arches; B.begin(o.x, o.z); B.push().move(o.x, y0, o.z).rotY(o.rot || 0);
   const pcs = []; let c = -X; for (const a of A) { pcs.push([c, a[0] - a[1] / 2]); c = a[0] + a[1] / 2; } pcs.push([c, X]);
-  for (const [a, b] of pcs) { B.box('marble', a - (a === -X ? .1 : 0), 0, -Z - .1, b + (b === X ? .1 : 0), .7, Z + .1, C(MB), { f: 'nsewt' }); GG.solid(B, a, -Z, b, Z, 0, ph); }
+  for (const [a, b] of pcs) { B.box('marble', a - (a === -X ? .1 : .02), 0, -Z - .1, b + (b === X ? .1 : .02), .7, Z + .1, C(MB), { f: 'nsewt' }); GG.solid(B, a, -Z, b, Z, 0, ph); }
   for (const s of [0, 1]) { B.push().rotY(s * PI); const h = A.map(a => [s ? -a[0] : a[0], a[1], a[2]]); GG.faceN(B, 'plaster', -X, X, ph, h, Z, RED);
     for (const a of h) { const p = GG.archPts(a[0], a[1], a[2]), q = GG.archPts(a[0], a[1] + .62, a[2]); for (let i = 0; i < p.length - 1; i++) { B.quad('carve', [q[i][0], q[i][1], Z + .07], [p[i][0], p[i][1], Z + .07], [p[i + 1][0], p[i + 1][1], Z + .07], [q[i + 1][0], q[i + 1][1], Z + .07], [0, i * .2, .3, i * .2 + .2], C(MB)); B.quad('marble', [q[i][0], q[i][1], Z], [q[i][0], q[i][1], Z + .07], [q[i + 1][0], q[i + 1][1], Z + .07], [q[i + 1][0], q[i + 1][1], Z], [0, 0, .1, .3], C(MB), .9); } }
     B.pop(); }
@@ -85,7 +85,7 @@ E.wellsq = function (B, x, z, k) {
   k = k || 1; const c = 1.02 * k, h = 2.35 * (.7 + .3 * k), R = 1.86 * k, st = C(0xb9b4a8); B.begin(x, z); B.push().move(x, 0, z); B.box('marble', -c - .52, 0, -c - .52, c + .52, .12, c + .52, C(0xc9c4b8), { f: 'nsewt' }); B.box('marble', -c - .3, .12, -c - .3, c + .3, .2, c + .3, C(0xd4cfc3), { f: 'nsewt' }); B.push().move(0, .2, 0);
   for (let i = 0; i < 4; i++) { B.push().rotY(i * PI / 2); GG.column(B, c, c, 0, h, .12, { bh: .28, sky: .9 }); B.box('marble', -c + .10, 0, c - .11, c - .10, .74, c + .07, st, { f: 'nsew', sky: .85 }); B.box('marble', -c + .06, .74, c - .15, c - .06, .90, c + .11, C(0xc6c1b5), { f: 'nsewtb' }); B.pop(); }
   GG.solid(B, -c - .14, -c - .14, c + .14, c + .14, -.2, 1.05); for (const i of [-1, 1]) for (const j of [-1, 1]) GG.solid(B, i * c - .13, j * c - .13, i * c + .13, j * c + .13, 0, h);
-  GG.entablature(B, c * 2, c * 2, h, { bh: .28, dg: .20, beam: 'SU', xs: [-c, c], zs: [-c, c], major: 0, r: .12, two: 1, inn: 1 });
+  GG.entablature(B, c * 2, c * 2, h, { bh: .28, dg: .20, beam: 'SU', xs: [-c, c], zs: [-c, c], major: 0, r: .12, two: 1, inn: 1, gap: GG.eaveGap({ Z: R, H: .92 * k, y: h + .17, ov: R - c, lift: .24, Lc: .7 }, h + .20, R - c) });
   GG.roof(B, { type: 'cuanjian', ov: R - c, sides: 4, Z: R, H: .92 * k, y: h + .17, tile: 'Y', fin: .01, lift: .24, Lc: .7, soffit: .75, hw: .13, hh: .17, nv: 4, cut: .52 * k, beasts: 3, sp: .17, bs: .21 });
   B.cyl('marble', 0, 0, .5, 0, .5, 8, C(0xd8d3c6), { cap: 1 }); B.cyl('paint', 0, .501, .505, 0, .34, 12, C(0x0c0c0c), { cap: 1 }); B.pop(); B.pop(); GG.occupy(x, z, 5.4 * k, 5.4 * k);
 };

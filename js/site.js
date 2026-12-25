@@ -25,13 +25,19 @@ GG.outline = function (R) {
   return loops;
 };
 
+/* 矩形聯集 A 減去聯集 H，切成互不重疊的矩形 */
+GG.rectsMinus = function (A, H) {
+  const uq = a => [...new Set(a.map(v => Math.round(v * 1e3) / 1e3))].sort((p, q) => p - q), T = A.concat(H), X = uq(T.flatMap(r => [r[0], r[2]])), Z = uq(T.flatMap(r => [r[1], r[3]])), has = (L, x, z) => L.some(r => x > r[0] && x < r[2] && z > r[1] && z < r[3]), out = [];
+  for (let j = 0; j < Z.length - 1; j++) { const z = (Z[j] + Z[j + 1]) / 2; let s = -1; for (let i = 0; i < X.length; i++) { const x = (X[i] + X[i + 1]) / 2, ok = i < X.length - 1 && has(A, x, z) && !has(H, x, z); if (ok && s < 0) s = i; if (!ok && s >= 0) { const l = out.find(r => r[0] === X[s] && r[2] === X[i] && r[3] === Z[j]); if (l) l[3] = Z[j + 1]; else out.push([X[s], Z[j], X[i], Z[j + 1]]); s = -1; } } }
+  return out;
+};
 /* 多邊形須彌座臺基：rects 不重疊；gaps 為欄杆缺口 [x0,z0,x1,z1] */
 GG.terrace = function (B, rects, y0, h, o) {
-  o = o || {}; const m = C(0xefece4), md = C(0xdcd7cb), loops = GG.outline(rects), XU = GG.XUMI, br = o.skin === 'brick', L = br ? [[0, .16 / h, .07, .07], [.16 / h, 1 - .2 / h, 0, 0, 'br'], [1 - .2 / h, 1, .09, .09]] : h > .9 ? XU.L : [[0, .8, 0, 0], [.8, 1, .06, .06]];
+  o = o || {}; const ye = y0 + h + GG.lidStep(B, Math.min(...rects.map(r => r[0])), Math.min(...rects.map(r => r[1])), Math.max(...rects.map(r => r[2])), Math.max(...rects.map(r => r[3])), y0 + h), m = C(0xefece4), md = C(0xdcd7cb), loops = GG.outline(rects), XU = GG.XUMI, br = o.skin === 'brick', L = br ? [[0, .16 / h, .07, .07], [.16 / h, 1 - .2 / h, 0, 0, 'br'], [1 - .2 / h, 1, .09, .09]] : h > .9 ? XU.L : [[0, .8, 0, 0], [.8, 1, .06, .06]];
   for (const P of loops) {
     const n = P.length, nor = P.map((p, i) => { const q = P[(i + 1) % n], l = Math.hypot(q[0] - p[0], q[1] - p[1]); return [(q[1] - p[1]) / l, -(q[0] - p[0]) / l]; });
     const off = e => P.map((p, i) => { const a = nor[(i + n - 1) % n], b = nor[i]; return [p[0] + e * (a[0] + b[0]), p[1] + e * (a[1] + b[1])]; });
-    L.forEach((l, k) => { const Q = off(l[2]), R = off(l[3]), ya = y0 + h * l[0], yb = y0 + h * l[1], N = k < L.length - 1 ? L[k + 1][2] : -.3, T = N < l[3] - .001 ? off(N) : null, pe = k ? L[k - 1][3] : 0, Pv = k && pe < l[2] - .001 ? off(pe) : null, cv = l[4] && XU[l[4]];
+    L.forEach((l, k) => { const Q = off(l[2]), R = off(l[3]), ya = lerp(y0, ye, l[0]), yb = lerp(y0, ye, l[1]), N = k < L.length - 1 ? L[k + 1][2] : 0, T = N < l[3] - .001 ? off(N) : null, pe = k ? L[k - 1][3] : 0, Pv = k && pe < l[2] - .001 ? off(pe) : null, cv = l[4] && XU[l[4]];
       for (let i = 0; i < n; i++) { const j = (i + 1) % n, p = Q[i], q = Q[j], p2 = R[i], q2 = R[j], len = Math.hypot(P[j][0] - P[i][0], P[j][1] - P[i][1]), U = cv && GG.carveU(l[4], len, yb - ya);
         for (let s = 0, c = Math.max(1, Math.ceil(len / 48)); s < c; s++) { const f = (A, C0, t) => [lerp(A[0], C0[0], t), lerp(A[1], C0[1], t)], a = f(p, q, s / c), b = f(p, q, (s + 1) / c), a2 = f(p2, q2, s / c), b2 = f(p2, q2, (s + 1) / c); B.begin((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
           B.quad(l[4] === 'br' ? 'brick' : cv ? 'carve' : 'marble', [b[0], ya, b[1]], [a[0], ya, a[1]], [a2[0], yb, a2[1]], [b2[0], yb, b2[1]], cv ? [lerp(U[0], U[1], s / c), cv[0], lerp(U[0], U[1], (s + 1) / c), cv[1]] : [len * s / c, ya, len * (s + 1) / c, yb], l[4] === 'br' ? C(0xdedad1) : l[2] < 0 && !cv ? md : m, l[4] === 'ws' ? .76 : l[4] === 'dn' ? .88 : l[2] < 0 && l[3] < 0 ? .8 : 1); }
@@ -42,9 +48,12 @@ GG.terrace = function (B, rects, y0, h, o) {
         for (const g of gaps) { const g0 = g[ax], g1 = g[ax + 2], c0 = g[1 - ax], c1 = g[3 - ax]; if (c < c0 || c > c1) continue; seg = seg.flatMap(s => g1 <= s[0] || g0 >= s[1] ? [s] : [[s[0], g0], [g1, s[1]]].filter(t => t[1] - t[0] > .5)); }
         for (const s of seg) { const s0 = dir > 0 ? s[0] : s[1], s1 = dir > 0 ? s[1] : s[0], mk = v => ax ? [c, v] : [v, c]; B.begin(ax ? c : (s0 + s1) / 2, ax ? (s0 + s1) / 2 : c); GG.rail(B, [mk(s0), mk(s1)], y0 + h, { chi: o.chi !== false, skip1: Math.abs(s1 - b) < .01 }); } } }
   }
-  for (const r of rects) { B.begin((r[0] + r[2]) / 2, (r[1] + r[3]) / 2); B.quad(o.top || 'slab', [r[0], y0 + h + .004, r[3]], [r[2], y0 + h + .004, r[3]], [r[2], y0 + h + .004, r[1]], [r[0], y0 + h + .004, r[1]], [r[0], -r[3], r[2], -r[1]], C(o.topCol || 0xf2efe6));
-    if (o.phys !== false) { GG.floor(B, r[0], r[1], r[2], r[3], y0 + h); GG.solid(B, r[0], r[1], r[2], r[3], 0, y0 + h - .06, 1); } }  if (o.brick) { const e = o.brick, y = y0 + h + .012, q = (x0, z0, x1, z1) => { if (x1 - x0 < .3 || z1 - z0 < .3) return; const n = Math.max(1, Math.ceil((x1 - x0) / 70)); for (let i = 0; i < n; i++) { const a = lerp(x0, x1, i / n), b = lerp(x0, x1, (i + 1) / n); B.begin((a + b) / 2, (z0 + z1) / 2); B.quad('ground', [a, y, z1], [b, y, z1], [b, y, z0], [a, y, z0], [a, -z1, b, -z0], W3, 1); } }; // 臺面海墁城磚，四周留石邊
+  // 臺面：四周留石邊，中間海墁城磚；石與磚各鋪各的，不疊在一起
+  const BR = [], y1 = y0 + h; if (o.brick) { const e = o.brick, q = (x0, z0, x1, z1) => { if (x1 - x0 >= .3 && z1 - z0 >= .3) BR.push([x0, z0, x1, z1]); };
     for (const r of rects) q(r[0] + e, r[1] + e, r[2] - e, r[3] - e); for (const r of rects) for (const t of rects) { if (Math.abs(r[3] - t[1]) < .01) q(Math.max(r[0], t[0]) + e, r[3] - e, Math.min(r[2], t[2]) - e, r[3] + e); if (Math.abs(r[2] - t[0]) < .01) q(r[2] - e, Math.max(r[1], t[1]) + e, r[2] + e, Math.min(r[3], t[3]) - e); } }
+  const lay = (mat, r, col) => { const n = Math.max(1, Math.ceil((r[2] - r[0]) / 70)); for (let i = 0; i < n; i++) { const a = lerp(r[0], r[2], i / n), b = lerp(r[0], r[2], (i + 1) / n); B.begin((a + b) / 2, (r[1] + r[3]) / 2); B.quad(mat, [a, ye, r[3]], [b, ye, r[3]], [b, ye, r[1]], [a, ye, r[1]], [a, -r[3], b, -r[1]], col, 1); } };
+  for (const r of GG.rectsMinus(BR, [])) lay('ground', r, W3);
+  for (const r of rects) { if (BR.length) for (const c of GG.rectsMinus([r], BR)) lay(o.top || 'slab', c, C(o.topCol || 0xf2efe6)); else lay(o.top || 'slab', r, C(o.topCol || 0xf2efe6)); if (o.phys !== false) { GG.floor(B, r[0], r[1], r[2], r[3], y1); GG.solid(B, r[0], r[1], r[2], r[3], 0, y1 - .06, 1); } }
 };
 
 /* ---------- 宮牆：下肩城磚、紅牆、琉璃牆帽 ---------- */
@@ -52,6 +61,10 @@ const WALLS = [];
 /* 先登記，全城蓋完由 settleWalls 接合端頭再砌：牆與牆、牆與門墩、牆與山牆之間不留縫 */
 GG.wall = (B, x0, z0, x1, z1, h, t, o) => { if (Math.hypot(x1 - x0, z1 - z0) < .4) return; const p = B.world(x0, 0, z0), q = B.world(x1, 0, z1); WALLS.push({ e: [[p[0], p[2]], [q[0], q[2]]], y: p[1], h, t, o, layer: B.layer }); };
 GG.settleWalls = function (B) {
+  // 補縫的短牆併進同一直線上的長牆，後面收頭、接角才算得準
+  for (let i = WALLS.length - 1; i >= 0; i--) { const v = WALLS[i], [a, b] = v.e, l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l > 1.7 || v.o && (v.o.fix || v.o.from)) continue; const u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l];
+    for (const w of WALLS) { if (w === v || Math.abs(w.y - v.y) > .1 || Math.abs(w.h - v.h) > 1.2 || w.o && w.o.from) continue; const [p, q] = w.e, L = Math.hypot(q[0] - p[0], q[1] - p[1]); if (L < 1.7 || Math.abs((q[0] - p[0]) * u[0] + (q[1] - p[1]) * u[1]) < L * .999) continue; let k = -1, far = null; for (const [j, e, o] of [[0, p, q], [1, q, p]]) for (const [m, f] of [[a, b], [b, a]]) if (Math.hypot(m[0] - e[0], m[1] - e[1]) < .3 && (f[0] - e[0]) * (e[0] - o[0]) + (f[1] - e[1]) * (e[1] - o[1]) > 0) { k = j; far = f; }
+      if (k < 0 || w.o && w.o.fix & (1 << k)) continue; const e = w.e[k], ax = Math.abs(u[0]) > .5; e[ax ? 0 : 1] = far[ax ? 0 : 1]; WALLS.splice(i, 1); break; } }
   const n = WALLS.length, ends = [], solid = GG.PH.boxes.filter(b => b[4] < 1.6 && b[5] - b[4] > 2.4); let joined = 0;
   WALLS.forEach((w, i) => { const [a, b] = w.e, l = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; ends.push({ w, i, k: 0, p: a.slice(), u: [-u[0], -u[1]], ext: 0 }, { w, i, k: 1, p: b.slice(), u, ext: 0 }); });
   for (const e of ends) { const { p, u, w } = e; let ext = 0; if (w.o && w.o.fix & (1 << e.k)) continue; // 門洞兩側的牆端不外伸
@@ -62,10 +75,20 @@ GG.settleWalls = function (B) {
     let hit = 1.05; for (const lat of [-.3, 0, .3]) { const x = p[0] - u[1] * lat * w.t, z = p[1] + u[0] * lat * w.t, test = (x0, z0, x1, z1) => { if (x > x0 && x < x1 && z > z0 && z < z1) { hit = 0; return; } const d = Math.abs(u[0]) > .7 ? (u[0] > 0 ? x0 - x : x - x1) : (u[1] > 0 ? z0 - z : z - z1), X = x + u[0] * d, Z = z + u[1] * d; if (d > 0 && d < hit && X > x0 - .02 && X < x1 + .02 && Z > z0 - .02 && Z < z1 + .02) hit = d; };
       for (const b of solid) if (Math.abs(b[0] + b[2] - 2 * x) < b[2] - b[0] + 2.4 && Math.abs(b[1] + b[3] - 2 * z) < b[3] - b[1] + 2.4) test(b[0], b[1], b[2], b[3]);
       for (const v of WALLS) { if (v === w) continue; const [a, b] = v.e, h = v.t / 2, X0 = Math.min(a[0], b[0]), X1 = Math.max(a[0], b[0]), Z0 = Math.min(a[1], b[1]), Z1 = Math.max(a[1], b[1]); if (X1 - X0 > .1 && Z1 - Z0 > .1) continue; test(X0 - (X1 - X0 > .1 ? 0 : h), Z0 - (Z1 - Z0 > .1 ? 0 : h), X1 + (X1 - X0 > .1 ? 0 : h), Z1 + (Z1 - Z0 > .1 ? 0 : h)); } }
-    if (hit > 0 && hit < 1.05) ext = Math.max(ext, hit + .12); e.ext = ext; if (ext > .02) joined++; }
+    if (hit > 0 && hit < 1.05) ext = Math.max(ext, hit + .12);
+    // 離城牆內皮只差幾步的院牆，直接砌到城牆根
+    { const c = GG.WALL, f = 4.31, g = u[0] < -.95 ? p[0] - c.W - f : u[0] > .95 ? c.E - f - p[0] : u[1] < -.95 ? p[1] - GG.wallZ('N', p[0]) - f : u[1] > .95 ? GG.wallZ('S', p[0]) - f - p[1] : 0; if (g > 0 && g < 4.5 && p[0] > c.W && p[0] < c.E && p[1] > c.N - 4 && p[1] < c.S + 4) { const q = [p[0] + u[0] * (g - .2), p[1] + u[1] * (g - .2)], X0 = Math.min(p[0] + u[0] * .3, q[0]) - .3, X1 = Math.max(p[0] + u[0] * .3, q[0]) + .3, Z0 = Math.min(p[1] + u[1] * .3, q[1]) - .3, Z1 = Math.max(p[1] + u[1] * .3, q[1]) + .3; if (!solid.some(b => b[0] < X1 && b[2] > X0 && b[1] < Z1 && b[3] > Z0)) ext = Math.max(ext, g + .5); } }
+    e.ext = ext; if (ext > .02) joined++; }
   for (const e of ends) if (e.ext > .02) { const q = e.w.e[e.k]; q[0] += e.u[0] * e.ext; q[1] += e.u[1] * e.ext; }
+  // 院牆高過鄰屋檐口時，牆帽到檐邊就收頭，檐下改砌一段矮牆接到屋身，不讓牆頭從瓦面冒出來
+  let low = 0; if (GG.EAVES) for (const w of WALLS) for (const k of [0, 1]) { const q = w.e[k], p = w.e[1 - k], l = Math.hypot(q[0] - p[0], q[1] - p[1]); if (l < .4) continue; const u = [(q[0] - p[0]) / l, (q[1] - p[1]) / l]; if (Math.min(Math.abs(u[0]), Math.abs(u[1])) > .05) continue;
+    for (const E of GG.EAVES) { if (q[0] <= E.x0 || q[0] >= E.x1 || q[1] <= E.z0 || q[1] >= E.z1 || w.y + w.h < E.ye + .1 || w.y + 1 > E.ye) continue; const ax = Math.abs(u[0]) > .5, d = ax ? (u[0] > 0 ? q[0] - E.x0 : E.x1 - q[0]) : u[1] > 0 ? q[1] - E.z0 : E.z1 - q[1], lat = ax ? Math.min(q[1] - E.z0, E.z1 - q[1]) : Math.min(q[0] - E.x0, E.x1 - q[0]); const thru = ax ? q[1] > E.bz0 + .5 && q[1] < E.bz1 - .5 : q[0] > E.bx0 + .5 && q[0] < E.bx1 - .5; if (d < .12 || lat < .3 || d > 3.4 && !thru) continue; /* 牆線正對屋身：不論伸進多深都收在檐邊 */
+      const inB = (x, z) => x > E.bx0 && x < E.bx1 && z > E.bz0 && z < E.bz1; // 牆頭另接一道外露的牆（轉角）就不動
+      if (WALLS.some(v => { if (v === w || Math.abs(v.y - w.y) > .5) return false; const [a, b] = v.e, dx = b[0] - a[0], dz = b[1] - a[1], L = Math.hypot(dx, dz); if (L < .4) return false; const s = clamp(((q[0] - a[0]) * dx + (q[1] - a[1]) * dz) / L, 0, L), g = t => [a[0] + dx / L * t, a[1] + dz / L * t], n = g(s); if (Math.hypot(n[0] - q[0], n[1] - q[1]) > v.t / 2 + .6) return false; return [Math.max(0, s - .9), Math.min(L, s + .9)].some(t => !inB(...g(t))); })) continue;
+      const c = [q[0] - u[0] * d, q[1] - u[1] * d]; w.e[k] = c; low++; if (d > 3.4) { q[0] = c[0] + u[0] * 3.4; q[1] = c[1] + u[1] * 3.4; } const H = Math.min(w.h, E.hb - .42 - w.y), o = w.o || {}, lo = Math.min(H - .3, (o.lo === undefined ? clamp(w.h * .16, .5, 1.3) : o.lo) + .007), T = w.t / 2, x0 = Math.min(c[0], q[0]) - (ax ? .1 : T), x1 = Math.max(c[0], q[0]) + (ax ? .1 : T), z0 = Math.min(c[1], q[1]) - (ax ? T : .1), z1 = Math.max(c[1], q[1]) + (ax ? T : .1), f = 'nsewt', g = ax ? [0, .06] : [.06, 0];
+      const Ly = B.layer; B.layer = w.layer; B.push(); B.M = [1, 0, 0, 0, 0, 1, 0, w.y, 0, 0, 1, 0]; B.begin((x0 + x1) / 2, (z0 + z1) / 2); B.box('brick', x0 - g[0], 0, z0 - g[1], x1 + g[0], lo, z1 + g[1], W3, { f, sky: .8 }); B.box('plaster', x0, lo, z0, x1, H, z1, C(o.col || RED), { f, sky: .8 }); if (o.phys !== false) GG.solid(B, x0, z0, x1, z1, 0, H); B.pop(); B.layer = Ly; break; } }
   for (const w of WALLS) { const L = B.layer; B.layer = w.layer; B.push(); B.M = [1, 0, 0, 0, 0, 1, 0, w.y, 0, 0, 1, 0]; build(B, w.e[0][0], w.e[0][1], w.e[1][0], w.e[1][1], w.h, w.t, w.o); B.pop(); B.layer = L; }
-  GG.wallStat = { walls: n, joined }; WALLS.length = 0;
+  GG.wallStat = { walls: n, joined, low }; WALLS.length = 0;
 };
 /* 牆帽檐口：遠看一條瓦當滴水帶，近看逐個塑 */
 function capEave(B, l, y, w, pitch, tc) {
@@ -77,19 +100,19 @@ function capEave(B, l, y, w, pitch, tc) {
   }
 }
 const build = function (B, x0, z0, x1, z1, h, t, o) {
-  o = o || {}; const L = Math.hypot(x1 - x0, z1 - z0); if (L < .4) return; const a = Math.atan2(-(z1 - z0), x1 - x0), tile = GG.TILE[o.tile || 'Y'], gray = o.tile === 'X', ch = clamp(h * .11, .34, .8), wh = h - ch, fy = o.from || 0, lo = fy ? fy : o.lo === undefined ? clamp(h * .16, .5, 1.3) : o.lo, k = Math.max(1, Math.ceil(L / 64));
+  o = o || {}; const L = Math.hypot(x1 - x0, z1 - z0); if (L < .4) return; const a = Math.atan2(-(z1 - z0), x1 - x0), tile = GG.TILE[o.tile || 'Y'], gray = o.tile === 'X', ch = clamp(h * .11, .34, .8), wh = h - ch, fy = o.from || 0, lo = fy ? fy : (o.lo === undefined ? clamp(h * .16, .5, 1.3) : o.lo) + .007, k = Math.max(1, Math.ceil(L / 64));
   for (let i = 0; i < k; i++) {
     const l = L / k, cx = lerp(x0, x1, (i + .5) / k), cz = lerp(z0, z1, (i + .5) / k), u0 = i * l; B.begin(cx, cz); B.push().move(cx, 0, cz).rotY(a); const X = l / 2 + (fy ? 0 : .02), T = t / 2, e = T + .06;
     const ff = 'ns' + (i === 0 ? 'w' : '') + (i === k - 1 ? 'e' : '');
     if (lo && !fy) B.box('brick', -X, 0, -e, X, lo, e, W3, { f: ff + 't', ox: u0, sky: .95 });
     B.box('plaster', -X, lo, -T, X, wh, T, C(o.col || RED), { f: ff + (fy ? 'b' : ''), ox: u0 });
     /* 牆帽：黃線、綠琉璃磚檐、黃線，逐層外挑，上覆筒瓦、勾頭滴水，頂上扣脊 */
-    const w = T + (gray ? .28 : .36), y = wh, tc = C(GG.tileAge(tile, 7 * Math.round((Math.abs(x1 - x0) > Math.abs(z1 - z0) ? z0 : x0) / 9), 900, .6)), gc = C(gray ? 0x6f7276 : 0x2b6550), band = (ya, yb, d, c, sk) => B.box('glaze', -X, ya, -T - d, X, yb, T + d, c, { f: ff + 'b', ox: u0, sky: sk });
+    const w = T + (gray ? .28 : .36), y = wh, tc = C(GG.tileAge(tile, 7 * Math.round((Math.abs(x1 - x0) > Math.abs(z1 - z0) ? z0 : x0) / 9), 900, .6)), gc = C(gray ? 0x6f7276 : 0x2b6550), band = (ya, yb, d, c, sk) => B.box('glaze', -X - (i ? 0 : .015), ya, -T - d, X + (i === k - 1 ? .015 : 0), yb, T + d, c, { f: ff + 'b', ox: u0, sky: sk }); /* 牆頭端面略出，免得與牆身同面閃爍 */
     if (gray) band(y - .2, y, .1, gc, .8); else { const b = clamp(h * .058, .17, .42), q = clamp(h * .010, .035, .065), y1 = y - .04; band(y1 - b - q, y1 - b, .055, tc, .92); band(y1 - b, y1 - b * .48, .08, gc, .86); band(y1 - b * .48, y1 - q, .135, gc, .76); band(y1 - q, y1 + .03, .20, tc, .68); }
     const sl = Math.hypot(w, ch), p = l / (2 * Math.max(1, Math.round(l / .68))); for (const s of [1, -1]) { const A = [-X * s, y - .02, w * s], D = [X * s, y - .02, w * s], E = [X * s, y + ch * .86, .09 * s], F = [-X * s, y + ch * .86, .09 * s]; B.quad('tile', A, D, E, F, [(l / 2 - X) / p, 0, (l / 2 + X) / p, sl / (p * .8)], tc); B.quad('glaze', [A[0], y - .1, A[2]], [D[0], y - .1, D[2]], D, A, [0, 0, 1, 1], GG.mul(tc, .85), .9); B.quad('glaze', [A[0], y - .1, (T + .08) * s], [D[0], y - .1, (T + .08) * s], [D[0], y - .1, D[2]], [A[0], y - .1, A[2]], [0, 0, 1, 1], GG.mul(tc, .7), .5); }
     capEave(B, l, y - .01, w + .015, p, tc);
     { const r = clamp(ch * .24, .1, .17), yr = y + ch * .80, R = [[r, -r * 1.4], [r * .98, r * .25], [r * .62, r * .42], [r * .60, r * .82], [r * .42, r * 1.18], [0, r * 1.34], [-r * .42, r * 1.18], [-r * .60, r * .82], [-r * .62, r * .42], [-r * .98, r * .25], [-r, -r * 1.4]]; B.sweep('glaze', [[-X, yr, 0], [X, yr, 0]], R, tc, { vk: 100 }); }
-    if (i === 0) B.quad('glaze', [-X, y - .05, -w], [-X, y - .05, w], [-X, y + ch * .86, .09], [-X, y + ch * .86, -.09], [0, 0, 1, 1], tc); if (i === k - 1) B.quad('glaze', [X, y - .05, w], [X, y - .05, -w], [X, y + ch * .86, -.09], [X, y + ch * .86, .09], [0, 0, 1, 1], tc);
+    if (i === 0) B.quad('glaze', [-X - .02, y - .05, -w], [-X - .02, y - .05, w], [-X - .02, y + ch * .86, .09], [-X - .02, y + ch * .86, -.09], [0, 0, 1, 1], tc); if (i === k - 1) B.quad('glaze', [X + .02, y - .05, w], [X + .02, y - .05, -w], [X + .02, y + ch * .86, -.09], [X + .02, y + ch * .86, .09], [0, 0, 1, 1], tc);
     if (o.phys !== false) { if (Math.abs(Math.sin(2 * a)) < .02) GG.solid(B, -l / 2, -T, l / 2, T, fy, h, wh); else { const p = B.world(-l / 2, 0, 0), q = B.world(l / 2, 0, 0); PH.segs.push([p[0], p[2], q[0], q[2], T, fy, h]); } }
     B.pop();
   }
@@ -149,7 +172,7 @@ GG.fort = function (B, rects, H, o) {
         faceN(B, mat, 0, L, H, open, 0, col, { top: [t0, L + t1] });
         for (const h of hs) if (h.rec) { const w = h.w + .5, y = h.hs + h.w / 2 + .35; vault(B, h.s, w, y, -h.rec, 0, 1, 0xc8c2b6); faceN(B, 'brick', h.s - w / 2, h.s + w / 2, y, [[h.s, h.w, h.hs]], -h.rec, C(0xd8d4cc), { sky: .7 });
           B.box('glaze', h.s - w / 2 - .85, y - .02, -.1, h.s + w / 2 + .85, y + .52, .12, C(GG.TILE.Y), { f: 'nstbew' }); B.box('glaze', h.s - w / 2 - .95, y + .52, -.1, h.s + w / 2 + .95, y + .64, .2, C(GG.TILE.Y), { f: 'nstbew' }); }
-        if (o.foot !== 0) { const xs = [-.1].concat(open.flatMap(h => [h[0] - h[1] / 2, h[0] + h[1] / 2]), [L + .1]), fh = o.foot || 1.25, m = C(0xe6e1d6); for (let j = 0; j < xs.length; j += 2) { B.box('marble', xs[j], 0, -.2, xs[j + 1], fh, .12, m, { f: 'sew' }); B.quad('marble', [xs[j], fh, .12], [xs[j + 1], fh, .12], [xs[j + 1], fh + .07, 0], [xs[j], fh + .07, 0], [xs[j], 0, xs[j + 1], .15], m); } }
+        if (o.foot !== 0) { const xs = [-.1].concat(open.flatMap(h => [h[0] - h[1] / 2, h[0] + h[1] / 2]), [L + .1]), fh = o.foot || 1.25, m = C(0xe6e1d6); for (let j = 0; j < xs.length; j += 2) { B.box('marble', xs[j], 0, 0, xs[j + 1], fh, .12, m, { f: 'sew' }); B.quad('marble', [xs[j], fh, .12], [xs[j + 1], fh, .12], [xs[j + 1], fh + .07, 0], [xs[j], fh + .07, 0], [xs[j], 0, xs[j + 1], .15], m); } }
         B.pop(); B.pop(); }
       const pr = o.par && o.par(f, at); if (pr) { const p = pl[(i + 1) % n], q = pl[i], ax = Math.abs(u[0]) > .5 ? 0 : 1, lo = Math.min(p[ax], q[ax]), hi = Math.max(p[ax], q[ax]); let S = [[lo, hi]]; for (const g of pr.gaps || []) S = S.flatMap(v => g[1] <= v[0] || g[0] >= v[1] ? [v] : [[v[0], g[0]], [g[1], v[1]]].filter(t => t[1] - t[0] > .4)); for (const v of S) ax ? GG.parapet(B, p[0], v[0], p[0], v[1], H, pr) : GG.parapet(B, v[0], p[1], v[1], p[1], H, pr); } }
   }

@@ -37,14 +37,47 @@ E.langlou = function (B, s) {
   B.box('paint', -W / 2, F2 - .10, ring ? -D / 2 : zP - .2, W / 2, F2 - .005, D / 2 + e, C(0x6a4634), { f: 'tb', sky: .55 }); E.guayan(B, -W / 2 - e, W / 2 + e, D / 2 + e, F2 - .075, t, { d: e + .22, e0: .05, e1: .05 });
   for (const q of [1, -1]) { B.push().rotY(q * PI / 2); const lo = ring ? -D / 2 : zP - .1, a = q > 0 ? -D / 2 : lo, b = q > 0 ? -lo : D / 2; if (!s.ends) E.guayan(B, q > 0 ? -D / 2 - e : a, q > 0 ? b : D / 2 + e, W / 2 + e, F2 - .075, t, { d: e + .22 }); B.pop(); }
   B.box('paint', -W / 2 + .05, F2 - .075 - t, ring ? -D / 2 + p : -D / 2 + .05, W / 2 - .05, F2, ring ? D / 2 - p : zP - .05, C(0x7a2118), { f: 'nsew', sky: .5 });
-  if (!s.ends && !ring) for (const q of [1, -1]) B.box('plaster', q * W / 2 - .12, base + h1 - .05, -D / 2 - .06, q * W / 2 + .12, F2 + .05, zP + .05, C(GG.COL.wall), { f: 'nsew', sky: .75 }); if (!ring) B.box('plaster', -W / 2, base + h1 - .05, -D / 2 - .12, W / 2, F2 + .05, -D / 2 + .1, C(GG.COL.wall), { f: 'nsew', sky: .7 });
+  if (!s.ends && !ring) for (const q of [1, -1]) B.box('plaster', q * W / 2 - .132, base + h1 - .05, -D / 2 - .06, q * W / 2 + .132, F2 + .05, zP + .05, C(GG.COL.wall), { f: 'nsew', sky: .75 }); if (!ring) B.box('plaster', -W / 2, base + h1 - .05, -D / 2 - .132, W / 2, F2 + .05, -D / 2 + .1, C(GG.COL.wall), { f: 'nsew', sky: .7 });
   // 欄杆、楣子
   const bay = (P, z, f) => { for (let i = 0; i < P.length - 1; i++) f(P[i] + r * .9, P[i + 1] - r * .9, z, i); }, zr = ring ? GG.bays(D, s.m || 2, .3) : [zP, D / 2];
   bay(xs, D / 2, (a, b, z) => { E.pingrail(B, a, b, F2, z); if (s.gua) { E.meizi(B, a, b, F2 + h2 - bh, z); E.meizi(B, a, b, base + h1 - bh, z); } });
   if (ring) { B.push().rotY(PI); E.guayan(B, -W / 2 - e, W / 2 + e, D / 2 + e, F2 - .075, t, { d: e + .22 }); bay(xs.map(v => -v).reverse(), D / 2, (a, b, z) => E.pingrail(B, a, b, F2, z)); B.pop(); }
   if (!s.ends) for (const q of [1, -1]) { B.push().rotY(q * PI / 2); bay(q > 0 ? zr.map(v => -v).reverse() : zr, W / 2, (a, b, z) => { E.pingrail(B, a, b, F2, z); if (s.gua) { E.meizi(B, a, b, F2 + h2 - bh, z); E.meizi(B, a, b, base + h1 - bh, z); } }); B.pop(); }
-  if (s.ends) for (const q of [1, -1]) { const x = q * W / 2, H = F2 + h2, br = s.ends === 'g'; B.box('brick', x - .24, base, -D / 2 - .08, x + .24, br ? H : base + 1.0, D / 2 + .34, C(0xffffff), { f: 'nsewt', sky: .85 }); if (!br) B.box('plaster', x - .20, base + 1.0, -D / 2 - .05, x + .20, H, D / 2 + .30, C(GG.COL.wall), { f: 'nsew', sky: .8 }); GG.solid(B, x - .24, zP, x + .24, D / 2 + .34, 0, H); }
+  if (s.ends) for (const q of [1, -1]) { const x = q * W / 2, H = F2 + h2, br = s.ends === 'g'; B.box('brick', x - .24, base, -D / 2 - .095, x + .24, br ? H : base + 1.0, D / 2 + .34, C(0xffffff), { f: 'nsewt', sky: .85 }); if (!br) B.box('plaster', x - .20, base + 1.0, -D / 2 - .05, x + .20, H, D / 2 + .30, C(GG.COL.wall), { f: 'nsew', sky: .8 }); GG.solid(B, x - .24, zP, x + .24, D / 2 + .34, 0, H); }
   B.pop();
+};
+
+/* 養性齋：凹字形轉角樓，向東開口。內側與兩翼東頭上下通廊，外側封牆；屋頂為連脊轉角廡殿。
+   檐口位置依衛星影像：正樓 x −69.45…−62.15，北翼 z −458.0…−450.9，南翼 z −439.8…−432.7，兩翼東到 x −56.2 */
+E.yangxing = function (B) {
+  const xm = -65.8, zN = -454.45, zS = -436.25, d = 2.5, Z = 3.55, p = 1.2, x1 = -57.25, xw = xm - d, xe = xm + d, base = .6, h1 = 3.3, h2 = 2.7, F2 = base + h1 + .3, top = F2 + h2, r = .15, bh = .30, e = .24, t = .60, zc = (zN + zS) / 2, nm = '養性齋';
+  const O = { x: xm, z: zc, tone: [Math.round(xm), Math.round(zc)] }, at = (x, z, dx, dz, f) => { B.begin(x, z); B.push().move(x, 0, z).rotY(Math.atan2(dx, dz)); f(); B.pop(); };
+  GG.terrace(B, [[xw - .7, zN - d - .7, x1 + .8, zN + d + .8], [xw - .7, zN, xe + .8, zS], [xw - .7, zS - d - .8, x1 + .8, zS + d + .7]], 0, base, { rail: false, chi: false }); E.st(B, xe + .8, zc, 3.6, PI / 2, base, { rail: 0 });
+  /* 柱：外圈廊柱、內圈門窗柱，兩層同位 */
+  const zi = GG.bays(zS - zN - 2 * d, 3, 1).map(v => v + zc), xi = [xe, (xe + x1 - p) / 2, x1 - p, x1], cols = new Map(), put = (x, z, sky) => cols.set(x.toFixed(2) + ',' + z.toFixed(2), [x, z, sky]);
+  for (const z of zi) { put(xe, z, .85); if (z > zi[0] && z < zi[3]) put(xe - p, z, .55); }
+  for (const [c, q] of [[zN, 1], [zS, -1]]) { const f = c + q * d, g = f - q * p, o = c - q * d; for (const x of xi) put(x, f, .85); put(x1, g, .85); put(x1, o, .85); for (const x of [xe - p, xi[1], x1 - p]) put(x, g, .55); put(x1 - p, o, .7); for (let i = 0; i < 4; i++) put(lerp(xw, x1 - p, i / 3), o, .7); }
+  B.begin(xm, zc); for (const [x, z, sky] of cols.values()) { GG.column(B, x, z, base, base + h1, r, { bh, sky, lite: 1 }); GG.column(B, x, z, F2, top, r, { bh, sky, lite: 1, nb: 1 }); if (x > xe - .1) GG.solid(B, x - r, z - r, x + r, z + r, 0, 3); }
+  /* 樓板、廊頂 */
+  const R = [[xw, zN - d, x1, zN + d], [xw, zN + d, xe, zS - d], [xw, zS - d, x1, zS + d]]; for (const q of R) { B.box('paint', q[0], F2 - .10, q[1], q[2], F2 - .005, q[3], C(0x6a4634), { f: 'tb', sky: .5 }); B.quad('coffer', [q[0], top - .02, q[1]], [q[2], top - .02, q[1]], [q[2], top - .02, q[3]], [q[0], top - .02, q[3]], [0, 0, Math.round((q[2] - q[0]) / .9), Math.round((q[3] - q[1]) / .9)], W3, .24); }
+  /* 一面：m 外法線，P 各柱在局部 x 的位置，g 通廊（門窗退後 p），c0、c1 兩端為陽角 1／陰角 −1 */
+  const rf = { Z, A: 8, H: 2.6, ov: Z - d, th: .32 }, yE = top + .28 - (Z - d) / Z * rf.H * .64 * .92; rf.y = yE;
+  const face = (x, z, dx, dz, P, o) => at(x, z, dx, dz, () => { const a = P[0], b = P[P.length - 1], L = b - a, m = (a + b) / 2, ps = P.map(v => v - m), gp = GG.eaveGap(rf, top, Z - d);
+    B.push().move(m, 0, -d); GG.entablature(B, L, 2 * d, base + h1, { bh, dg: 0, beam: 'SU', xs: ps, zs: [-d, d], r, two: o.g, faces: [0], gap: () => .02 }); GG.entablature(B, L, 2 * d, top, { bh, dg: 0, beam: 'SU', xs: ps, zs: [-d, d], r, two: o.g, faces: [0], gap: gp }); B.pop();
+    E.guayan(B, a - (o.c0 || 0) * e, b + (o.c1 || 0) * e, e, F2 - .075, t, { d: e + .22 }); B.quad('paint', [a, F2 - .075 - t, .04], [b, F2 - .075 - t, .04], [b, F2, .04], [a, F2, .04], [0, 0, 1, 1], C(0x7a2118), .5);
+    if (o.g) for (let i = 0; i < P.length - 1; i++) E.pingrail(B, P[i] + r * .9, P[i + 1] - r * .9, F2, 0); });
+  const wall = (x, z, dx, dz, P, lo, up) => at(x, z, dx, dz, () => { for (let i = 0; i < P.length - 1; i++) { const a = P[i] + (lo[i] === 'b' ? 0 : r * .8), b = P[i + 1] - (lo[i] === 'b' ? 0 : r * .8), ua = P[i] + (up[i] === 'r' ? 0 : r * .8), ub = P[i + 1] - (up[i] === 'r' ? 0 : r * .8); GG.infill(B, lo[i], a, b, 0, base, base + h1 - bh, { lat: 1 }); GG.infill(B, up[i], ua, ub, 0, F2, top - bh, { lat: 1 }); for (const y of [base + h1, top]) B.quad('atlas', [P[i], y - bh, .13], [P[i + 1], y - bh, .13], [P[i + 1], y + .32, .13], [P[i], y + .32, .13], uvOf('SU_' + (i & 1 ? 'B' : 'A')), W3, .4); } });
+  // 正樓東面、兩翼內側與東頭
+  const zl = zi.map(v => zc - v).reverse(); face(xe, zc, 1, 0, zl, { g: 1, c0: -1, c1: -1 }); wall(xe - p, zc, 1, 0, [zl[0] - p, zl[1], zl[2], zl[3] + p], 'wdw', 'www');
+  for (const [c, q] of [[zN, 1], [zS, -1]]) { const X = xi.map(v => v * q).sort((a, b) => a - b), Xw = [xe - p, xi[1], x1 - p].map(v => v * q).sort((a, b) => a - b); face(0, c + q * d, 0, q, X, { g: 1, c0: q > 0 ? -1 : 1, c1: q > 0 ? 1 : -1 }); wall(0, c + q * (d - p), 0, q, Xw, 'ww', 'ww');
+    const zz = [c - q * d, c + q * (d - p), c + q * d].map(v => c - v).sort((a, b) => a - b); face(x1, c, 1, 0, zz, { g: 1, c0: 1, c1: 1 }); wall(x1 - p, c, 1, 0, q > 0 ? [-(d - p), d] : [-d, d - p], 'w', 'w');
+    const o = [0, 1, 2, 3].map(i => lerp(xw, x1 - p, i / 3) * -q).concat([x1 * -q]).sort((a, b) => a - b); face(0, c - q * d, 0, -q, o, { c0: 1, c1: 1 }); const oi = [0, 1, 2, 3].map(i => lerp(xw, x1 - p, i / 3) * -q).sort((a, b) => a - b); wall(0, c - q * d, 0, -q, oi, 'bbb', 'www');
+    const g0 = Math.min((x1 - p) * -q, x1 * -q), g1 = Math.max((x1 - p) * -q, x1 * -q); at(0, c - q * d, 0, -q, () => { E.pingrail(B, g0 + r * .9, g1 - r * .9, F2, 0); GG.infill(B, 'b', g0, g1, 0, base, base + h1 - bh, { two: 1 }); }); }
+  wall(xw, zc, -1, 0, [-(zS + d - zc), 0, zS + d - zc], 'bb', 'rr'); at(xw, zc, -1, 0, () => { const L = zS + d - zc; B.box('plaster', -L, base + h1 - bh, -.1, L, F2 + .05, .05, C(GG.COL.wall), { f: 'nsew', sky: .7 }); B.box('plaster', -L, top - bh, -.1, L, top + .34, .05, C(GG.COL.wall), { f: 'nsew', sky: .6 }); });
+  for (const [a, b, c, f] of [[xw, zN - d, x1 - p, zN + d - p], [xw, zN, xe - p, zS], [xw, zS - d + p, x1 - p, zS + d]]) GG.solid(B, a, b, c, f, 0, top); for (const [a, b] of [[zN - d, 1], [zS + d, 1]]) GG.solid(B, x1 - p, a - .2, x1, a + .2, 0, 4);
+  B.begin(xm, zc); GG.roof(B, { type: 'path', P: [[x1 + Z - d - Z, zN], [xm, zN], [xm, zS], [x1 + Z - d - Z, zS]], Z, A: 8, H: rf.H, y: yE, ov: Z - d, tile: 'Y', beasts: 5, sp: .2, bs: .24, chi: .8, soffit: (Z - d) * .96, tone: O.tone });
+  at(xe, zc, 1, 0, () => GG.plaque(B, nm, 0, base + h1 - bh - .28, .34, .9, .30));
+  const N = GG.named || (GG.named = {}); N[nm] = { x: xm, z: zc, y: base, W: zS - zN - 2 * d, D: 2 * d, porch: p, face: 'e' }; for (const [x, z, w, dd, v] of [[(xw + x1) / 2, zN, x1 - xw + 2 * (Z - d), 2 * Z, 0], [(xw + x1) / 2, zS, x1 - xw + 2 * (Z - d), 2 * Z, 0], [xm, zc, 2 * Z, zS - zN, 1]]) (GG.PLAN || (GG.PLAN = [])).push([x, z, w, dd, v, 'Y', '', 'path']);
 };
 
 /* 帶腰檐的樓閣：下層覆瓦披檐，其上掛檐板與迴廊欄杆（延暉閣、景祺閣） */

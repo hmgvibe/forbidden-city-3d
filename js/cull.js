@@ -16,6 +16,10 @@ GG.gridPoly = function (P, S) {
   return out;
 };
 
+/* 全城頂高圖：12 m 一格，記住格內最高的東西。高飛時據此把近平面推遠，遠處的薄層才不會因深度不足而閃爍 */
+const TS = 12, TX = 340, TZ = 440, TOP = new Float32Array(TX * TZ).fill(-20), TQ = (v, o, n) => { const i = Math.floor((v + o) / TS); return i < 0 ? 0 : i >= n ? n - 1 : i; };
+GG.fillTop = function (x0, z0, x1, z1, y) { const i1 = TQ(x1, 2040, TX), j1 = TQ(z1, 3200, TZ); for (let j = TQ(z0, 3200, TZ); j <= j1; j++) for (let i = TQ(x0, 2040, TX); i <= i1; i++) if (y > TOP[j * TX + i]) TOP[j * TX + i] = y; };
+GG.topNear = function (x, z) { let y = GG.hill(x, z); const i1 = TQ(x + 9, 2040, TX), j1 = TQ(z + 9, 3200, TZ); for (let j = TQ(z - 9, 3200, TZ); j <= j1; j++) for (let i = TQ(x - 9, 2040, TX); i <= i1; i++) if (TOP[j * TX + i] > y) y = TOP[j * TX + i]; return y; };
 /* 把一個網格切成小格，各記最高點：[x0, z0, x1, z1, 頂高] × n */
 GG.cellsOf = function (pos, idx, ni, S) {
   S = S || 20; const M = new Map(), hit = (i, j, x0, z0, x1, z1, y) => { const k = i * 65536 + j; let c = M.get(k); if (!c) M.set(k, c = [1e9, 1e9, -1e9, -1e9, -1e9]); if (x0 < c[0]) c[0] = x0; if (z0 < c[1]) c[1] = z0; if (x1 > c[2]) c[2] = x1; if (z1 > c[3]) c[3] = z1; if (y > c[4]) c[4] = y; };
@@ -24,16 +28,17 @@ GG.cellsOf = function (pos, idx, ni, S) {
     const x0 = ax < bx ? (ax < cx ? ax : cx) : bx < cx ? bx : cx, x1 = ax > bx ? (ax > cx ? ax : cx) : bx > cx ? bx : cx, z0 = az < bz ? (az < cz ? az : cz) : bz < cz ? bz : cz, z1 = az > bz ? (az > cz ? az : cz) : bz > cz ? bz : cz, y = Math.max(pos[a + 1], pos[b + 1], pos[c + 1]);
     const i0 = Math.floor(x0 / S) + 32768, i1 = Math.floor(x1 / S) + 32768, j0 = Math.floor(z0 / S) + 32768, j1 = Math.floor(z1 / S) + 32768;
     if (i0 === i1 && j0 === j1) { hit(i0, j0, x0, z0, x1, z1, y); continue; }
-    if ((i1 - i0 + 1) * (j1 - j0 + 1) > 900) return null; // 太大的地面，永遠畫
+    if ((i1 - i0 + 1) * (j1 - j0 + 1) > 900) { // 太大的地面，永遠畫
+      for (let u = 0; u < ni; u += 3) { const p = idx[u] * 3, q = idx[u + 1] * 3, r = idx[u + 2] * 3, lx = Math.min(pos[p], pos[q], pos[r]), hx = Math.max(pos[p], pos[q], pos[r]), lz = Math.min(pos[p + 2], pos[q + 2], pos[r + 2]), hz = Math.max(pos[p + 2], pos[q + 2], pos[r + 2]); if (hx - lx < 90 && hz - lz < 90) GG.fillTop(lx, lz, hx, hz, Math.max(pos[p + 1], pos[q + 1], pos[r + 1])); } return null; }
     for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) hit(i, j, Math.max(x0, (i - 32768) * S), Math.max(z0, (j - 32768) * S), Math.min(x1, (i - 32767) * S), Math.min(z1, (j - 32767) * S), y);
   }
-  const o = new Float32Array(M.size * 5); let n = 0; for (const c of M.values()) { o.set(c, n); n += 5; } return o;
+  const o = new Float32Array(M.size * 5); let n = 0; for (const c of M.values()) { o.set(c, n); n += 5; GG.fillTop(...c); } return o;
 };
 /* 散佈物：逐個實例歸格 */
 GG.cellsOfSet = function (m, n, geos, S) {
   S = S || 14; let r = 0, h = 0; for (const g of geos) if (g) { if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox; r = Math.max(r, Math.hypot(Math.max(-b.min.x, b.max.x), Math.max(-b.min.z, b.max.z))); h = Math.max(h, b.max.y, Math.max(-b.min.x, b.max.x) * .2); }
   const M = new Map(); for (let i = 0; i < n; i++) { const e = i * 16, s = Math.max(Math.hypot(m[e], m[e + 1], m[e + 2]), Math.hypot(m[e + 8], m[e + 9], m[e + 10])), sy = Math.hypot(m[e + 4], m[e + 5], m[e + 6]), up = m[e + 5] / (sy || 1), x = m[e + 12], y = m[e + 13], z = m[e + 14], tilt = up < .985, R = r * s + (tilt ? h * sy : 0), T = y + (tilt ? Math.max(h * sy, r * s) : h * sy); const k = Math.floor(x / S) + ',' + Math.floor(z / S); let c = M.get(k); if (!c) M.set(k, c = [1e9, 1e9, -1e9, -1e9, -1e9]); c[0] = Math.min(c[0], x - R); c[1] = Math.min(c[1], z - R); c[2] = Math.max(c[2], x + R); c[3] = Math.max(c[3], z + R); c[4] = Math.max(c[4], T); }
-  const o = new Float32Array(M.size * 5); let j = 0; for (const c of M.values()) { o.set(c, j); j += 5; } return o;
+  const o = new Float32Array(M.size * 5); let j = 0; for (const c of M.values()) { o.set(c, j); j += 5; GG.fillTop(...c); } return o;
 };
 
 GG.Cull = class {

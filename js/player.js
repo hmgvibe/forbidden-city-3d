@@ -25,6 +25,12 @@ class Phys {
       for (const s of c.s) { if (s[5] > feet + 1.4 || s[6] < feet + .5) continue; const dx = s[2] - s[0], dz = s[3] - s[1], t = clamp(((p.x - s[0]) * dx + (p.z - s[1]) * dz) / (dx * dx + dz * dz || 1), 0, 1), qx = s[0] + dx * t, qz = s[1] + dz * t, ex = p.x - qx, ez = p.z - qz, r = R + s[4], d = ex * ex + ez * ez; if (d >= r * r) continue; any = hit = true; const l = Math.sqrt(d) || 1e-4; if (d > 1e-9) { p.x = qx + ex / l * r * 1.001; p.z = qz + ez / l * r * 1.001; } else { p.x += r; } }
       if (!any) break; } return hit;
   }
+  /* 眼睛四周最近的實體有多遠（至多 1.2 公尺）；近平面據此推遠，遠處的薄層才穩得住 */
+  clear(x, z, eye) {
+    let m = 1.2; const C = new Set(); for (const i of [-1.2, 1.2]) for (const j of [-1.2, 1.2]) { const c = this.cell(x + i, z + j); if (c) C.add(c); }
+    for (const c of C) { for (const b of c.b) if (b[4] < eye + 1 && b[5] > eye - 1) m = Math.min(m, Math.hypot(Math.max(b[0] - x, 0, x - b[2]), Math.max(b[1] - z, 0, z - b[3])));
+      for (const s of c.s) if (s[5] < eye + 1 && s[6] > eye - 1) { const dx = s[2] - s[0], dz = s[3] - s[1], t = clamp(((x - s[0]) * dx + (z - s[1]) * dz) / (dx * dx + dz * dz || 1), 0, 1); m = Math.min(m, Math.hypot(x - s[0] - dx * t, z - s[1] - dz * t) - s[4]); } } return Math.max(0, m);
+  }
   /* 前進一步：回傳新腳高；失敗回傳 null */
   step(p, dx, dz, feet) { const x = p.x, z = p.z; p.x += dx; p.z += dz; this.push(p, feet); let g = this.ground(p.x, p.z, feet); if (g < -50 || g < feet - 30) { p.x = x; p.z = z; return null; } return g; }
   sight(x, y, z) { const c = this.cell(x, z); if (y < GG.hill(x, z) + .3) return false; if (c) for (const b of c.b) if (x > b[0] - .2 && x < b[2] + .2 && z > b[1] - .2 && z < b[3] + .2 && y > b[4] && y < b[5] + .2) return false; return true; }

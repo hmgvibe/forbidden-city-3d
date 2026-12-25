@@ -114,7 +114,7 @@ GG.World = class {
   splat(s) {
     const { rect, line, G, ST } = s;
     for (const k of [-1, 1]) { rect(k * 100, 492, k * 434, 800, G); rect(k * 236 - 6, 492, k * 236 + 6, 800, ST); } rect(236 - 98, 500, 236 + 98, 764, ST); rect(-236 - 30, 536, -236 + 30, 694, ST); for (const k of [-1, 1]) rect(k * 100, 700, k * 434, 706, ST);
-    rect(-212, -1210, 215, -686, G); for (const p of GG.hillPaths) line(p, 4.2, ST); rect(-10.5, -864, 20, -834, ST); rect(-20, -735, 24, -686, '#000'); for (const r of [[-51.5, -1191, 58, -1109.4], [-66, -1109, 72.6, -1058.4], [-18, -1057.6, 24.4, -1021], [130.4, -1107, 182.7, -1003.4], [184, -1023, 215, -1003.6], [152, -1003, 161, -994], [-160, -1210, -138, -1190], [148, -1206, 172, -1186]]) rect(r[0], r[1], r[2], r[3], '#000'); for (const k of [-1, 1]) rect(k * 390, 235.5, k * 462, 278.5, '#000'); // 東、西華門外橋面
+    rect(-212, -1210, 215, -686, G); for (const p of GG.hillPaths) line(p, 4.2, ST); rect(-10.5, -864, 20, -834, ST); rect(-20, -735, 24, -686, '#000'); for (const r of GG.PARKPAVE) rect(r[0], r[1], r[2], r[3], '#000'); for (const k of [-1, 1]) rect(k * 390, 235.5, k * 462, 278.5, '#000'); // 東、西華門外橋面
   }
   moatEdge(B) { for (const P of MOAT) { const n = P.length; let ar = 0; for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n]; ar += a[0] * b[1] - b[0] * a[1]; } const o = ar > 0 ? 1 : -1; for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = (b[1] - a[1]) / l * o * .3, nz = -(b[0] - a[0]) / l * o * .3; GG.parapet(B, a[0] + nx, a[1] + nz, b[0] + nx, b[1] + nz, 0, { h: .95 }); } } }
   commit() {

@@ -7,7 +7,7 @@ const near = (B, f) => { const l = B.lod; B.lod = 1; B.lastKey = ''; f(); B.lod 
 
 /* 檻窗：紅漆檻板、n 扇菱花窗，框邊描金 */
 function windows(B, x0, x1, z, H, n) {
-  const red = C(0x8a2519), dk = C(0x742017), y0 = .98, y1 = H - .24, sk = .74, box = (a, b, c, d, t, col) => B.box('paint', a, b, z - .12, c, d, z + t, col || red, { f: 'nsewtb', sky: sk });
+  const red = C(0x8a2519), dk = C(0x742017), y0 = .98, y1 = H - .24, sk = .74, box = (a, b, c, d, t, col) => B.box('paint', a, b, z - .12, c, d, z + t, col || red, { f: 'sewtb', sky: sk });
   box(x0, 0, x1, y0 - .1, .02, dk); box(x0, y0 - .1, x1, y0 + .02, .09); box(x0, y1, x1, H, .06); box(x0, y0, x0 + .11, y1, .08); box(x1 - .11, y0, x1, y1, .08); box(x0, 0, x1, .14, .08);
   const u = uvOf('WIN4'), a = x0 + .11, b = x1 - .11, uv = [u[0], u[1], lerp(u[0], u[2], Math.min(1, n / 4)), u[3]];
   B.quad('atlas', [a, y0, z], [b, y0, z], [b, y1, z], [a, y1, z], uv, W3, [sk, sk, sk * .82, sk * .82]); GG.leaves(B, 'leafW', n, a, b, y0, y1, z);
@@ -29,11 +29,11 @@ E.jiaolou = function (B, x, z, sx, sz, ox, oz, T) {
   // 中層：退進一步，平座上直接承斗栱，四面歇山
   const s2 = .35, p2 = p - s2, c2 = c - s2, a2 = a.map(v => v - s2), ov2 = 1.22, h2 = 6.55, dg2 = .78, R2 = Object.assign({ type: 'cross', P0: p2, C0: c2, as: a2, w: p, tg: 1.615, ov: ov2, Z: p2 + ov2, H: 2.5, y: 7.34, tile: 'Y', lift: .26, out: .14, rh: .38, rw: .25, chi: 1.08, beasts: 3, sp: .2, bs: .25, soffit: ov2, th: .3, nu: 11, nv: 7 }, tk);
   E.foldBand(B, { p: p2, c: c2, a: a2, h: h2, bh: .3, dg: dg2, r: .2, beam: 'HEXI', gap: GG.eaveGap(Object.assign({}, R2, { d: 0, A: R2.Z }), h2 + dg2, ov2) });
-  B.box('paint', -c2 + .1, 5.9, -c2 + .1, c2 - .1, 8.1, c2 - .1, red, { f: 'nsew', sky: .5 }); a2.forEach((v, k) => { B.push().rotY(k * PI / 2); B.box('paint', -p2 + .1, 5.9, 0, p2 - .1, 8.1, v - .1, red, { f: 'sew', sky: .5 }); B.pop(); });
+  B.box('paint', -c2 + .1, 5.9, -c2 + .1, c2 - .1, 7.86, c2 - .1, red, { f: 'nsew', sky: .5 }); a2.forEach((v, k) => { B.push().rotY(k * PI / 2); B.box('paint', -p2 + .1, 5.9, 0, p2 - .1, 7.86, v - .1, red, { f: 'sew', sky: .5 }); B.pop(); });
   GG.roof(B, R2);
   // 上層：四柱方身、兩道額枋，十字脊
   const h3 = 10.05, dg3 = .92, W = 2 * p, R3 = Object.assign({ type: 'cross', P0: p, C0: p, as: [p, p, p, p], w: 0, tg: 1.73, ov: 1.87, Z: p + 1.87, H: 3.45, y: 10.88, tile: 'Y', lift: .3, out: .18, rh: .46, rw: .3, chi: 1.5, beasts: 5, sp: .24, bs: .28, soffit: 1.6, th: .32, nu: 13, nv: 8 }, tk, { hw: .24, hh: .32 });
-  B.box('paint', -p + .1, 7.4, -p + .1, p - .1, 12.2, p - .1, red, { f: 'nsew', sky: .5 }); for (const u of [-p, p]) for (const v of [-p, p]) GG.column(B, u, v, 7.6, h3, .2, { bh: .56, sky: .6 });
+  B.box('paint', -p + .1, 7.4, -p + .1, p - .1, 11.86, p - .1, red, { f: 'nsew', sky: .5 }); for (const u of [-p, p]) for (const v of [-p, p]) GG.column(B, u, v, 7.6, h3, .2, { bh: .56, sky: .6 });
   GG.sides(B, W, W, (i, L, hd) => { const g = uvOf(i & 1 ? 'HEXI_B' : 'HEXI_A'), n = uvOf('SW_G'); B.quad('atlas', [-L / 2, h3 - 1.12, hd + .1], [L / 2, h3 - 1.12, hd + .1], [L / 2, h3 - .66, hd + .1], [-L / 2, h3 - .66, hd + .1], g, W3, .58); B.quad('atlas', [-L / 2, h3 - .66, hd + .06], [L / 2, h3 - .66, hd + .06], [L / 2, h3 - .54, hd + .06], [-L / 2, h3 - .54, hd + .06], n, GG.mul(W3, .7), .5); B.quad('atlas', [-L / 2, h3 - 1.12, hd - .1], [L / 2, h3 - 1.12, hd - .1], [L / 2, h3 - 1.12, hd + .1], [-L / 2, h3 - 1.12, hd + .1], n, W3, .4); });
   GG.entablature(B, W, W, h3, { bh: .56, dg: dg3, d3: 1, beam: 'HEXI', xs: [-p, p], zs: [-p, p], major: 0, r: .2, gap: GG.eaveGap(Object.assign({}, R3, { A: R3.Z }), h3 + dg3, 1.87) });
   GG.roof(B, R3);
