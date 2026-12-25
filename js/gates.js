@@ -81,6 +81,7 @@ GG.buildGates = function (Q) {
   q = Q; kinds.clear(); const S = GG.SC, M = GG.M, D = q.lod, c = pushou(), hi = q.key === 'low' ? 1.5 : q.key === 'ultra' ? .62 : q.taa ? .75 : 1, o = { cav: 1, cv: .05, deco: 1, ao: .16, tone: .55 };
   S.pushou = new GG.Scatter('pushou', c.mesh((q.taa ? .048 : .068) * hi, o), c.mesh(.17, o), M.metal, { dist: (q.taa ? 16 : 11) * D, max: 60 * D, cell: 30, colored: true, cast: q.taa, castFar: false });
   { const f = flower(), A = { tone: .62, ao: .12 }; S.boss = new GG.Scatter('boss', f.mesh(q.taa ? .030 * hi : .058 * hi, A), f.mesh(.13, A), M.glaze, { dist: 13 * D, max: 160, cell: 40, cast: q.taa, castFar: false }); }
+  if (GG.hoodRelief) GG.hoodRelief(q, hi);
   S.zan = new GG.Scatter('zan', zan(q.key === 'low' ? 12 : 24), null, M.metal, { dist: 60 * D, max: 60 * D, cell: 30, cast: false });
 };
 /* 依高寬比與門釘數取用模件，誤差在百分之三以內 */

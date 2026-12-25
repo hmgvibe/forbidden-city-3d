@@ -65,7 +65,7 @@ GG.mixc = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2
 /* 宮殿基本色 */
 GG.COL = {
   tileY: 0xe39a26, tileYr: 0xd98a1e, tileG: 0x2f7d4a, tileB: 0x2a5f9e, tileK: 0x34383c, tileGray: 0x82858a, tileGrayR: 0x74777b,
-  wall: 0xa33a2a, wallDk: 0x8a2c20, column: 0x9c231d, wood: 0x8e2a20, woodDk: 0x5c1c16,
+  wall: 0xa84535, wallDk: 0x8a2c20, column: 0x9c231d, wood: 0x8e2a20, woodDk: 0x5c1c16,
   marble: 0xe4ded0, marbleDk: 0xc9c1b0, stone: 0xb7b2a6, brick: 0x8c8b87, brickDk: 0x6f6e6b,
   gold: 0xf0c260, goldDk: 0xc28f35, bronze: 0x5f7a66, bronzeDk: 0x35453d, iron: 0x3a3c3b,
   green: 0x1f6b50, blue: 0x234a8c, plaster: 0xd9cdb8

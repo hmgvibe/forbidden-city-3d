@@ -4,7 +4,7 @@
 'use strict';
 const GG = window.GG, C = GG.C, clamp = GG.clamp, lerp = GG.lerp, PI = Math.PI;
 /* Y 黃 G 綠 B 藍 N 寶藍 K 黑 P 紫 C 孔雀藍 E 翡翠 X 灰 GD 鎏金 */
-const TILE = { Y: 0xe3a838, G: 0x42684e, B: 0x2a62a8, N: 0x2a3f92, K: 0x3a3e42, P: 0x5a3f86, C: 0x3a97a2, E: 0x2f9478, T: 0x4c9896, V: 0x716878, X: 0x8d9094, GD: 0xe4b75a };
+const TILE = { Y: 0xe3a838, G: 0x42684e, B: 0x2a62a8, N: 0x2a3f92, K: 0x3a3e42, P: 0x5a3f86, C: 0x3a97a2, E: 0x2f9478, T: 0x4c9896, V: 0x716878, X: 0x8d9094, GD: 0xe4b75a, R: 0x9c2c22 };
 GG.TILE = TILE;
 const prof = (v, c) => v * (1 - c) + c * v * v;
 GG.roofProf = prof;
@@ -16,14 +16,16 @@ GG.eaveLift = major => major ? .74 : .40;
 GG.eaveLc = (A, Z, ov) => ov ? Math.min(Math.min(A, Z) * .92, ov * 2.1 + .8) : Math.min(A, Z) * .62 + 1;
 GG.eaveVL = (run, Lc) => clamp(Lc * 1.1 / run, .3, .95);
 GG.eaveCor = (q, v, Lc, vL) => (q >= Lc || v >= vL) ? 0 : Math.pow(1 - Math.max(0, q) / Lc, 2.1) * Math.pow(1 - v / vL, 1.6);
+/* 斗栱頂到簷底的淨高：r 為屋面參數，top 為斗栱頂高，e 為牆面到檐口的水平距離。直接呼叫 entablature 的亭閣用它，免得填板穿出瓦面 */
+GG.eaveGap = (r, top, e) => { const run = r.d || r.Z, v = Math.min(1, e / run), Lc = r.Lc || GG.eaveLc(r.A || r.Z, r.Z, r.ov), vL = GG.eaveVL(run, Lc), y = r.y + r.H * prof(v, r.c || .36) - (r.th || .32) * .62 - top; return q => Math.max(.03, y + (r.lift === undefined ? .4 : r.lift) * GG.eaveCor(q, v, Lc, vL)); };
 
 /* 單坡：局部座標 +z 為坡向，x 為沿檐。L(v)=半長（或 XL、XR 兩端），D(v)=距中心進深，Y(v)=高。
    bands 每條 [v0, v1, 色, 左界, 右界]，界為 v 的函數 */
 /* 壟距取整：一面坡排偶數壟，檐口、當溝都從同一起點數 */
 const fit = (L, p) => L < .5 ? p : L / (2 * Math.max(1, Math.round(L / p / 2)));
 function slope(B, s) {
-  const { D, Y, cor, bands } = s, lo0 = (s.XL || (v => -s.L(v)))(0), hi0 = (s.XR || s.L)(0), pitch = fit(hi0 - lo0, s.pitch), sp = fit(hi0 - lo0, s.pitch * 1.05), u0 = hi0 - lo0 < .5 ? hi0 : lo0, th = s.th, tl = s.pitch * .8, run = s.run, nuBase = s.nu, sym = !s.XL, XR = s.XR || s.L, XL = s.XL || (v => -s.L(v));
-  const at = (x, v, dy) => { const kb = s.nr ? 0 : cor(XR(v) - x, v), ka = s.nl ? 0 : cor(x - XL(v), v), k = Math.max(ka, kb), sg = kb >= ka ? 1 : -1; return [x + sg * s.out * k * (s.tk || 1), Y(v) + s.lift * k + (dy || 0), D(v) + s.out * k, x]; };
+  const { D, Y, cor, bands } = s, lo0 = (s.XL || (v => -s.L(v)))(0), hi0 = (s.XR || s.L)(0), pitch = fit(hi0 - lo0, s.pitch), sp = fit(hi0 - lo0, s.pitch * 1.05), u0 = hi0 - lo0 < .5 ? hi0 : lo0, th = s.th, tl = s.pitch * .8, run = s.run, nuBase = s.nu, sym = !s.XL, XR = s.XR || s.L, XL = s.XL || (v => -s.L(v)), KR = s.LC || XR, KL = s.LC ? v => -s.LC(v) : XL; // LC：起翹所依的角線，歇山上段仍從山花線起算，上下段才接得平
+  const at = (x, v, dy) => { const kb = s.nr ? 0 : cor(KR(v) - x, v), ka = s.nl ? 0 : cor(x - KL(v), v), k = Math.max(ka, kb), sg = kb >= ka ? 1 : -1; return [x + sg * s.out * k * (s.tk || 1), Y(v) + s.lift * k + (dy || 0), D(v) + s.out * k, x]; };
   const fx = t => 1.5 * t - .5 * t * t * t, pt = (t, v, dy) => { const a = XL(v), b = XR(v); return at((a + b) / 2 + (b - a) / 2 * fx(t), v, dy); };
   const U = s.rad ? (x, v) => x / Math.max(1e-4, XR(v)) * s.rad / 2 : x => (x - u0) / pitch;
   /* 翼角飛椽：近檐角一段，椽子由角梁根部呈扇形散開 */
@@ -175,6 +177,9 @@ GG.roof = function (B, o) {
   const arc = (Zr, Yj, v0) => { let S = 0; for (let i = 0; i < 12; i++) { const a = lerp(v0, 1, i / 12), b = lerp(v0, 1, (i + 1) / 12); S += Math.hypot(Zr * (b - a), Yj(b) - Yj(a)); } return S; };
   const jpY = (Zr, k) => v => y0 + H * jpf(v, k, c);
 
+  /* 戧脊與垂脊相交處的墊瓦：填住兩脊、排山與撒頭之間的小三角 */
+  const under = (sx, sz, xh, xe, Zr, Yj, vg, zc) => { const a = Math.max(0, vg - .55 / Zr), b = Math.min(1, vg + 1.0 / Zr), q = (x, v, d) => [x * sx, Yj(v) - .10 - d, (zc || 0) + Zr * (1 - v) * sz], P = [q(xh - .12, a, 0), q(xe + .04, a, dr), q(xe + .04, b, dr), q(xh - .12, b, 0)]; sx * sz > 0 ? B.quad('glaze', P[0], P[1], P[2], P[3], [0, 0, 1, 1], GG.mul(col, .72), .5) : B.quad('glaze', P[1], P[0], P[3], P[2], [0, 0, 1, 1], GG.mul(col, .72), .5); };
+
   if (t === 'wudian') { // 推山：角線在平面上內彎，正脊因而加長
     const kT = o.tui === undefined ? .14 : o.tui, R = o.R === undefined ? Math.max(.6, A - Z * (1 - kT)) : Math.min(o.R, A - .4), k = clamp(1 - (A - R) / Z, -.5, .45), X = v => A - Z * v * (1 - k * v) - (v > 0 ? 0 : 0), Zz = v => Z * (1 - v);
     for (const a of [0, PI]) { B.push().rotY(a); slope(B, Object.assign({}, base, { L: X, D: Zz, bands: hipB(X), vs: vs(Z) })); B.pop(); }
@@ -184,8 +189,8 @@ GG.roof = function (B, o) {
   } else if (t === 'xieshan' || t === 'juanxie') { // 收山：山花只比檐柱退進一檁
     const sg = o.sg === undefined ? (major ? .42 : .26) : o.sg, Gx = o.Gx || (ov ? Math.max(A * .42, A - ov - sg) : Math.max(A * .5, A - Z * .52)), g0 = Gx - (major ? .42 : .24), vg = (A - Gx) / Z, jp = t === 'juanxie', Yj = jp ? jpY(Z, .86) : Y, xh = Gx + ex - wP, X = v => v < vg ? A - Z * v : Gx, Zz = v => Z * (1 - v), ve = (A - g0) / Z;
     /* 前後坡：vg 以下收成角線，以上止於垂脊 */
-    const Xt = v => v < vg ? A - Z * v : xh, w = v => Math.max(0, Math.min(Xt(v), xh) - sw), cut = L => { const r = []; for (const b of L) { if (b[0] < vg && b[1] > vg) { const lo = b.slice(), hi = b.slice(); lo[1] = vg; hi[0] = vg + .0005; r.push(lo, hi); } else r.push(b); } return r; };
-    for (const a of [0, PI]) { B.push().rotY(a); slope(B, Object.assign({}, base, { L: Xt, D: Zz, Y: Yj, bands: cut(edge(w).concat(trim ? [[tw, 1, trim, v => -Xt(v), v => -w(v), 2], [tw, 1, trim, w, Xt, 2]] : [])), vs: vs(Z), nv: nv + (jp ? 4 : 0) })); B.pop(); }
+    const Xt = v => v < vg ? A - Z * v : xh, w = v => Math.max(0, Math.min(Xt(v), xh) - sw), cut = L => { const r = []; for (const b of L) { if (b[0] < vg && b[1] > vg) { const lo = b.slice(), hi = b.slice(); lo[1] = vg - 1e-7; hi[0] = vg; r.push(lo, hi); } else r.push(b); } return r; };
+    for (const a of [0, PI]) { B.push().rotY(a); slope(B, Object.assign({}, base, { L: Xt, LC: X, D: Zz, Y: Yj, bands: cut(edge(w).concat(trim ? [[tw, 1, trim, v => -Xt(v), v => -w(v), 2], [tw, 1, trim, w, Xt, 2]] : [])), vs: vs(Z), nv: nv + (jp ? 4 : 0) })); B.pop(); }
     const yb = Y(ve);
     for (const a of [PI / 2, -PI / 2]) { B.push().rotY(a);
       slope(B, Object.assign({}, base, { L: Zz, D: v => A - Z * v, bands: (trim ? [[0, Math.min(tw, ve), trim], [Math.min(tw, ve), ve, tint]] : [[0, ve, tint]]), vs: Math.min(vs(Z), ve * .98), nv: Math.max(8, nv), nu: Math.max(8, nu * .6 | 0) }));
@@ -194,7 +199,7 @@ GG.roof = function (B, o) {
       B.pop(); }
     if (!lite) pai(B, { xh, xe: Gx + ex, dr, Yj, Z, v0: vg * .84, pitch, col: trim || tint, mat: o.mat }); verge(B, g0 - .06, Gx + ex - .02, Zz, Yj, vg * .9, 1, jp ? 8 : 6, dr);
     four((sx, sz) => {
-      hip(B, mir(hipPath(v => A - Z * v, Zz, vg), sx, sz), hw, hh * .9, rcol, hopt);
+      under(sx, sz, xh, Gx + ex, Z, Yj, vg); hip(B, mir(hipPath(v => A - Z * v, Zz, Math.min(.98, (A - xh) / Z)), sx, sz), hw, hh * .9, rcol, hopt); // 戧脊上端頂住垂脊
       const r = [], a = Math.max(vg * .55, Math.min(vg, .10)); for (let i = 0; i <= (full ? 8 : 5); i++) { const v = lerp(a, jp ? .93 : .995, i / (full ? 8 : 5)); r.push([xh * sx, Yj(v) - .03, Z * (1 - v) * sz]); }
       B.sweep('glaze', r, RP(hw, hh), rcol, RV); vgou(r, sx, arc(Z, Yj, vg * .84));
       if (major || o.chi !== 0) { const p = r[0]; B.push().move(p[0], p[1] + hh * .2, p[2]).rotY(sz > 0 ? -PI / 2 : PI / 2); headBeast(B, hh * (major ? 1.6 : 1.4), rcol); B.pop(); }
@@ -218,13 +223,13 @@ GG.roof = function (B, o) {
     const h = o.rh || .5, w = o.rw || .32, y = y0 + H - .08; B.sweep('glaze', [[-d, y, 0], [-d / 2, y, 0], [w * .3, y, 0]], MP(w, h), rcol, RV); B.sweep('glaze', [[0, y, -d], [0, y, -d / 2], [0, y, w * .3]], MP(w, h), rcol, RV); if (!lite) { const pc = fit(d + Z, pitch); dgou(B, [[-d, y + .06, 0], [-.2, y + .06, 0]], w, pc, rcol, { dp: dR(w) }); dgou(B, [[0, y + .06, -d], [0, y + .06, -.2]], w, pc, rcol, { dp: dR(w) }); }
   } else if (t === 'rolls') { // 勾連搭：n 卷並排，卷間成溝；xie 則四周出檐、兩山各露 n 個山花；two 為前後兩卷各跨 two、內側只留 bi（中間升起樓身）
     const two = o.two, n = two ? 2 : o.n || 3, b = two ? o.bi : (Z - ov) / n, Zo = two || b + ov, jp = o.jp !== false, Yj = jp ? jpY(Zo, .84) : Y, xie = !!o.xie, Gx = o.Gx || (xie ? A - ov - (o.sg || .26) : A), g0 = Gx - .24, vg = (A - Gx) / Zo, ve = (A - g0) / Zo, vv = 1 - b / Zo, xh = Gx + ex - wP, zc = two ? i => (i ? 1 : -1) * (Z - Zo) : i => -Z + Zo + 2 * b * i, X = v => xie && v < vg ? A - Zo * v : xh, w = v => Math.max(0, Math.min(X(v), xh) - sw);
-    const bd = v0 => { const e = v0 ? [[v0, 1, tint, v => -w(v), w]].concat(trim ? [[v0, 1, trim, v => -X(v), v => -w(v), 2], [v0, 1, trim, w, X, 2]] : []) : edge(w).concat(trim ? [[tw, 1, trim, v => -X(v), v => -w(v), 2], [tw, 1, trim, w, X, 2]] : []); if (!trim && v0) return [[v0, 1, tint]]; const r = []; for (const q of e) { if (xie && q[0] < vg && q[1] > vg) { const lo = q.slice(), hi = q.slice(); lo[1] = vg; hi[0] = vg + .0005; r.push(lo, hi); } else r.push(q); } return r; };
-    for (let i = 0; i < n; i++) for (const s of [1, -1]) { const oz = s > 0 ? i === n - 1 : i === 0, z0 = zc(i) * s; B.push().rotY(s > 0 ? 0 : PI); slope(B, Object.assign({}, base, { L: X, D: v => z0 + Zo * (1 - v), Y: Yj, cor: xie ? cor : () => 0, bands: bd(oz ? 0 : vv), vs: oz ? vs(Zo) : 0, fascia: oz ? o.fascia : false, nv: nv + 3, fan: xie ? base.fan : 0 })); B.pop(); }
+    const bd = v0 => { const e = v0 ? [[v0, 1, tint, v => -w(v), w]].concat(trim ? [[v0, 1, trim, v => -X(v), v => -w(v), 2], [v0, 1, trim, w, X, 2]] : []) : edge(w).concat(trim ? [[tw, 1, trim, v => -X(v), v => -w(v), 2], [tw, 1, trim, w, X, 2]] : []); if (!trim && v0) return [[v0, 1, tint]]; const r = []; for (const q of e) { if (xie && q[0] < vg && q[1] > vg) { const lo = q.slice(), hi = q.slice(); lo[1] = vg - 1e-7; hi[0] = vg; r.push(lo, hi); } else r.push(q); } return r; };
+    for (let i = 0; i < n; i++) for (const s of [1, -1]) { const oz = s > 0 ? i === n - 1 : i === 0, z0 = zc(i) * s; B.push().rotY(s > 0 ? 0 : PI); slope(B, Object.assign({}, base, { L: X, LC: xie ? v => v < vg ? A - Zo * v : Gx : null, D: v => z0 + Zo * (1 - v), Y: Yj, cor: xie ? cor : () => 0, bands: bd(oz ? 0 : vv), vs: oz ? vs(Zo) : 0, fascia: oz ? o.fascia : false, nv: nv + 3, fan: xie ? base.fan : 0 })); B.pop(); }
     if (xie) for (const a of [PI / 2, -PI / 2]) { B.push().rotY(a); slope(B, Object.assign({}, base, { L: v => Z - Zo * v, D: v => A - Zo * v, bands: trim ? [[0, Math.min(tw, ve), trim], [Math.min(tw, ve), ve, tint]] : [[0, ve, tint]], vs: Math.min(vs(Zo), ve * .98), nv: 9 })); for (let i = 0; i < n; i++) gableFace(-zc(i) * Math.sign(a), b * .985, Zo, Math.min(Y(ve), Yj(vv) + .02), Yj, g0, Gx, i === 0 || i === n - 1 ? Math.max(vg * .92, vv) : vv, dr); const wz = Z - Zo * ve; B.sweep('glaze', [[-wz, Y(ve) + .02, g0 + hw * .62], [0, Y(ve) + .02, g0 + hw * .62], [wz, Y(ve) + .02, g0 + hw * .62]], MP(hw * .8, hh * .6), rcol, RV); B.pop(); }
     for (let i = 0; i < n; i++) { const z0 = zc(i); if (!lite) pai(B, { xh, xe: Gx + ex, dr, Yj, Z: Zo, v0: xie ? Math.max(vv, vg * .84) : vv, pitch, col: trim || tint, zc: z0 }); verge(B, g0 - .06, Gx + ex - .02, v => Zo * (1 - v), Yj, xie ? Math.max(vv, vg * .9) : vv, 1, 8, dr, null, z0);
       for (const sx of [-1, 1]) { const r = [], a = vv + .02; for (let k = 0; k <= 12; k++) { const u = k / 6 - 1, v = 1 - Math.abs(u) * (1 - a); r.push([xh * sx, Yj(v) - .03, z0 + Math.sign(u) * Zo * (1 - v)]); } B.sweep('glaze', r, RP(hw, hh * .9), rcol, RV); }
       if (!jp) mainRidge(Gx + ex * .5, y0 + H, undefined, undefined, undefined, z0); }
-    if (xie) { four((sx, sz) => hip(B, mir(hipPath(v => A - Zo * v, v => Z - Zo * v, vg), sx, sz), hw, hh * .9, rcol, hopt)); beams(v => A - Zo * v, v => Z - Zo * v, Math.min(vov(Zo), vg)); }
+    if (xie) { four((sx, sz) => under(sx, sz, xh, Gx + ex, Zo, Yj, Math.max(vg, vv), (Z - Zo) * sz)); four((sx, sz) => hip(B, mir(hipPath(v => A - Zo * v, v => Z - Zo * v, Math.min(.98, (A - xh) / Zo)), sx, sz), hw, hh * .9, rcol, hopt)); beams(v => A - Zo * v, v => Z - Zo * v, Math.min(vov(Zo), vg)); }
   } else if (t === 'cuanjian') { // 多角攢尖；sides=4/6/8；圓＝24，用上窄下寬的竹節瓦
     const n = o.sides || 4, tn = Math.tan(PI / n), cr = round ? () => 0 : cor, rc = o.cut || 0, Dz = v => Z - (Z - rc) * v, L = v => Dz(v) * tn + .001, cnt = round ? Math.round(2 * Z * tn / pitch) : 0;
     for (let k = 0; k < n; k++) { B.push().rotY(k * PI * 2 / n + (o.a0 || 0)); slope(B, Object.assign({}, base, { L, D: Dz, cor: cr, tk: tn, vs: vs(Z - rc), bands: round ? (trim ? [[0, tw, trim], [tw, 1, tint]] : [[0, 1, tint]]) : hipB(L), rad: cnt, check: o.check, fan: round ? 0 : Math.min(base.fan * tn, Z * tn * .8), nu: round ? 2 : Math.max(8, nu * (n > 4 ? .5 : .8) | 0) })); B.pop(); }
@@ -238,6 +243,13 @@ GG.roof = function (B, o) {
       const y = y0 + H - .05, p = MP(hw * 1.1, hh * .95), cc = o.cornerChi === undefined ? (lite ? 0 : hh * 1.45) : o.cornerChi; for (const s of [-1, 1]) { const P = [[-R1 - .1, y, R2 * s], [0, y, R2 * s], [R1 + .1, y, R2 * s]], Q = [[R1 * s, y, -R2 - .1], [R1 * s, y, 0], [R1 * s, y, R2 + .1]]; B.sweep('glaze', P, p, rcol, RV); B.sweep('glaze', Q, p, rcol, RV); if (!lite) { const dk = hw * .5 * H / d, pz = fit(2 * Z, pitch); dgou(B, [P[0], P[2]], hw * 1.1, pm, rcol, { dp: dk, ph: R1 + .1, side: s }); dgou(B, [Q[0], Q[2]], hw * 1.1, pz, rcol, { dp: dk, ph: R2 + .1, side: -s }); } }
       if (cc > 0) four((sx, sz) => { chiwen(B, (R1 - cc * .16) * sx, y - .05, R2 * sz, cc, -sx, rcol, false); B.push().rotY(PI / 2); chiwen(B, (R2 - cc * .16) * -sz, y - .05, R1 * sx, cc, sz, rcol, false); B.pop(); }); }
     if (o.lu === 2) B.box('slab', -R1, y0 + H - .1, -R2, R1, y0 + H + .02, R2, C(o.luCol || 0x8b8a84), { f: 't' }); else if (o.lu) { B.box('tile', -R1, y0 + H - .1, -R2, R1, y0 + H + .05, R2, C(tint), { f: 't', uv: 1 / pitch }); GG.finial(B, 0, y0 + H, 0, o.fin || 3, 'metal'); }
+  } else if (t === 'hood') { // 隨牆門罩：半個廡殿，背面靠牆直切。Z 為檐口、d 為坡深、zw 為牆皮
+    const d = o.d, zw = o.zw || 0, X = v => A - d * v, Zz = v => Z - d * v, sv = clamp((o.soffit === undefined ? .95 : o.soffit) / d, 0, .85), q = { nv: Math.max(4, nv * .6 | 0), vs: sv, bands: [[0, 1, tint]] };
+    slope(B, Object.assign({}, base, q, { L: X, D: Zz }));
+    for (const s of [1, -1]) { B.push().rotY(s * PI / 2); slope(B, Object.assign({}, base, q, { fan: 0, XL: s > 0 ? v => -Zz(v) : () => zw, XR: s > 0 ? () => -zw : Zz, nr: s > 0, nl: s < 0, D: X, nu: Math.max(3, nu * .5 | 0) })); B.pop(); }
+    const P = []; if (!lite && o.fascia !== false) for (let i = 0; i <= 4; i++) P.push(hipAt(X, Zz, sv * i / 4));
+    for (const sx of [1, -1]) { hip(B, mir(hipPath(X, Zz, 1), sx, 1), hw * .9, hh * .85, rcol, hopt); if (P.length) cbeam(B, mir(P, sx, 1), th, major, rcol); }
+    mainRidge(A - d, y0 + H, undefined, undefined, undefined, Z - d);
   }
 };
 /* 寶頂 */

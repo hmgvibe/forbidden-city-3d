@@ -3,7 +3,7 @@
 'use strict';
 const GG = window.GG, C = GG.C, lerp = GG.lerp, clamp = GG.clamp, PH = GG.PH, AT = GG.AT, W3 = [255, 255, 255];
 const uvOf = n => AT[n].uv;
-const RED = 0xa33a2a, PI2 = Math.PI / 2;
+const RED = 0xa84535, PI2 = Math.PI / 2;
 GG.occ = [];                       // 建物佔地 [x0,z0,x1,z1]，供植樹避讓
 const occ = (x, z, w, d) => GG.occ.push([x - w / 2, z - d / 2, x + w / 2, z + d / 2]);
 GG.occupy = occ;
@@ -54,7 +54,7 @@ GG.wall = (B, x0, z0, x1, z1, h, t, o) => { if (Math.hypot(x1 - x0, z1 - z0) < .
 GG.settleWalls = function (B) {
   const n = WALLS.length, ends = [], solid = GG.PH.boxes.filter(b => b[4] < 1.6 && b[5] - b[4] > 2.4); let joined = 0;
   WALLS.forEach((w, i) => { const [a, b] = w.e, l = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; ends.push({ w, i, k: 0, p: a.slice(), u: [-u[0], -u[1]], ext: 0 }, { w, i, k: 1, p: b.slice(), u, ext: 0 }); });
-  for (const e of ends) { const { p, u, w } = e; let ext = 0;
+  for (const e of ends) { const { p, u, w } = e; let ext = 0; if (w.o && w.o.fix & (1 << e.k)) continue; // 門洞兩側的牆端不外伸
     // 與別的牆端相會：轉角補到對方外皮，同向則對接
     for (const f of ends) { if (f.i === e.i || Math.abs(f.p[0] - p[0]) > 1.6 || Math.abs(f.p[1] - p[1]) > 1.6 || Math.abs(f.w.y - w.y) > .5) continue; const c = u[0] * f.u[0] + u[1] * f.u[1], dx = f.p[0] - p[0], dz = f.p[1] - p[1], al = dx * u[0] + dz * u[1], la = Math.abs(dx * u[1] - dz * u[0]);
       if (Math.abs(c) < .3 && la < f.w.t + 1) { const k = al + f.w.t / 2 - .015; if (k > ext && k < 1.5) ext = k; } else if (c < -.95 && la < Math.max(w.t, f.w.t) * .6 && al > 0 && al < 1.5) ext = Math.max(ext, al / 2 + .03); }
@@ -67,19 +67,30 @@ GG.settleWalls = function (B) {
   for (const w of WALLS) { const L = B.layer; B.layer = w.layer; B.push(); B.M = [1, 0, 0, 0, 0, 1, 0, w.y, 0, 0, 1, 0]; build(B, w.e[0][0], w.e[0][1], w.e[1][0], w.e[1][1], w.h, w.t, w.o); B.pop(); B.layer = L; }
   GG.wallStat = { walls: n, joined }; WALLS.length = 0;
 };
+/* 牆帽檐口：遠看一條瓦當滴水帶，近看逐個塑 */
+function capEave(B, l, y, w, pitch, tc) {
+  const a = AT.TILEEND.uv, S = GG.SC, near = !!S.eaveT, h1 = Math.min(.24, pitch * .62), n = Math.max(1, Math.round(l / pitch / 4)), d = l / n, ld = B.lod, col = near ? new THREE.Color(tc[0] / 255, tc[1] / 255, tc[2] / 255) : null;
+  for (const s of [1, -1]) {
+    B.lod = 1; B.lastKey = ''; for (let i = 0; i < n; i++) { const p = (-l / 2 + i * d) * s, q = (-l / 2 + (i + 1) * d) * s, z = (w + (near ? 0 : .02)) * s; B.quad('atlas', [p, y - h1 * .8, z], [q, y - h1 * .8, z], [q, y + (near ? .03 : h1 * .28), z], [p, y + (near ? .03 : h1 * .28), z], a, tc, .95); }
+    B.lod = ld; B.lastKey = '';
+    if (near) for (let i = 0, m = Math.round(l / pitch / 2); i < m; i++) GG.inst(B, 'eaveT', (-l / 2 + (2 * i + 1) * pitch) * s, y, w * s, [pitch * s, 0, 0], [0, pitch, 0], [0, 0, pitch * s], col);
+  }
+}
 const build = function (B, x0, z0, x1, z1, h, t, o) {
-  o = o || {}; const L = Math.hypot(x1 - x0, z1 - z0); if (L < .4) return; const a = Math.atan2(-(z1 - z0), x1 - x0), tile = GG.TILE[o.tile || 'Y'], ch = clamp(h * .11, .34, .8), wh = h - ch, lo = o.lo === undefined ? clamp(h * .16, .5, 1.3) : o.lo, k = Math.max(1, Math.ceil(L / 64));
+  o = o || {}; const L = Math.hypot(x1 - x0, z1 - z0); if (L < .4) return; const a = Math.atan2(-(z1 - z0), x1 - x0), tile = GG.TILE[o.tile || 'Y'], gray = o.tile === 'X', ch = clamp(h * .11, .34, .8), wh = h - ch, fy = o.from || 0, lo = fy ? fy : o.lo === undefined ? clamp(h * .16, .5, 1.3) : o.lo, k = Math.max(1, Math.ceil(L / 64));
   for (let i = 0; i < k; i++) {
-    const l = L / k, cx = lerp(x0, x1, (i + .5) / k), cz = lerp(z0, z1, (i + .5) / k), u0 = i * l; B.begin(cx, cz); B.push().move(cx, 0, cz).rotY(a); const X = l / 2 + .02, T = t / 2, e = T + .06;
+    const l = L / k, cx = lerp(x0, x1, (i + .5) / k), cz = lerp(z0, z1, (i + .5) / k), u0 = i * l; B.begin(cx, cz); B.push().move(cx, 0, cz).rotY(a); const X = l / 2 + (fy ? 0 : .02), T = t / 2, e = T + .06;
     const ff = 'ns' + (i === 0 ? 'w' : '') + (i === k - 1 ? 'e' : '');
-    if (lo) B.box('brick', -X, 0, -e, X, lo, e, W3, { f: ff + 't', ox: u0, sky: .95 });
-    B.box('plaster', -X, lo, -T, X, wh, T, C(o.col || RED), { f: ff, ox: u0 });
-    const w = T + .28, y = wh, tc = C(tile), gc = C(o.tile === 'X' ? 0x6f7276 : 0x2c7f4c); // 牆帽
-    B.box('glaze', -X, y - .2, -T - .1, X, y, T + .1, o.tile === 'X' ? gc : C(tile), { f: 'nsb', sky: .8 });
-    const sl = Math.hypot(w, ch), p = .34; for (const s of [1, -1]) { const A = [-X * s, y - .02, w * s], D = [X * s, y - .02, w * s], E = [X * s, y + ch * .86, .09 * s], F = [-X * s, y + ch * .86, .09 * s]; B.quad('tile', A, D, E, F, [u0 / p, 0, (u0 + l) / p, sl / (p * .8)], tc); B.quad('glaze', [A[0], y - .1, A[2]], [D[0], y - .1, D[2]], D, A, [0, 0, 1, 1], GG.mul(tc, .85), .9); B.quad('glaze', [A[0], y - .1, (T + .08) * s], [D[0], y - .1, (T + .08) * s], [D[0], y - .1, D[2]], [A[0], y - .1, A[2]], [0, 0, 1, 1], GG.mul(tc, .7), .5); }
-    B.box('glaze', -X, y + ch * .74, -.11, X, y + ch, .11, tc, { f: 'tns' });
+    if (lo && !fy) B.box('brick', -X, 0, -e, X, lo, e, W3, { f: ff + 't', ox: u0, sky: .95 });
+    B.box('plaster', -X, lo, -T, X, wh, T, C(o.col || RED), { f: ff + (fy ? 'b' : ''), ox: u0 });
+    /* 牆帽：黃線、綠琉璃磚檐、黃線，逐層外挑，上覆筒瓦、勾頭滴水，頂上扣脊 */
+    const w = T + (gray ? .28 : .36), y = wh, tc = C(tile), gc = C(gray ? 0x6f7276 : 0x2b6550), band = (ya, yb, d, c, sk) => B.box('glaze', -X, ya, -T - d, X, yb, T + d, c, { f: ff + 'b', ox: u0, sky: sk });
+    if (gray) band(y - .2, y, .1, gc, .8); else { const b = clamp(h * .058, .17, .42), q = clamp(h * .010, .035, .065), y1 = y - .04; band(y1 - b - q, y1 - b, .055, tc, .92); band(y1 - b, y1 - b * .48, .08, gc, .86); band(y1 - b * .48, y1 - q, .135, gc, .76); band(y1 - q, y1 + .03, .20, tc, .68); }
+    const sl = Math.hypot(w, ch), p = l / (2 * Math.max(1, Math.round(l / .68))); for (const s of [1, -1]) { const A = [-X * s, y - .02, w * s], D = [X * s, y - .02, w * s], E = [X * s, y + ch * .86, .09 * s], F = [-X * s, y + ch * .86, .09 * s]; B.quad('tile', A, D, E, F, [(l / 2 - X) / p, 0, (l / 2 + X) / p, sl / (p * .8)], tc); B.quad('glaze', [A[0], y - .1, A[2]], [D[0], y - .1, D[2]], D, A, [0, 0, 1, 1], GG.mul(tc, .85), .9); B.quad('glaze', [A[0], y - .1, (T + .08) * s], [D[0], y - .1, (T + .08) * s], [D[0], y - .1, D[2]], [A[0], y - .1, A[2]], [0, 0, 1, 1], GG.mul(tc, .7), .5); }
+    capEave(B, l, y - .01, w + .015, p, tc);
+    { const r = clamp(ch * .24, .1, .17), yr = y + ch * .80, R = [[r, -r * 1.4], [r * .98, r * .25], [r * .62, r * .42], [r * .60, r * .82], [r * .42, r * 1.18], [0, r * 1.34], [-r * .42, r * 1.18], [-r * .60, r * .82], [-r * .62, r * .42], [-r * .98, r * .25], [-r, -r * 1.4]]; B.sweep('glaze', [[-X, yr, 0], [X, yr, 0]], R, tc, { vk: 100 }); }
     if (i === 0) B.quad('glaze', [-X, y - .05, -w], [-X, y - .05, w], [-X, y + ch * .86, .09], [-X, y + ch * .86, -.09], [0, 0, 1, 1], tc); if (i === k - 1) B.quad('glaze', [X, y - .05, w], [X, y - .05, -w], [X, y + ch * .86, -.09], [X, y + ch * .86, .09], [0, 0, 1, 1], tc);
-    if (o.phys !== false) { if (Math.abs(Math.sin(2 * a)) < .02) GG.solid(B, -l / 2, -T, l / 2, T, 0, h, wh); else { const p = B.world(-l / 2, 0, 0), q = B.world(l / 2, 0, 0); PH.segs.push([p[0], p[2], q[0], q[2], T, 0, h]); } }
+    if (o.phys !== false) { if (Math.abs(Math.sin(2 * a)) < .02) GG.solid(B, -l / 2, -T, l / 2, T, fy, h, wh); else { const p = B.world(-l / 2, 0, 0), q = B.world(l / 2, 0, 0); PH.segs.push([p[0], p[2], q[0], q[2], T, fy, h]); } }
     B.pop();
   }
 };
@@ -99,7 +110,7 @@ GG.gate = function (B, o) {
   { const x = X + .04, z = Z + .05, g = uvOf('SW_G'); for (const s of [1, -1]) { B.quad('atlas', [s * x, ph, s * z], [s * x, ph, -s * z], [s * x, ph + bh, -s * z], [s * x, ph + bh, s * z], g, W3, .6); if (dg) B.quad('atlas', [s * x, ph + bh, s * z], [s * x, ph + bh, -s * z], [s * x, ph + bh + dg, -s * (z + .25)], [s * x, ph + bh + dg, s * (z + .25)], g, W3, .5); }
     B.quad('atlas', [-x, ph, -z], [x, ph, -z], [x, ph, z], [-x, ph, z], g, W3, .4); }
   const y = ph + bh + dg, rz = Z + (big ? .75 : .45), rh = Math.max(.6, h - y); 
-  GG.roof(B, big ? { type: 'xieshan', A: X + .7, Z: rz, H: rh * .82, y: y - .08, tile, trim: o.trim, chi: .62, lift: .22, nu: 6, nv: 4, hw: .2, hh: .24, rh: .3, rw: .22, th: .2, soffit: .6 } : { type: 'gable', A: X + .18, Z: rz, H: rh * .8, y: y - .05, tile, chi: .42, hw: .18, hh: .2, rh: .24, rw: .2, th: .16, nv: 3, headB: false, soffit: .4 });
+  GG.roof(B, big ? { type: 'xieshan', ov: .7, A: X + .7, Z: rz, H: rh * .82, y: y - .08, tile, trim: o.trim, chi: .62, lift: .22, nu: 6, nv: 4, hw: .2, hh: .24, rh: .3, rw: .22, th: .2, soffit: .6 } : { type: 'gable', A: X + .18, Z: rz, H: rh * .8, y: y - .05, tile, chi: .42, hw: .18, hh: .2, rh: .24, rw: .2, th: .16, nv: 3, headB: false, soffit: .4 });
   if (o.plaque) for (const s of [1, -1]) { B.push(); if (s < 0) B.rotY(Math.PI); if (s > 0) GG.plaque(B, o.plaque, 0, ph - .1, Z + .32, .95, .2); B.pop(); }
   B.pop(); occ(o.x, o.z, o.rot ? T + 2 : L, o.rot ? L : T + 2);
 };
@@ -215,7 +226,7 @@ GG.finishSplat = function () {
 /* 帶洞地面 */
 /* ---------- 御道與甬路：青白石板逐塊鋪砌，中列大石、兩側牙石，板邊倒角相接成縫 ---------- */
 const WAYS = GG.WAYS = [ // [x0,z0,x1,z1,中列板寬(0＝單列),板長範圍]
-  [-1.72, 327, 1.72, 357, 2.6], [-1.72, 394, 1.72, 760, 2.6], ...[-1, 1].flatMap(s => [2.62, 4.4].map(x => [s * x - .88, 394, s * x + .88, 760])), [-1.72, 230, 1.72, 303, 2.6], [-1.72, 92, 1.72, 197, 2.6], [-1.72, -204, 1.72, -171, 2.6], [-1.72, -594, 1.72, -576, 2.6], [-1.72, -458.6, 1.72, -431, 2.6], [-2.5, -684, 2.5, -594, 3.9],
+  [-1.72, 327, 1.72, 357, 2.6], [-1.72, 394, 1.72, 760, 2.6], ...[-1, 1].flatMap(s => [2.62, 4.4].map(x => [s * x - .88, 394, s * x + .88, 760])), [-1.72, 230, 1.72, 303, 2.6], [-1.72, 92, 1.72, 197, 2.6], [-2.2, -200.6, 2.2, -171, 3], ...[-1, 1].map(k => [k * 4.1 - .4, -200.6, k * 4.1 + .4, -171]), ...[-1, 1].flatMap(k => [0, 1, 2].map(i => [k < 0 ? -60.5 : 30.8, -203.6 + i * 1.3, k < 0 ? -30.8 : 60.5, -202.3 + i * 1.3])), [291.2, -152.4, 295.6, -130, 2.8], [282.2, -153.9, 304.6, -152.4], [-1.72, -594, 1.72, -576, 2.6], [-1.72, -458.6, 1.72, -431, 2.6], [-2.5, -684, 2.5, -594, 3.9],
   ...[-15.5, 15.5].flatMap(x => [[x - .8, 327, x + .8, 357], [x - .8, 96, x + .8, 197]]), ...[160, 125].flatMap(z => [[-97, z - .8, -1.74, z + .8], [1.74, z - .8, 97, z + .8]]), [-98, 302.6 - .9, -34, 302.6 + .9], [34, 302.6 - .9, 98, 302.6 + .9], [-95, -174.8, -1.74, -173], [1.74, -174.8, 95, -173],
   [184.3, 256, 187.3, 276, 2.2], [-221.3, 256, -218.3, 264.5, 2.2], [292.9, -216, 295.9, -161, 2.2], [-223.8, -150, -220.8, -138, 2.2], [180.7, -223.4, 183.7, -206.6, 2.2]
 ];

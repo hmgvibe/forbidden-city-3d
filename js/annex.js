@@ -80,6 +80,17 @@ E.hexwell = function (B, x, z) {
   B.cyl('marble', 0, 0, .62, 0, .7, 6, C(0xe2ddd0), { cap: 1 }); B.cyl('paint', 0, .621, .625, 0, .42, 12, C(0x0c0c0c), { cap: 1 }); GG.solid(B, -.6, -.6, .6, .6, 0, .7); B.pop(); B.pop(); GG.occupy(x, z, 8, 8);
 };
 
+/* ---------- 宮院井亭（照景陽宮、景仁宮井亭）：方形四柱，柱間石欄板，盝頂中空，四角走獸 ---------- */
+E.wellsq = function (B, x, z, k) {
+  k = k || 1; const c = 1.02 * k, h = 2.35 * (.7 + .3 * k), R = 1.86 * k, st = C(0xb9b4a8); B.begin(x, z); B.push().move(x, 0, z); B.box('marble', -c - .52, 0, -c - .52, c + .52, .12, c + .52, C(0xc9c4b8), { f: 'nsewt' }); B.box('marble', -c - .3, .12, -c - .3, c + .3, .2, c + .3, C(0xd4cfc3), { f: 'nsewt' }); B.push().move(0, .2, 0);
+  for (let i = 0; i < 4; i++) { B.push().rotY(i * PI / 2); GG.column(B, c, c, 0, h, .12, { bh: .28, sky: .9 }); B.box('marble', -c + .10, 0, c - .11, c - .10, .74, c + .07, st, { f: 'nsew', sky: .85 }); B.box('marble', -c + .06, .74, c - .15, c - .06, .90, c + .11, C(0xc6c1b5), { f: 'nsewtb' }); B.pop(); }
+  GG.solid(B, -c - .14, -c - .14, c + .14, c + .14, -.2, 1.05); for (const i of [-1, 1]) for (const j of [-1, 1]) GG.solid(B, i * c - .13, j * c - .13, i * c + .13, j * c + .13, 0, h);
+  GG.entablature(B, c * 2, c * 2, h, { bh: .28, dg: .20, beam: 'SU', xs: [-c, c], zs: [-c, c], major: 0, r: .12, two: 1 });
+  GG.roof(B, { type: 'cuanjian', ov: R - c, sides: 4, Z: R, H: .92 * k, y: h + .17, tile: 'Y', fin: .01, lift: .24, Lc: .7, soffit: .75, hw: .13, hh: .17, nv: 4, cut: .52 * k, beasts: 3, sp: .17, bs: .21 });
+  B.cyl('marble', 0, 0, .5, 0, .5, 8, C(0xd8d3c6), { cap: 1 }); B.cyl('paint', 0, .501, .505, 0, .34, 12, C(0x0c0c0c), { cap: 1 }); B.pop(); B.pop(); GG.occupy(x, z, 5.4 * k, 5.4 * k);
+};
+E.wells = B => { for (const [x, z, k] of [[73.2, -332.2], [82.6, -394.4], [-82.0, -395.6], [138.4, -443.6], [-143, -395], [-91, -146.4, 1.34], [89.8, -146.5, 1.34]]) E.wellsq(B, x, z, k); }; // 景仁、承乾、體和殿、景陽、長春、乾清門外兩側
+
 /* ---------- 盝頂長庫：四面黃瓦坡，中央平臺 ---------- */
 E.luding = function (B, x, z, W, D, n) {
   E.H(B, { x, z, face: 'e', W, D, n, m: 3, h: 5.2, base: .45, be: .7, dg: .3, r: .2, ov: 1.1, bh: .4, major: 0, d3: 0, porch: 0, roof: 'skirt', rise: 2.1, ro: { d: 3.9, H: 2.1, lu: 2, luCol: 0x86857f }, front: 'w', back: 'w', side: 'b', tile: 'Y', beasts: 3, sp: .26, lite: 1, stairs: [['s', 0, 5, {}]], lanterns: false });
@@ -128,17 +139,17 @@ E.xiangyun = function (B) {
   B.begin(x, z); B.push().move(x, b, z);
   for (const [i, j] of [[c, c], [-c, c], [c, -c], [-c, -c]]) GG.column(B, i, j, 0, h, .17, { bh: .42, major: 0 });
   for (let k = 0; k < 4; k++) { B.push().rotY(k * PI / 2); for (const q of [-p, p]) { GG.column(B, q, a, 0, h, .16, { bh: .42 }); GG.solid(B, q - .2, a - .2, q + .2, a + .2, 0, 3); } GG.solid(B, c - .2, c - .2, c + .2, c + .2, 0, 3); B.push().move(0, 0, a / 2);
-    GG.entablature(B, 2 * p, a, h, { bh: .42, dg: .4, beam: 'XUAN', xs: [-p, p], zs: [-a / 2, a / 2], major: 0, r: .16, faces: [0, 2, 3], two: 1 }); GG.roof(B, { type: 'skirt', A: p + 1.15, Z: a / 2 + 1.15, d: 1.8, H: 1.25, y: h + .25, tile: 'Y', lift: .4, hw: .18, hh: .22, beasts: 3, sp: .2, bs: .24, soffit: 1.05, nu: 8, nv: 4, collar: false }); B.pop();
-    GG.infill(B, k % 2 ? 'w' : 'd', -1.5, 1.5, c, 0, h - .42, { two: 1 }); for (const q of [-1, 1]) { GG.infill(B, 'w', q > 0 ? 1.5 : -c + .1, q > 0 ? c - .1 : -1.5, c, 0, h - .42, { two: 1 }); GG.column(B, q * 1.5, c, 0, h, .12, { bh: .42, major: 0 }); } B.pop(); }
-  B.box('paint', -c + .1, h, -c + .1, c - .1, y2, c - .1, C(0x7a2118), { f: 'nsew', sky: .5 }); GG.entablature(B, 2 * c, 2 * c, y2, { bh: .4, dg: .42, beam: 'XUAN', xs: [-c, 0, c], zs: [-c, 0, c], major: 0, r: .16 });
+    GG.entablature(B, 2 * p, a, h, { bh: .42, dg: .4, beam: 'XUAN', xs: [-p, p], zs: [-a / 2, a / 2], major: 0, r: .16, faces: [0, 2, 3], two: 1, gap: GG.eaveGap({ type: 'skirt', ov: 1.15, A: p + 1.15, Z: a / 2 + 1.15, d: 1.8, H: 1.25, y: h + .25, tile: 'Y', lift: .4, hw: .18, hh: .22, beasts: 3, sp: .2, bs: .24, soffit: 1.05, nu: 8, nv: 4, collar: false }, h + .4, 1.15) }); GG.roof(B, { type: 'skirt', ov: 1.15, A: p + 1.15, Z: a / 2 + 1.15, d: 1.8, H: 1.25, y: h + .25, tile: 'Y', lift: .4, hw: .18, hh: .22, beasts: 3, sp: .2, bs: .24, soffit: 1.05, nu: 8, nv: 4, collar: false }); B.pop();
+    GG.infill(B, k % 2 ? 'w' : 'd', -1.5, 1.5, c, 0, h - .42, { two: 1 }); for (const q of [-1, 1]) { GG.infill(B, 'w', q > 0 ? 1.5 : -c + .1, q > 0 ? c - .1 : -1.5, c, 0, h - .42, { two: 1 }); GG.column(B, q * 1.5, c, 0, h, .12, { bh: .42, major: 0 }); } E.pceil(B, p, c, a, h + .02); B.pop(); }
+  B.box('paint', -c + .1, h, -c + .1, c - .1, y2, c - .1, C(0x7a2118), { f: 'nsew', sky: .5 }); GG.entablature(B, 2 * c, 2 * c, y2, { bh: .4, dg: .42, beam: 'XUAN', xs: [-c, 0, c], zs: [-c, 0, c], major: 0, r: .16, gap: GG.eaveGap({ type: 'cuanjian', ov: 1.15, sides: 4, Z: c + 1.15, H: 3.5, y: y2 + .26, tile: 'Y', fin: 2.7, beasts: 3, sp: .22, bs: .26, lift: .5, soffit: 1.1, hw: .2, hh: .24, nv: 6 }, y2 + .42, 1.15) });
   GG.roof(B, { type: 'cuanjian', ov: 1.15, sides: 4, Z: c + 1.15, H: 3.5, y: y2 + .26, tile: 'Y', fin: 2.7, beasts: 3, sp: .22, bs: .26, lift: .5, soffit: 1.1, hw: .2, hh: .24, nv: 6 }); GG.plaque(B, '香雲亭', 0, h - .45, a + .4, .9, .2); B.pop(); GG.occupy(x, z, 14, 14);
 };
 E.annex = function (B) {
   E.jingqi(B); E.xiangyun(B);
   E.lodge(B, { x: -237.5, z: -502.9, tile: 'G', trim: 'Y', name: '碧琳館', seed: 11, lamp: 1 }); E.lodge(B, { x: 237.5, z: -502.6, tile: 'Y', trim: 'G', name: '竹香館', seed: 23, lamp: 2 });
   E.triGate(B, { x: -276.2, z: -434.4, w: 11.6, d: 5.0, ph: 4.3, H: 2.5, arches: [[-3.9, 1.8, 1.55], [0, 2.7, 1.9], [3.9, 1.8, 1.55]] });
-  E.archGate(B, { x: -275.9, z: -459.1, w: 6.6, d: 3.2, ph: 4.4, ow: 2.4, hs: 2.0, plaque: '' }); for (const s of [-1, 1]) E.screen(B, -275.9 + s * 6.6, -458.8, 0, 4.6, 3.9);
-  E.hexwell(B, 216.05, -165.95); E.luding(B, -354.4, 38.5, 71.2, 14.3, 19); E.luding(B, -356.4, 187.6, 71.2, 11.7, 19); E.luding(B, -357.2, 322.5, 73.8, 11.1, 19);
+  E.archGate(B, { x: -275.9, z: -459.1, w: 6.6, d: 3.2, ph: 4.4, ow: 2.4, hs: 2.0, plaque: '' }); for (const s of [-1, 1]) GG.glazeScreen(B, { x: -275.9 + s * 6.4, z: -458.8, L: 4.6, T: 1, h: 3.9, m: 'c', two: 1 });
+  E.wells(B); E.hexwell(B, 216.05, -165.95); E.luding(B, -354.4, 38.5, 71.2, 14.3, 19); E.luding(B, -356.4, 187.6, 71.2, 11.7, 19); E.luding(B, -357.2, 322.5, 73.8, 11.1, 19);
   for (const c of GG.CROSS) E.slabBridge(B, c);
   const r = GG.rng(77); for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) E.timber(B, -262 + i * 9.5, 58 + j * 7.2, (r() - .5) * .16, 6.6, 5 + i * 3 + j);
   B.begin(-220, 66); for (let i = 0; i < 16; i++) { const x = -222 + (i % 4) * 3.4 + r() * .6, z = 60 + (i >> 2) * 3.2 + r() * .5, w = .9 + r() * .5, d = .6 + r() * .4, h = .5 + r() * .5; B.box('marble', x - w, 0, z - d, x + w, h, z + d, C(r() < .5 ? 0xe6e2d8 : 0xd3cdbf), { f: 'nsewt' }); GG.solid(B, x - w, z - d, x + w, z + d, 0, h); } GG.occupy(-217, 65, 16, 15);
