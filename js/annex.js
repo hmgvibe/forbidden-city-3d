@@ -146,10 +146,12 @@ E.xiangyun = function (B) {
 };
 E.annex = function (B) {
   E.jingqi(B); E.xiangyun(B);
-  E.lodge(B, { x: -237.5, z: -502.9, tile: 'G', trim: 'Y', name: '碧琳館', seed: 11, lamp: 1 }); E.lodge(B, { x: 237.5, z: -502.6, tile: 'Y', trim: 'G', name: '竹香館', seed: 23, lamp: 2 });
+  E.lodge(B, { x: -237.5, z: -502.9, tile: 'G', trim: 'Y', name: '碧琳館', seed: 11, lamp: 1 }); E.lodge(B, { x: 237.5, z: -500.2, tile: 'Y', trim: 'G', name: '竹香館', seed: 23, lamp: 2 });
   E.triGate(B, { x: -276.2, z: -434.4, w: 11.6, d: 5.0, ph: 4.3, H: 2.5, arches: [[-3.9, 1.8, 1.55], [0, 2.7, 1.9], [3.9, 1.8, 1.55]] });
   E.archGate(B, { x: -275.9, z: -459.1, w: 6.6, d: 3.2, ph: 4.4, ow: 2.4, hs: 2.0, plaque: '' }); for (const s of [-1, 1]) GG.glazeScreen(B, { x: -275.9 + s * 6.4, z: -458.8, L: 4.6, T: 1, h: 3.9, m: 'c', two: 1 });
   E.wells(B); E.hexwell(B, 216.05, -165.95); E.luding(B, -354.4, 38.5, 71.2, 14.3, 19); E.luding(B, -356.4, 187.6, 71.2, 11.7, 19); E.luding(B, -357.2, 322.5, 73.8, 11.1, 19);
+  // 西河沿文物醫院：灰瓦長房屋脊上嵌的玻璃天窗
+  for (const [x, z, l] of [[-351.3, -293.3, 50], [-351.5, -228.6, 50], [-351.4, -163.6, 42], [-351.4, -107.6, 42]]) { B.begin(x, z); B.push().move(x, 9.6, z); B.box('metal', -1.45, -.6, -l / 2, 1.45, .55, l / 2, C(0x5f7f8c), { f: 'nsewt' }); for (let k = 0; k <= 12; k++) { const q = -l / 2 + l * k / 12; B.box('paint', -1.5, -.6, q - .07, 1.5, .62, q + .07, C(0xc9ccc8), { f: 'nsewt' }); } B.box('paint', -1.55, .5, -l / 2 - .1, -1.38, .64, l / 2 + .1, C(0xc9ccc8), { f: 'nsewt' }); B.box('paint', 1.38, .5, -l / 2 - .1, 1.55, .64, l / 2 + .1, C(0xc9ccc8), { f: 'nsewt' }); B.pop(); }
   for (const c of GG.CROSS) E.slabBridge(B, c);
   const r = GG.rng(77); for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) E.timber(B, -262 + i * 9.5, 58 + j * 7.2, (r() - .5) * .16, 6.6, 5 + i * 3 + j);
   B.begin(-220, 66); for (let i = 0; i < 16; i++) { const x = -222 + (i % 4) * 3.4 + r() * .6, z = 60 + (i >> 2) * 3.2 + r() * .5, w = .9 + r() * .5, d = .6 + r() * .4, h = .5 + r() * .5; B.box('marble', x - w, 0, z - d, x + w, h, z + d, C(r() < .5 ? 0xe6e2d8 : 0xd3cdbf), { f: 'nsewt' }); GG.solid(B, x - w, z - d, x + w, z + d, 0, h); } GG.occupy(-217, 65, 16, 15);

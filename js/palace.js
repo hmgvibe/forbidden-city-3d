@@ -432,7 +432,8 @@ E.auto = function (B, D, i0, i1) {
     if (L < 6 && !gate && !pav) { s.n = 1; s.front = 'd'; }
     if (ov0) Object.assign(s, ov0); if (R.o) Object.assign(s, R.o); if (s.around) { s.porch = 0; s.ring = 0; s.n = Math.max(5, s.n); s.m = Math.max(5, s.m); s.front = s.front.length > 2 ? 'dd' : s.front; } if (s.roof === 'cuanjian' && Math.abs(s.W - s.D) > .1) s.W = s.D = Math.min(s.W, s.D);
     if (s.plaque && GG.OPENED.has(nm)) { /* 可入內 */ s.inside = 1; s.front = n > 3 ? 'wwx' : 'wx'; }
-    if (R.thru) { /* 穿堂：明間前後開門 */ s.inside = 1; s.front = n > 3 ? 'wwx' : 'wx'; s.back = n > 3 ? 'bbx' : 'bx'; const q = Math.min(4, W0 / n + .6); s.stairs = base > .2 ? [['s', 0, q, {}], ['n', 0, q, {}]] : []; }
+    if (!gate && !pav && s.front) { const wc = GG.WINOF(i, x, z, nm); if (wc !== 'w') s.front = s.front.replace(/w/g, wc); } if (R.bm) s.beam = R.bm;
+    if (R.thru) { /* 穿堂：明間前後開門 */ s.inside = 1; { const k = GG.WINOF(i, x, z, nm); s.front = n > 3 ? k + k + 'x' : k + 'x'; } s.back = n > 3 ? 'bbx' : 'bx'; const q = Math.min(4, W0 / n + .6); s.stairs = base > .2 ? [['s', 0, q, {}], ['n', 0, q, {}]] : []; }
     if (R.bao) { s.stairs = []; s.porch = 0; s.name0 = s.plaque; }
     GG.hall(B, s); if (R.bao) E.porch(B, s, R.bao); if (R.bau) E.porch(B, s, Object.assign({ side: 'n' }, R.bau));
   }

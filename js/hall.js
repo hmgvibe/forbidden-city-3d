@@ -231,10 +231,11 @@ function infill(B, code, x0, x1, z, y0, y1, o) {
     for (const g of [-1, 1]) { const p = g < 0 ? a : m + .006, q = g < 0 ? m - .006 : b; B.box('paint', p, y0 + .2, z - .12, q, top, z - .01, lf, { f: 's', sky: sk }); const ld = B.lod; B.lod = 1; B.lastKey = ''; for (let k = 1; k < 6; k++) { const x = lerp(p, q, k / 6); B.box('paint', x - .006, y0 + .24, z - .02, x + .006, top - .04, z - .004, C(0x4a140e), { f: 's', sky: sk }); } for (const t of [.12, .37, .63, .88]) B.box('paint', p + .05, lerp(y0 + .2, top, t) - .05, z - .02, q - .05, lerp(y0 + .2, top, t) + .05, z + .03, C(0x82261a), { f: 'sewtb', sky: sk }); B.lod = ld; B.lastKey = ''; }
     if (b - a > 1.8) GG.gatePegs(B, m, top + .11, z + .10, b - a, .12, 1);
   } else { // 窗：檻牆＋檻窗／支摘／直櫺
-    const sh = Math.min(1.05, H * .3), ys = y0 + sh, top = Math.min(y1, ys + Math.max(1.5, H * .52)), hasT = code !== 'z' && y1 - top > .45, yb = hasT ? top : y1 - .06;
+    const sh = Math.min(1.05, H * .3), ys = y0 + sh, top = Math.min(y1, ys + Math.max(1.5, H * .52)), hasT = code !== 'z' && code !== 'Z' && code !== 'h' && y1 - top > .45, yb = hasT ? top : y1 - .06;
     if (o.major) face('SILL', x0, x1, y0, ys - .08); else { B.box('brick', x0, y0, z - .2, x1, ys - .08, z + .03, C(0xffffff), { f: 's', sky: sk }); if (two) B.box('brick', x0, y0, z - .24, x1, ys - .08, z - .1, C(0xffffff), { f: 'n', sky: .3 }); }
     fr(x0, x1, ys - .1, ys, .1); fr(x0, x1, yb, yb + .12); fr(x0, x0 + .1, ys, y1); fr(x1 - .1, x1, ys, y1);
-    face(code === 'z' ? 'WINZ' : code === 'k' ? 'BUNKER' : 'WIN4', x0 + .1, x1 - .1, ys, yb); if (hasT) face('TRANS', x0 + .1, x1 - .1, yb + .12, y1);
+    face(code === 'z' ? 'WINZ' : code === 'Z' ? 'ZHI' : code === 'h' ? 'GRID' : code === 'k' ? 'BUNKER' : 'WIN4', x0 + .1, x1 - .1, ys, yb);
+    if (code === 'Z' || code === 'h') { const ld = B.lod; B.lod = 1; B.lastKey = ''; const W0 = x1 - x0 - .2, hh = yb - ys, fr2 = (a, b, c, d, t) => B.box('paint', a, c, z - .02, b, d, z + t, C(0x8a2519), { f: 'sewtb', sky: sk }); for (let k = 0; k <= 3; k++) { const x = x0 + .1 + W0 * k / 3, e = .055; fr2(x - e, x + e, ys, yb, .055); } if (code === 'Z') fr2(x0 + .1, x1 - .1, ys + hh * .47, ys + hh * .53, .05); fr2(x0 + .1, x1 - .1, ys, ys + .07, .05); fr2(x0 + .1, x1 - .1, yb - .07, yb, .05); B.lod = ld; B.lastKey = ''; } if (hasT) face('TRANS', x0 + .1, x1 - .1, yb + .12, y1);
   }
 }
 GG.infill = infill;
