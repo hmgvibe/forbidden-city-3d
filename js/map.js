@@ -10,7 +10,7 @@ function base(D, k) {
   box(X0, Z0, X1, Z1, COL.city);
   // 城外：胡同四合院、三海與瓊華島
   for (const [a, b, w] of GG.cityLots || []) { const l = a - w / 2 + .8, W = w - 1.6, r = l + W; box(l, b - 32.6, r, b + 32.6, '#b9b3a6'); for (const [p, q, u, v] of [[l + 1, b + 27, r - 1, b + 32], [l + 5, b - 6, r - 5, b + 1.4], [l + 1, b + 6, l + 5.6, b + 16], [r - 5.6, b + 6, r - 1, b + 16], [l + 1, b - 21, l + 5.4, b - 12], [r - 5.4, b - 21, r - 1, b - 12], [l + 1, b - 31.5, r - 1, b - 25.4]]) { box(p, q, u, v, '#8d8a83'); x.fillStyle = 'rgba(40,36,30,.22)'; if (u - p > v - q) x.fillRect(p, (q + v) / 2, u - p, (v - q) / 2); else x.fillRect((p + u) / 2, q, (u - p) / 2, v - q); } }
-  for (const P of GG.LAKES || []) poly(P, COL.water); x.fillStyle = COL.grass; x.beginPath(); x.arc(-628, -972, 126, 0, TAU); x.arc(-716, 356, 64, 0, TAU); x.fill(); for (const [r, f] of [[15, '#d9d4c8'], [8.4, '#fbf9f3'], [2.4, '#d9a83a']]) { x.fillStyle = f; x.beginPath(); x.arc(-628, -972, r, 0, TAU); x.fill(); }
+  for (const P of GG.PARK || []) poly(P, COL.grass); for (const l of GG.LAKES || []) { poly(l.o, COL.water); for (const h of l.h) poly(h, COL.grass); }
   for (const b of D.city) if (b[6]) { x.save(); x.translate(b[0], b[1]); x.rotate((b[4] || 0) * PI / 180); x.fillStyle = COL.roof; x.fillRect(-b[2] / 2, -b[3] / 2, b[2], b[3]); x.restore(); }
   box(-394, -590, 394, 407, COL.pave); box(-100, 407, 100, 800, COL.pave); box(-212, -1220, 215, -684, COL.grass); box(-20, -735, 24, -684, COL.pave); box(-32, -1220, 42, -1095, COL.pave);
   for (let i = 0; i < 9; i++) { x.fillStyle = `rgba(66,88,48,${.09})`; x.beginPath(); x.ellipse(2, -850, 200 - i * 17, 95 - i * 9, 0, 0, TAU); x.fill(); }

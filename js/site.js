@@ -245,7 +245,7 @@ GG.buildWay = function (B, holes) {
   for (const [x0, z0, x1, z1, m] of WAYS) { const ew = x1 - x0 > z1 - z0, W = ew ? z1 - z0 : x1 - x0; if (!m) { strip(x0, z0, x1, z1, .9, 1.7); continue; } const e = (W - m) / 2; if (ew) { strip(x0, z0 + e, x1, z1 - e, 1.1, 1.6); strip(x0, z0, x1, z0 + e, .9, 1.9); strip(x0, z1 - e, x1, z1, .9, 1.9); } else { strip(x0 + e, z0, x1 - e, z1, 1.1, 1.65); strip(x0, z0, x0 + e, z1, .9, 1.9); strip(x1 - e, z0, x1, z1, .9, 1.9); } }
 };
 GG.groundPlane = function (B, holes, waterY) {
-  B.begin(0, 0); B.poly('ground', [[-464, -1290], [464, -1290], [464, 1010], [-464, 1010]], holes, 0, W3, 1); GG.cityGround(B);
+  B.begin(0, 0); B.poly('ground', [[-400, -1290], [464, -1290], [464, 1010], [-464, 1010], [-464, -1085], [-400, -1160]], holes, 0, W3, 1); GG.cityGround(B);
   for (const h of holes) { // 駁岸
     const n = h.length; let ar = 0; for (let i = 0; i < n; i++) { const a = h[i], b = h[(i + 1) % n]; ar += a[0] * b[1] - b[0] * a[1]; } const P = ar > 0 ? h : h.slice().reverse(); // 使內側朝水
     for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.max(1, Math.ceil(l / 60)); for (let j = 0; j < k; j++) { const p = [lerp(a[0], b[0], j / k), lerp(a[1], b[1], j / k)], q = [lerp(a[0], b[0], (j + 1) / k), lerp(a[1], b[1], (j + 1) / k)]; B.begin((p[0] + q[0]) / 2, (p[1] + q[1]) / 2); B.quad('brick', [p[0], waterY - 1.2, p[1]], [q[0], waterY - 1.2, q[1]], [q[0], 0, q[1]], [p[0], 0, p[1]], [l * j / k, waterY - 1.2, l * (j + 1) / k, 0], C(0xc9c6bd), .8); } }
