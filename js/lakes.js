@@ -466,7 +466,7 @@ E.sanhai = function (B) {
   for (const l of LK) quay(B, l.o, 0, GG.WATER_Y || -1.7, l.n === '小西天' ? () => true : (x, z) => l.n === '太液池' && (x > -652 - 14 && x < -640 + 8 && z > -725 && z < -706 || z < -1436 && z > -1456 && x < -800 && x > -932), false);
 };
 /* 城外大地：湖面挖空 */
-GG.LAND = [[-398, -1288], [462, -1288], [462, 1110], [-462, 1110], [-462, -1086], [-398, -1161]];
+GG.LAND = [[-398, -1288], [462, -1288], [462, 1110], [42, 1110], [42, 1872], [-42, 1872], [-42, 1110], [-462, 1110], [-462, -1086], [-398, -1161]];
 GG.cityGround = function (B) { const O = 6200; B.begin(0, 0); B.poly('cityG', [[-O, -O], [O, -O], [O, O], [-O, O]], [GG.LAND].concat(LK.map(l => l.o)), -.03, C(0xa0967f), 1); };
 GG.lakeMesh = function (mat, y) { const V = [], I = []; let n = 0; for (const l of LK) { const o = l.o.map(p => new THREE.Vector2(p[0], p[1])), hs = l.h.map(h => h.map(p => new THREE.Vector2(p[0], p[1]))), all = o.concat(...hs); for (const t of THREE.ShapeUtils.triangulateShape(o, hs)) { const a = all[t[0]], b = all[t[1]], c = all[t[2]], s = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x); s < 0 ? I.push(n + t[0], n + t[1], n + t[2]) : I.push(n + t[0], n + t[2], n + t[1]); } for (const p of all) V.push(p.x, y, p.y); n += all.length; } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.setIndex(I); const M = new THREE.Mesh(g, mat); M.name = 'lakes'; return M; };
 /* 地勢：島上按地形格網取高 */

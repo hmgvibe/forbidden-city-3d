@@ -40,8 +40,8 @@ GG.Phys = Phys;
 /* ---------- 遊客 ---------- */
 const EYE = 1.62;
 /* 步行可到的範圍：宮城內外、景山、太廟與社稷壇、天安門前，再沿千步廊到大清門 */
-GG.walkX = z => z < 479 ? [-457, 457] : z < 745 ? [-436.6, 384.8] : z < 966 ? [-436.6, 375.8] : z < 1018 ? [-436.6, 176.4] : z < 1092 ? [-176.4, 176.4] : [-39.8, 39.8];
-GG.inWalk = (x, z, m) => { m = m || 0; if (z < -1207 + m || z > 1648 - m) return false; const w = GG.walkX(z); return x > w[0] + m && x < w[1] - m; };
+GG.walkX = z => z < 479 ? [-457, 457] : z < 745 ? [-436.6, 384.8] : z < 966 ? [-436.6, 375.8] : z < 1018 ? [-436.6, 176.4] : z < 1092 ? [-176.4, 176.4] : z < 1656 ? [-39.8, 39.8] : [-42.4, 42.4];
+GG.inWalk = (x, z, m) => { m = m || 0; if (z < -1207 + m || z > 1712 - m) return false; const w = GG.walkX(z); return x > w[0] + m && x < w[1] - m; };
 GG.Player = class {
   constructor(cam, phys, dom) {
     this.cam = cam; this.ph = phys; this.dom = dom; this.pos = new THREE.Vector3(0, 0, 470); this.yaw = 0; this.pitch = .04; this.vel = new THREE.Vector3(); this.vy = 0; this.mode = 'walk'; this.keys = {}; this.joy = { x: 0, y: 0 }; this.lift = 0; this.run = false; this.air = false; this.eye = EYE; this.bob = 0; this.fov = 62; this.sens = 1; this.enabled = false; this.level = true; this.stepCb = null; this.tween = null; this.vy = 0; this.sy = 0; this.lookV = { x: 0, y: 0 }; this.bind();
@@ -76,7 +76,7 @@ GG.Player = class {
     // 步行
     const sp = run ? 7.2 : 3.1, tx = (fx * cs + fz * sn) * sp, tz = (-fx * sn + fz * cs) * sp, q = 1 - Math.exp(-dt * 11); this.vel.x += (tx - this.vel.x) * q; this.vel.z += (tz - this.vel.z) * q; const p = this.pos, mv = Math.hypot(this.vel.x, this.vel.z) * dt, n = Math.max(1, Math.ceil(mv / .16)); let g = this.ph.ground(p.x, p.z, p.y); if (g < -50) g = 0;
     if (k.Space && !this.air && this.enabled) { this.vy = 4.4; this.air = true; }
-    const ox = p.x, oz = p.z; for (let i = 0; i < n; i++) { const r = this.ph.step(p, this.vel.x * dt / n, this.vel.z * dt / n, p.y); if (r !== null) { g = r; if (g > p.y && g <= p.y + .62) { p.y = g; } } } if (!GG.inWalk(p.x, p.z)) { if (GG.inWalk(p.x, oz)) p.z = oz; else if (GG.inWalk(ox, p.z)) p.x = ox; else if (GG.inWalk(ox, oz)) { p.x = ox; p.z = oz; } else { p.z = clamp(p.z, -1207, 1648); const w = GG.walkX(p.z); p.x = clamp(p.x, w[0], w[1]); } }
+    const ox = p.x, oz = p.z; for (let i = 0; i < n; i++) { const r = this.ph.step(p, this.vel.x * dt / n, this.vel.z * dt / n, p.y); if (r !== null) { g = r; if (g > p.y && g <= p.y + .62) { p.y = g; } } } if (!GG.inWalk(p.x, p.z)) { if (GG.inWalk(p.x, oz)) p.z = oz; else if (GG.inWalk(ox, p.z)) p.x = ox; else if (GG.inWalk(ox, oz)) { p.x = ox; p.z = oz; } else { p.z = clamp(p.z, -1207, 1712); const w = GG.walkX(p.z); p.x = clamp(p.x, w[0], w[1]); } }
     if (this.air || g < p.y - .02) { if (!this.air && p.y - g < .5 && this.vy <= 0) { p.y = g; this.vy = 0; } else { this.air = true; this.vy -= 12 * dt; p.y += this.vy * dt; if (p.y <= g) { p.y = g; this.vy = 0; this.air = false; if (this.stepCb) this.stepCb(1.2); } } }
     const dist = Math.hypot(p.x - ox, p.z - oz); if (dist > 1e-4 && !this.air) { this.bob += dist; const st = run ? 1.25 : .72; if (this.bob - (this.lastStep || 0) > st) { this.lastStep = this.bob; if (this.stepCb) this.stepCb(run ? 1 : .6); } }
     this.sy += (p.y - this.sy) * (1 - Math.exp(-dt * 14)); if (Math.abs(this.sy - p.y) > 1.5) this.sy = p.y; const ph = this.bob / (run ? 1.25 : .72) * Math.PI, amp = this.still ? 0 : clamp(Math.hypot(this.vel.x, this.vel.z) / 3, 0, 1) * (run ? .035 : .018); c.position.set(p.x, this.sy + EYE + Math.sin(ph) * amp, p.z); c.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
