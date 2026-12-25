@@ -24,8 +24,20 @@ function tileMod(b) {
     { const i1 = k.n; k.need(n, T.length * 3); for (const q of P) b.vert(k, x + q[0], q[1], tz(q[1]), 0, 0, -1, .01, .01, g(150), .55); for (const t of T) b.tri(k, i1 + t[0], i1 + t[2], i1 + t[1]); }
     for (let i = 0; i < n; i++) { const j = (i + 1) % n, A = P[i], D = P[j], ex = D[0] - A[0], ey = D[1] - A[1], l = Math.hypot(ex, ey) || 1, nx = ey / l, ny = -ex / l, q = k.n, f = (r, s) => b.vert(k, x + r[0] * (s ? .93 : 1), s ? -.40 + (r[1] + .40) * .94 : r[1], tz(r[1]) + (s ? .055 : 0), nx, ny, s ? .8 : .2, .01, .01, g(214), .8); f(A, 0); f(D, 0); f(D, 1); f(A, 1); b.tri(k, q, q + 1, q + 2); b.tri(k, q, q + 2, q + 3); }
   }
+  // 檐頭釘帽
+  for (const x of [-.5, .5]) b.lathe(m, x, -.02, -.34, [[.085, 0], [.095, .05], [.085, .10], [.05, .145], [0, .16]], 8, g(250), { us: .001, vs: .001, sky: 1 });
   // 板瓦前緣
   for (const x of [0, 1]) b.grid(m, 6, 1, (u, v, p) => { const t = u * 2 - 1; p[0] = x + t * .31; p[1] = -.25 + .12 * t * t - (1 - v) * .001; p[2] = lerp(.13, -.45, v); p[3] = p[4] = .01; p[5] = .9; }, g(200));
+}
+/* 檐角騎脊的單筒勾頭：+z 朝外 */
+function cornerMod(b) {
+  const m = 'eave', R = .30, g = v => [v, v, v]; b.push().rotX(PI / 2); b.lathe(m, 0, 0, 0, [[R, -.9], [R, .20], [R * 1.06, .22], [R * 1.06, .28], [R * .96, .30], [R * .86, .28]], 18, g(236), { us: .02, vs: .02, sky: .95 }); b.pop();
+  b.grid(m, 18, 4, (u, v, p) => { const a = u * 2 * PI, r = R * .87 * (1 - v), c = Math.cos(a), s = Math.sin(a); p[0] = c * r; p[1] = s * r; p[2] = .28 + .03 * v * v; p[3] = .25 + c * (1 - v) * .235; p[4] = .5 + s * (1 - v) * .47; p[5] = .95; }, g(246));
+}
+/* 當溝：x 沿脊、y 向上、z 向外，尺度為一壟 */
+function gouMod(b) {
+  const m = 'eave', nx = 6, ny = 3, P = (u, v, p) => { const x = u * 2 - 1, w = .37 * Math.sqrt(Math.max(0, 1 - Math.pow(1 - v, 2.4) * .82)), y = lerp(-.30, .30, v); p[0] = x * w; p[1] = y; p[2] = .02 + .15 * (1 - x * x) * (.55 + .45 * v) + (1 - v) * .05; p[3] = p[4] = .01; p[5] = .72 + .22 * v; };
+  b.grid(m, nx, ny, P, [238, 238, 238]);
 }
 function rafterMod(b) {
   const A = GG.AT, G = A.SW_G.uv, F = A.RAFTEND.uv, cu = i => [lerp(F[0], F[2], i / 16), lerp(F[0], F[2], (i + 1) / 16)], fv = t => lerp(F[3], F[1], t / 96), sq = [fv(53), fv(17)], cr = [fv(92.5), fv(55.5)];
@@ -39,26 +51,27 @@ function rafterMod(b) {
 }
 GG.eaveInstances = function (q) {
   const mk = (mat, fn) => { const b = new GG.Builder(); fn(b); return b.geometry(mat); }, S = GG.SC; if (!GG.M.eave || !q.eave) return;
+  S.dgou = new GG.Scatter('dgou', mk('eave', gouMod), null, GG.M.eave, { dist: q.eave * .8, cell: 30, colored: true, cast: false }); S.eaveG = new GG.Scatter('eaveG', mk('eave', cornerMod), null, GG.M.eave, { dist: q.eave, cell: 30, colored: true, cast: false });
   S.eaveT = new GG.Scatter('eaveT', mk('eave', tileMod), null, GG.M.eave, { dist: q.eave, cell: 30, colored: true, cast: q.key === 'ultra' }); S.eaveR = new GG.Scatter('eaveR', mk('atlas', rafterMod), null, GG.M.atlas, { dist: q.eave * .86, cell: 30, cast: false });
 };
 
 /* 檐口：s 為坡面參數，e(x, v) 回傳檐口上任一點 */
 GG.eaveRow = function (B, s, e, bandCol) {
-  const { pitch, th } = s, k = th / .42, sp = pitch * 1.05, l0 = s.L(0), S = GG.SC, tc = C(bandCol), a = GG.AT.TILEEND.uv, r = GG.AT.RAFTEND.uv, h1 = Math.min(.24, pitch * .62), tb = TB * k, hf = HF * k, two = !!s.two, ld = B.lod;
+  const { pitch, th } = s, k = th / .42, sp = s.sp || pitch * 1.05, lo = s.XL(0), hi = s.XR(0), S = GG.SC, tc = C(bandCol), a = GG.AT.TILEEND.uv, r = GG.AT.RAFTEND.uv, h1 = Math.min(.24, pitch * .62), tb = TB * k, hf = HF * k, two = !!s.two, ld = B.lod;
   if (s.lite) { B.lod = 1; B.lastKey = ''; }
   const quad = (p, q, ya, yb, dz, uv, c, sk) => B.quad('atlas', [p[0], p[1] + ya, p[2] + dz], [q[0], q[1] + ya, q[2] + dz], [q[0], q[1] + yb, q[2] + dz], [p[0], p[1] + yb, p[2] + dz], uv, c, sk);
-  const seg = (step, off, v, fn) => { for (let m = Math.floor((-l0 - off) / (2 * step)); ; m++) { const A = m * 2 * step + off, D = A + 2 * step; if (A >= l0 - .001) break; const x0 = Math.max(A, -l0), x1 = Math.min(D, l0); if (x1 - x0 < .01) continue; fn(e(x0, v), e(x1, v), (x0 - A) / (2 * step), (x1 - A) / (2 * step), ((m % 4) + 4) % 4); } };
-  const near = S.eaveT && s.two;
-  seg(pitch, 0, 0, (p, q, f0, f1, c) => quad(p, q, -h1 * .8, near ? .035 : h1 * .28, near ? .0 : .02, [lerp(a[0], a[2], (c + f0) / 4), a[1], lerp(a[0], a[2], (c + f1) / 4), a[3]], tc, .95));
+  const seg = (step, v, fn) => { const n = Math.max(1, Math.round((hi - lo) / step / 2)); for (let m = 0; m < n; m++) { const x0 = lo + 2 * m * step; fn(e(x0, v), e(x0 + 2 * step, v), 0, 1, m & 3); } };
+  const near = S.eaveT && (s.two || s.only);
+  seg(pitch, 0, (p, q, f0, f1, c) => quad(p, q, -h1 * .8, near ? .035 : h1 * .28, near ? .0 : .02, [lerp(a[0], a[2], (c + f0) / 4), a[1], lerp(a[0], a[2], (c + f1) / 4), a[3]], tc, .95));
   const V = t => lerp(r[3], r[1], t / 96), dk = C(0x5e1a12), pu = (c, f) => lerp(r[0], r[2], ((c * 2 + f * 2) % 16) / 16);
   if (two) {
-    seg(sp, -sp / 2, 0, (p, q, f0, f1, c) => { quad(p, q, -tb - hf, -tb + .012, -.062 * k, [pu(c, f0), V(53), pu(c, f1 - .001), V(16)], W3, .78); quad(p, q, -tb, -h1 * .4, -.05, [pu(c, 0) + .002, V(6), pu(c, 0) + .004, V(2)], W3, .8); });
-    seg(sp, -sp / 2, s.v1, (p, q, f0, f1, c) => { quad(p, q, -th, -tb - hf, 0, [pu(c, f0), V(93.5), pu(c, f1 - .001), V(55)], W3, .66); B.quad('paint', [p[0], p[1] - tb - hf, p[2]], [q[0], q[1] - tb - hf, q[2]], [q[0], q[1] - tb, q[2]], [p[0], p[1] - tb, p[2]], [0, 0, 1, 1], dk, .5); });
-  } else { const h2 = th - h1 * .55; if (h2 > .05) seg(sp, -sp / 2, 0, (p, q, f0, f1, c) => quad(p, q, -th - .02, -h1 * .55, -.05, [pu(c, f0), r[1], pu(c, f1 - .001), r[3]], W3, .72)); }
+    seg(sp, 0, (p, q, f0, f1, c) => { quad(p, q, -tb - hf, -tb + .012, -.062 * k, [pu(c, f0), V(53), pu(c, f1 - .001), V(16)], W3, .78); quad(p, q, -tb, -h1 * .4, -.05, [pu(c, 0) + .002, V(6), pu(c, 0) + .004, V(2)], W3, .8); });
+    seg(sp, s.v1, (p, q, f0, f1, c) => { quad(p, q, -th, -tb - hf, 0, [pu(c, f0), V(93.5), pu(c, f1 - .001), V(55)], W3, .66); B.quad('paint', [p[0], p[1] - tb - hf, p[2]], [q[0], q[1] - tb - hf, q[2]], [q[0], q[1] - tb, q[2]], [p[0], p[1] - tb, p[2]], [0, 0, 1, 1], dk, .5); });
+  } else if (!s.only) { const h2 = th - h1 * .55; if (h2 > .05) seg(sp, 0, (p, q, f0, f1, c) => quad(p, q, -th - .02, -h1 * .55, -.05, [pu(c, f0), r[1], pu(c, f1 - .001), r[3]], W3, .72)); }
   B.lod = ld; B.lastKey = '';
   if (!near) return;
-  const col = new THREE.Color(tc[0] / 255, tc[1] / 255, tc[2] / 255), marg = l0 < 1.6 ? .55 : .92, n3 = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }, sub = (p, q) => [p[0] - q[0], p[1] - q[1], p[2] - q[2]], cr = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]], sc = (v, t) => [v[0] * t, v[1] * t, v[2] * t];
-  for (let m = Math.ceil((-l0 + marg * pitch) / (2 * pitch) - .5); ; m++) { const x = (m * 2 + 1) * pitch; if (x > l0 - marg * pitch) break; const P = e(x, 0), A = e(Math.max(-l0, x - pitch), 0), D = e(Math.min(l0, x + pitch), 0), T = n3(sub(D, A)), z = n3([-T[2], 0, T[0]]), o = [-z[0], 0, -z[2]], Zz = o[2] < 0 ? z : o, Y = cr(Zz, T); GG.inst(B, 'eaveT', P[0], P[1], P[2], sc(T, pitch), sc(Y, pitch), sc(Zz, pitch), col); }
-  if (s.vs > 0) for (let m = Math.ceil((-l0 + marg * sp) / (2 * sp) - .25); ; m++) { const x = (m * 2 + .5) * sp; if (x > l0 - marg * sp) break; const P = e(x, 0), Q = e(x, s.v1), A = e(Math.max(-l0, x - sp), 0), D = e(Math.min(l0, x + sp), 0), T = n3(sub(D, A)), W = n3(sub(P, Q)), Y = n3(cr(W, T)), Z = cr(T, Y); GG.inst(B, 'eaveR', P[0] - Y[0] * tb, P[1] - Y[1] * tb, P[2] - Y[2] * tb, sc(T, sp), sc(Y, k), sc(Z, k)); }
+  const col = new THREE.Color(tc[0] / 255, tc[1] / 255, tc[2] / 255), n3 = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }, sub = (p, q) => [p[0] - q[0], p[1] - q[1], p[2] - q[2]], cr = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]], sc = (v, t) => [v[0] * t, v[1] * t, v[2] * t];
+  for (let m = 0, n = Math.max(1, Math.round((hi - lo) / pitch / 2)); m < n; m++) { const x = lo + (m * 2 + 1) * pitch; const P = e(x, 0), A = e(Math.max(lo, x - pitch), 0), D = e(Math.min(hi, x + pitch), 0), T = n3(sub(D, A)), z = n3([-T[2], 0, T[0]]), o = [-z[0], 0, -z[2]], Zz = o[2] < 0 ? z : o, Y = cr(Zz, T); GG.inst(B, 'eaveT', P[0], P[1], P[2], sc(T, pitch), sc(Y, pitch), sc(Zz, pitch), col); }
+  if (s.vs > 0) for (let m = 0, n = Math.max(1, Math.round((hi - lo) / sp / 2)); m < n; m++) { const x = lo + (m * 2 + 1) * sp; const P = e(x, 0), Q = e(s.fanX ? s.fanX(x, s.v1) : x, s.v1), A = e(Math.max(lo, x - sp), 0), D = e(Math.min(hi, x + sp), 0), T = n3(sub(D, A)), W = n3(sub(P, Q)), Y = n3(cr(W, T)); GG.inst(B, 'eaveR', P[0] - Y[0] * tb, P[1] - Y[1] * tb, P[2] - Y[2] * tb, sc(T, sp), sc(Y, k), sc(W, k)); }
 };
 })();

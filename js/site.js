@@ -27,14 +27,14 @@ GG.outline = function (R) {
 
 /* 多邊形須彌座臺基：rects 不重疊；gaps 為欄杆缺口 [x0,z0,x1,z1] */
 GG.terrace = function (B, rects, y0, h, o) {
-  o = o || {}; const m = C(0xefece4), md = C(0xdcd7cb), loops = GG.outline(rects), XU = GG.XUMI, L = h > .9 ? XU.L : [[0, .8, 0, 0], [.8, 1, .06, .06]];
+  o = o || {}; const m = C(0xefece4), md = C(0xdcd7cb), loops = GG.outline(rects), XU = GG.XUMI, br = o.skin === 'brick', L = br ? [[0, .16 / h, .07, .07], [.16 / h, 1 - .2 / h, 0, 0, 'br'], [1 - .2 / h, 1, .09, .09]] : h > .9 ? XU.L : [[0, .8, 0, 0], [.8, 1, .06, .06]];
   for (const P of loops) {
     const n = P.length, nor = P.map((p, i) => { const q = P[(i + 1) % n], l = Math.hypot(q[0] - p[0], q[1] - p[1]); return [(q[1] - p[1]) / l, -(q[0] - p[0]) / l]; });
     const off = e => P.map((p, i) => { const a = nor[(i + n - 1) % n], b = nor[i]; return [p[0] + e * (a[0] + b[0]), p[1] + e * (a[1] + b[1])]; });
     L.forEach((l, k) => { const Q = off(l[2]), R = off(l[3]), ya = y0 + h * l[0], yb = y0 + h * l[1], N = k < L.length - 1 ? L[k + 1][2] : -.3, T = N < l[3] - .001 ? off(N) : null, pe = k ? L[k - 1][3] : 0, Pv = k && pe < l[2] - .001 ? off(pe) : null, cv = l[4] && XU[l[4]];
       for (let i = 0; i < n; i++) { const j = (i + 1) % n, p = Q[i], q = Q[j], p2 = R[i], q2 = R[j], len = Math.hypot(P[j][0] - P[i][0], P[j][1] - P[i][1]), U = cv && GG.carveU(l[4], len, yb - ya);
         for (let s = 0, c = Math.max(1, Math.ceil(len / 48)); s < c; s++) { const f = (A, C0, t) => [lerp(A[0], C0[0], t), lerp(A[1], C0[1], t)], a = f(p, q, s / c), b = f(p, q, (s + 1) / c), a2 = f(p2, q2, s / c), b2 = f(p2, q2, (s + 1) / c); B.begin((a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
-          B.quad(cv ? 'carve' : 'marble', [b[0], ya, b[1]], [a[0], ya, a[1]], [a2[0], yb, a2[1]], [b2[0], yb, b2[1]], cv ? [lerp(U[0], U[1], s / c), cv[0], lerp(U[0], U[1], (s + 1) / c), cv[1]] : [len * s / c, ya, len * (s + 1) / c, yb], l[2] < 0 && !cv ? md : m, l[4] === 'ws' ? .76 : l[4] === 'dn' ? .88 : l[2] < 0 && l[3] < 0 ? .8 : 1); }
+          B.quad(l[4] === 'br' ? 'brick' : cv ? 'carve' : 'marble', [b[0], ya, b[1]], [a[0], ya, a[1]], [a2[0], yb, a2[1]], [b2[0], yb, b2[1]], cv ? [lerp(U[0], U[1], s / c), cv[0], lerp(U[0], U[1], (s + 1) / c), cv[1]] : [len * s / c, ya, len * (s + 1) / c, yb], l[4] === 'br' ? C(0xdedad1) : l[2] < 0 && !cv ? md : m, l[4] === 'ws' ? .76 : l[4] === 'dn' ? .88 : l[2] < 0 && l[3] < 0 ? .8 : 1); }
         if (T) { const t0 = T[i], t1 = T[j]; B.quad('marble', [q2[0], yb, q2[1]], [p2[0], yb, p2[1]], [t0[0], yb, t0[1]], [t1[0], yb, t1[1]], [0, 0, len, .2], m, 1); }
         if (Pv) { const t0 = Pv[i], t1 = Pv[j]; B.quad('marble', [t1[0], ya, t1[1]], [t0[0], ya, t0[1]], [p[0], ya, p[1]], [q[0], ya, q[1]], [0, 0, len, .2], md, .55); } } });
     if (o.rail !== false) { const Q = off(-.12), gaps = o.gaps || [];
@@ -43,7 +43,8 @@ GG.terrace = function (B, rects, y0, h, o) {
         for (const s of seg) { const s0 = dir > 0 ? s[0] : s[1], s1 = dir > 0 ? s[1] : s[0], mk = v => ax ? [c, v] : [v, c]; B.begin(ax ? c : (s0 + s1) / 2, ax ? (s0 + s1) / 2 : c); GG.rail(B, [mk(s0), mk(s1)], y0 + h, { chi: o.chi !== false, skip1: Math.abs(s1 - b) < .01 }); } } }
   }
   for (const r of rects) { B.begin((r[0] + r[2]) / 2, (r[1] + r[3]) / 2); B.quad(o.top || 'slab', [r[0], y0 + h + .004, r[3]], [r[2], y0 + h + .004, r[3]], [r[2], y0 + h + .004, r[1]], [r[0], y0 + h + .004, r[1]], [r[0], -r[3], r[2], -r[1]], C(o.topCol || 0xf2efe6));
-    if (o.phys !== false) { GG.floor(B, r[0], r[1], r[2], r[3], y0 + h); GG.solid(B, r[0], r[1], r[2], r[3], 0, y0 + h - .06, 1); } }
+    if (o.phys !== false) { GG.floor(B, r[0], r[1], r[2], r[3], y0 + h); GG.solid(B, r[0], r[1], r[2], r[3], 0, y0 + h - .06, 1); } }  if (o.brick) { const e = o.brick, y = y0 + h + .012, q = (x0, z0, x1, z1) => { if (x1 - x0 < .3 || z1 - z0 < .3) return; const n = Math.max(1, Math.ceil((x1 - x0) / 70)); for (let i = 0; i < n; i++) { const a = lerp(x0, x1, i / n), b = lerp(x0, x1, (i + 1) / n); B.begin((a + b) / 2, (z0 + z1) / 2); B.quad('ground', [a, y, z1], [b, y, z1], [b, y, z0], [a, y, z0], [a, -z1, b, -z0], W3, 1); } }; // 臺面海墁城磚，四周留石邊
+    for (const r of rects) q(r[0] + e, r[1] + e, r[2] - e, r[3] - e); for (const r of rects) for (const t of rects) { if (Math.abs(r[3] - t[1]) < .01) q(Math.max(r[0], t[0]) + e, r[3] - e, Math.min(r[2], t[2]) - e, r[3] + e); if (Math.abs(r[2] - t[0]) < .01) q(r[2] - e, Math.max(r[1], t[1]) + e, r[2] + e, Math.min(r[3], t[3]) - e); } }
 };
 
 /* ---------- 宮牆：下肩城磚、紅牆、琉璃牆帽 ---------- */
@@ -106,24 +107,45 @@ GG.gate = function (B, o) {
 /* ---------- 帶券洞的牆面：局部面向 +z ---------- */
 const archPts = (cx, w, hs, sq) => sq ? [[cx - w / 2, 0], [cx - w / 2, hs], [cx + w / 2, hs], [cx + w / 2, 0]] : [[cx - w / 2, 0]].concat(Array.from({ length: 11 }, (_, i) => { const a = Math.PI - Math.PI * i / 10; return [cx + w / 2 * Math.cos(a), hs + w / 2 * Math.sin(a)]; }), [[cx + w / 2, 0]]);
 function faceN(B, mat, x0, x1, y1, holes, z, col, o) {
-  o = o || {}; const P = [[x0, 0]]; holes.slice().sort((a, b) => a[0] - b[0]).forEach(h => P.push(...archPts(h[0], h[1], h[2], h[3]))); P.push([x1, 0], [x1, y1], [x0, y1]);
-  const V = P.map(p => new THREE.Vector2(p[0], p[1])), f = THREE.ShapeUtils.triangulateShape(V, []), b = B.bucket(mat); b.need(P.length, f.length * 3); const i0 = b.n; for (const p of P) B.vert(b, p[0], p[1], z, 0, 0, 1, p[0] * (o.k || 1), p[1] * (o.k || 1), col, 1); for (const t of f) { const A = P[t[0]], q = P[t[1]], r = P[t[2]]; ((q[0] - A[0]) * (r[1] - A[1]) - (q[1] - A[1]) * (r[0] - A[0])) > 0 ? B.tri(b, i0 + t[0], i0 + t[1], i0 + t[2]) : B.tri(b, i0 + t[0], i0 + t[2], i0 + t[1]); }
+  o = o || {}; const P = [[x0, 0]]; holes.slice().sort((a, b) => a[0] - b[0]).forEach(h => P.push(...archPts(h[0], h[1], h[2], h[3]))); P.push([x1, 0], [o.top ? o.top[1] : x1, y1], [o.top ? o.top[0] : x0, y1]);
+  const V = P.map(p => new THREE.Vector2(p[0], p[1])), f = THREE.ShapeUtils.triangulateShape(V, []), b = B.bucket(mat); b.need(P.length, f.length * 3); const i0 = b.n; for (const p of P) B.vert(b, p[0], p[1], z, 0, 0, 1, p[0] * (o.k || 1), p[1] * (o.k || 1), col, o.sky || 1); for (const t of f) { const A = P[t[0]], q = P[t[1]], r = P[t[2]]; ((q[0] - A[0]) * (r[1] - A[1]) - (q[1] - A[1]) * (r[0] - A[0])) > 0 ? B.tri(b, i0 + t[0], i0 + t[1], i0 + t[2]) : B.tri(b, i0 + t[0], i0 + t[2], i0 + t[1]); }
 }
 function vault(B, cx, w, hs, z0, z1, sq, col) { const P = archPts(cx, w, hs, sq); let L = 0; for (let i = 0; i < P.length - 1; i++) { const p = P[i], q = P[i + 1], l = Math.hypot(q[0] - p[0], q[1] - p[1]); for (let k = 0; k < 4; k++) { const a = lerp(z1, z0, k / 4), b = lerp(z1, z0, (k + 1) / 4), s = t => .34 + .5 * Math.pow(Math.abs(t - .5) * 2, 2); B.quad('brick', [p[0], p[1], a], [p[0], p[1], b], [q[0], q[1], b], [q[0], q[1], a], [-a, L, -b, L + l], C(col || 0xd8d4cc), [s(k / 4), s((k + 1) / 4), s((k + 1) / 4), s(k / 4)]); } L += l; } }
 /* 城門：兩扇內開貼壁，門釘朝門洞；扇高依券腳弧線收住，不戳進券頂 */
 function leaves(B, cx, w, h, z, o) { const lw = w / 2 - .02, T = GG.GATE.T * lw, f = .07 + T; h = Math.min(h, h - w * .22 + Math.sqrt(f * (w - f)) - .05); for (const s of [-1, 1]) GG.gateLeaf(B, [cx + s * (w / 2 - f), .05, s < 0 ? z : z - lw], 0, s, lw, h - .05, -s, o); }
 GG.faceN = faceN; GG.vault = vault; GG.gateLeaves = leaves;
 
-/* 城台女牆：沿 pts，外側垛口 */
+/* 城台女牆：沿局部 (x0,z0)-(x1,z1)，merlon 為垛口 */
 GG.parapet = function (B, x0, z0, x1, z1, y, o) {
-  o = o || {}; const L = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(-(z1 - z0), x1 - x0), k = Math.max(1, Math.ceil(L / 60));
-  for (let i = 0; i < k; i++) { const l = L / k, cx = lerp(x0, x1, (i + .5) / k), cz = lerp(z0, z1, (i + .5) / k); B.begin(cx, cz); B.push().move(cx, y, cz).rotY(a); const c = o.red ? C(RED) : C(0xe6e2da), m = o.red ? 'plaster' : 'brick', h = o.h || .8;
-    B.box(m, -l / 2, 0, -.22, l / 2, h, .22, c, { f: 'nst' + (i ? '' : 'w') + (i === k - 1 ? 'e' : '') });
-    if (o.merlon) { const n = Math.max(1, Math.round(l / 2.15)), s = l / n; for (let j = 0; j < n; j++) { const x = -l / 2 + (j + .5) * s; B.box(m, x - s * .36, h, -.2, x + s * .36, h + .82, .2, c, { f: 'nsewt' }); } }
-    else if (o.cap) { B.box('glaze', -l / 2, h, -.34, l / 2, h + .12, .34, C(GG.TILE.Y), { f: 'tnsb' }); B.box('glaze', -l / 2, h + .12, -.2, l / 2, h + .3, .2, C(GG.TILE.Y), { f: 'tns' }); }
+  o = o || {}; const L = Math.hypot(x1 - x0, z1 - z0); if (L < .2) return; const a = Math.atan2(-(z1 - z0), x1 - x0), k = Math.max(1, Math.ceil(L / 60));
+  for (let i = 0; i < k; i++) { const l = L / k, cx = lerp(x0, x1, (i + .5) / k), cz = lerp(z0, z1, (i + .5) / k), W = B.world(cx, 0, cz); B.begin(W[0], W[2]); B.push().move(cx, y, cz).rotY(a); const c = C(0xe6e2da), h = o.h || .8;
+    B.box('brick', -l / 2, 0, -.22, l / 2, h, .22, c, { f: 'nst' + (i ? '' : 'w') + (i === k - 1 ? 'e' : '') });
+    if (o.merlon) { const n = Math.max(1, Math.round(l / 2.15)), s = l / n; for (let j = 0; j < n; j++) { const x = -l / 2 + (j + .5) * s; B.box('brick', x - s * .36, h, -.2, x + s * .36, h + .78, .2, c, { f: 'nsewt' }); if (B.lod !== 1) { const t = h + .78, w = s * .36 + .03, m = C(0xd2cdc3); B.quad('brick', [x - w, t, .25], [x + w, t, .25], [x + w, t + .13, 0], [x - w, t + .13, 0], [0, 0, 2 * w, .3], m); B.quad('brick', [x + w, t, -.25], [x - w, t, -.25], [x - w, t + .13, 0], [x + w, t + .13, 0], [0, 0, 2 * w, .3], m); } } }
+    else { const m = C(0xd2cdc3); B.quad('brick', [-l / 2, h, .27], [l / 2, h, .27], [l / 2, h + .14, 0], [-l / 2, h + .14, 0], [0, 0, l, .3], m); B.quad('brick', [l / 2, h, -.27], [-l / 2, h, -.27], [-l / 2, h + .14, 0], [l / 2, h + .14, 0], [0, 0, l, .3], m); }
     B.pop(); }
-  PH.segs.push([x0, z0, x1, z1, .24, (o.wy || 0) + y - .5, (o.wy || 0) + y + 1.6]);
+  const p = B.world(x0, y, z0), q = B.world(x1, y, z1); PH.segs.push([p[0], p[2], q[0], q[2], .24, p[1] - .5, p[1] + 1.6]);
 };
+/* 收分墩臺：rects 為底面（世界座標）；牆面向內傾 bt；holes 門洞 {f:'n|s|e|w', at:面的座標, c:中心, w, hs, rec:方框深}；par(面,起,迄) 給出女牆做法 */
+GG.fort = function (B, rects, H, o) {
+  o = o || {}; const bt = o.bt === undefined ? .95 : o.bt, k = bt / H, col = C(o.col || RED), mat = o.mat || 'plaster', holes = o.holes || [];
+  for (const P of GG.outline(rects)) { const n = P.length, nor = P.map((p, i) => { const q = P[(i + 1) % n], l = Math.hypot(q[0] - p[0], q[1] - p[1]); return [(q[1] - p[1]) / l, -(q[0] - p[0]) / l]; }), off = e => P.map((p, i) => { const a = nor[(i + n - 1) % n], b = nor[i]; return [p[0] + e * (a[0] + b[0]), p[1] + e * (a[1] + b[1])]; }), top = off(-bt), pl = off(-bt - .24);
+    { let cx = 0, cz = 0; for (const p of P) { cx += p[0] / n; cz += p[1] / n; } B.begin(cx, cz); B.poly('slab', top, [], H + .003, C(0xb9b5ab), 1); }
+    for (let i = 0; i < n; i++) { const A = P[(i + 1) % n], E = P[i], L = Math.hypot(E[0] - A[0], E[1] - A[1]), u = [(E[0] - A[0]) / L, (E[1] - A[1]) / L], N = nor[i], a = nor[(i + 1) % n], b = nor[(i + n - 1) % n], t0 = -bt * (a[0] * u[0] + a[1] * u[1]), t1 = -bt * (b[0] * u[0] + b[1] * u[1]), f = Math.abs(N[0]) > .5 ? (N[0] > 0 ? 'e' : 'w') : N[1] > 0 ? 's' : 'n', at = Math.abs(N[0]) > .5 ? A[0] : A[1];
+      if (!(o.skip && o.skip(f, at))) {
+        const hs = holes.filter(h => h.f === f && Math.abs(h.at - at) < .05).map(h => Object.assign({ s: Math.abs(N[0]) > .5 ? (h.c - A[1]) * u[1] : (h.c - A[0]) * u[0] }, h)).sort((p, q) => p.s - q.s);
+        B.begin((A[0] + E[0]) / 2, (A[1] + E[1]) / 2); B.push().move(A[0], 0, A[1]).rotY(Math.atan2(-u[1], u[0])); B.push().mulR([1, 0, 0, 0, 1, 0, 0, -k, 1]);
+        const open = hs.map(h => h.rec ? [h.s, h.w + .5, h.hs + h.w / 2 + .35, 1] : [h.s, h.w, h.hs]);
+        faceN(B, mat, 0, L, H, open, 0, col, { top: [t0, L + t1] });
+        for (const h of hs) if (h.rec) { const w = h.w + .5, y = h.hs + h.w / 2 + .35; vault(B, h.s, w, y, -h.rec, 0, 1, 0xc8c2b6); faceN(B, 'brick', h.s - w / 2, h.s + w / 2, y, [[h.s, h.w, h.hs]], -h.rec, C(0xd8d4cc), { sky: .7 });
+          B.box('glaze', h.s - w / 2 - .85, y - .02, -.1, h.s + w / 2 + .85, y + .52, .12, C(GG.TILE.Y), { f: 'nstbew' }); B.box('glaze', h.s - w / 2 - .95, y + .52, -.1, h.s + w / 2 + .95, y + .64, .2, C(GG.TILE.Y), { f: 'nstbew' }); }
+        if (o.foot !== 0) { const xs = [-.1].concat(open.flatMap(h => [h[0] - h[1] / 2, h[0] + h[1] / 2]), [L + .1]), fh = o.foot || 1.25, m = C(0xe6e1d6); for (let j = 0; j < xs.length; j += 2) { B.box('marble', xs[j], 0, -.2, xs[j + 1], fh, .12, m, { f: 'sew' }); B.quad('marble', [xs[j], fh, .12], [xs[j + 1], fh, .12], [xs[j + 1], fh + .07, 0], [xs[j], fh + .07, 0], [xs[j], 0, xs[j + 1], .15], m); } }
+        B.pop(); B.pop(); }
+      const pr = o.par && o.par(f, at); if (pr) { const p = pl[(i + 1) % n], q = pl[i], ax = Math.abs(u[0]) > .5 ? 0 : 1, lo = Math.min(p[ax], q[ax]), hi = Math.max(p[ax], q[ax]); let S = [[lo, hi]]; for (const g of pr.gaps || []) S = S.flatMap(v => g[1] <= v[0] || g[0] >= v[1] ? [v] : [[v[0], g[0]], [g[1], v[1]]].filter(t => t[1] - t[0] > .4)); for (const v of S) ax ? GG.parapet(B, p[0], v[0], p[0], v[1], H, pr) : GG.parapet(B, v[0], p[1], v[1], p[1], H, pr); } }
+  }
+  if (o.phys !== false) for (const r of rects) { GG.floor(B, r[0], r[1], r[2], r[3], H); if (o.solid !== false) GG.solid(B, r[0], r[1], r[2], r[3], 0, H - .06, 1); }
+};
+/* 券洞：局部沿 z 自 z0 至 z1，兩端隨牆面收分 */
+GG.tunnel = function (B, cx, w, hs, z0, z1, k0, k1, col) { const P = archPts(cx, w, hs); let L = 0; for (let i = 0; i < P.length - 1; i++) { const p = P[i], q = P[i + 1], l = Math.hypot(q[0] - p[0], q[1] - p[1]), z = (v, t) => lerp(z1 - k1 * v[1], z0 + k0 * v[1], t), s = t => .32 + .5 * Math.pow(Math.abs(t - .5) * 2, 2.4), n = 6; for (let j = 0; j < n; j++) { const a = j / n, b = (j + 1) / n; B.quad('brick', [p[0], p[1], z(p, a)], [p[0], p[1], z(p, b)], [q[0], q[1], z(q, b)], [q[0], q[1], z(q, a)], [-z(p, a), L, -z(p, b), L + l], C(col || 0xd8d4cc), [s(a), s(b), s(b), s(a)]); } L += l; } };
 /* 城牆：axis 'x'|'z'，自 a0 至 a1，中線 c，外側方向 out=±1 */
 GG.cityWall = function (B, ax, a0, a1, c, out, o) {
   o = o || {};
@@ -132,33 +154,38 @@ GG.cityWall = function (B, ax, a0, a1, c, out, o) {
     B.quad('brick', [-X, 0, 4.31], [X, 0, 4.31], [X, H, 3.33], [-X, H, 3.33], [u, 0, u + l, H], br); B.quad('brick', [X, 0, -4.31], [-X, 0, -4.31], [-X, H, -3.33], [X, H, -3.33], [u, 0, u + l, H], br); B.quad('slab', [-X, H, 3.33], [X, H, 3.33], [X, H, -3.33], [-X, H, -3.33], [u, 0, u + l, 6.66], C(0xb9b5ab));
     GG.floor(B, -X, -3.3, X, 3.3, H); GG.solid(B, -X, -4, X, 4, 0, H - .06); GG.occlude(B, -X, -3.33, X, 3.33, 0, H); B.pop(); }
   const s = out, p0 = a0 + (o.t0 || 0), p1 = a1 - (o.t1 || 0), A = (o, u, v) => ax === 'x' ? [u, c + o, v, c + o] : [c + o, u, c + o, v]; GG.parapet(B, ...A(3.1 * s, p0, p1), H, { merlon: 1, h: .82 });
-  let cur = p0; for (const g of (o.gaps || []).slice().sort((a, b) => a[0] - b[0]).concat([[p1, p1]])) { if (g[0] - cur > .5) GG.parapet(B, ...A(-3.1 * s, cur, g[0]), H, { h: .85 }); cur = g[1]; if (g[1] > g[0]) { // 馬道頂平臺
+  let cur = p0; for (const g of (o.gaps || []).slice().sort((a, b) => a[0] - b[0]).concat([[p1, p1]])) { if (g[0] - cur > .5) GG.parapet(B, ...A(-3.1 * s, cur, g[0]), H, { h: .85 }); cur = g[1]; if (g[1] > g[0] && !g[2]) { // 馬道頂平臺
       const m = (g[0] + g[1]) / 2, l = (g[1] - g[0]) / 2, q = A(-6.05 * s, m, m); B.begin(q[0], q[1]); B.push().move(q[0], 0, q[1]).rotY(ax === 'x' ? 0 : PI2); B.box('brick', -l, 0, -2.3, l, H, 2.3, C(0xe2ded6), { f: 'nsew' }); B.quad('slab', [-l, H + .003, 3], [l, H + .003, 3], [l, H + .003, -3], [-l, H + .003, -3], [0, 0, 2 * l, 6], C(0xb9b5ab)); GG.floor(B, -l, -3.2, l, 3.2, H); GG.solid(B, -l, -2.3, l, 2.3, 0, H - .06); B.pop(); const e = A(-8.1 * s, g[0], g[1]); GG.parapet(B, ...e, H, { h: .85 }); } }
 };
-/* 馬道：沿局部 +x 上行，自 (x,z) 高 0 至長 L 高 h，寬 w；outer 側砌女牆 */
-GG.horseRamp = function (B, x, z, rot, L, h, w, side) {
-  B.begin(x, z); B.push().move(x, 0, z).rotY(rot); const v = w / 2, br = C(0xe2ded6), up = [0, 0], uv = [0, 0, w, L];
-  B.quad('slab', [0, 0.02, v], [L, h, v], [L, h, -v], [0, 0.02, -v], [0, 0, L, w], C(0xb9b5ab));
-  for (const s of [1, -1]) { const Z = v * s; s > 0 ? B.quad('brick', [0, 0, Z], [L, 0, Z], [L, h, Z], [0, .02, Z], [0, 0, L, h], br) : B.quad('brick', [L, 0, Z], [0, 0, Z], [0, .02, Z], [L, h, Z], [0, 0, L, h], br); }
-  const Z = side * (v - .2); for (const f of [1, -1]) { const q = Z + f * .2; f > 0 ? B.quad('brick', [0, 0, q], [L, h, q], [L, h + .85, q], [0, .85, q], [0, 0, L, .85], br) : B.quad('brick', [L, h, q], [0, 0, q], [0, .85, q], [L, h + .85, q], [0, 0, L, .85], br); } B.quad('brick', [0, .85, Z + .2], [L, h + .85, Z + .2], [L, h + .85, Z - .2], [0, .85, Z - .2], [0, 0, L, .4], br); B.quad('brick', [L, 0, v], [L, 0, -v], [L, h, -v], [L, h, v], [0, 0, w, h], br);
-  const p = B.world(0, 0, 0), q = B.world(L, h, 0), c = [B.world(0, 0, -v), B.world(L, 0, v)]; PH.ramps.push([Math.min(c[0][0], c[1][0]), Math.min(c[0][2], c[1][2]), Math.max(c[0][0], c[1][0]), Math.max(c[0][2], c[1][2]), p[0], p[2], 0, q[0], q[2], h]);
-  for (let i = 0; i < 12; i++) { const a = B.world(L * i / 12, 0, Z), b = B.world(L * (i + 1) / 12, 0, Z); PH.segs.push([a[0], a[2], b[0], b[2], .25, -1, h * (i + 1) / 12 + 1.1]); const a2 = B.world(L * i / 12, 0, -Z), b2 = B.world(L * (i + 1) / 12, 0, -Z); PH.segs.push([a2[0], a2[2], b2[0], b2[2], .25, -1, Math.max(.0, h * i / 12 - .5)]); }
-  B.pop(); void up; void uv;
+/* 馬道（礓磋坡）：沿局部 +x 由高 h0 上到 h1，長 L、寬 w；par：1＝局部 +z 側砌女牆，2＝−z 側 */
+GG.horseRamp = function (B, x, z, rot, L, h0, h1, w, par) {
+  const c0 = B.world(x, 0, z); B.begin(c0[0], c0[2]); B.push().move(x, 0, z).rotY(rot); const v = w / 2, br = C(0xe2ded6), sl = Math.hypot(L, h1 - h0), m = C(0xd2cdc3), h = t => lerp(h0, h1, t);
+  B.quad('brick', [0, h0 + .012, -v], [0, h0 + .012, v], [L, h1 + .012, v], [L, h1 + .012, -v], [0, 0, w, sl], C(0xc6c1b6));
+  B.quad('brick', [0, 0, v], [L, 0, v], [L, h1, v], [0, h0, v], [0, 0, L, 1], br); B.quad('brick', [L, 0, -v], [0, 0, -v], [0, h0, -v], [L, h1, -v], [0, 0, L, 1], br); B.quad('brick', [L, 0, v], [L, 0, -v], [L, h1, -v], [L, h1, v], [0, 0, w, h1], br); if (h0 > .1) B.quad('brick', [0, 0, -v], [0, 0, v], [0, h0, v], [0, h0, -v], [0, 0, w, h0], br);
+  for (const s of [1, -1]) { const on = par & (s > 0 ? 1 : 2), Z = s * (v - .22), q = (d, y0, y1) => d > 0 ? B.quad('brick', [0, h0 + y0, Z + .22], [L, h1 + y0, Z + .22], [L, h1 + y1, Z + .22], [0, h0 + y1, Z + .22], [0, y0, L, y1], br) : B.quad('brick', [L, h1 + y0, Z - .22], [0, h0 + y0, Z - .22], [0, h0 + y1, Z - .22], [L, h1 + y1, Z - .22], [0, y0, L, y1], br);
+    if (on) { q(1, 0, .85); q(-1, 0, .85); B.quad('brick', [0, h0 + .85, Z + .27], [L, h1 + .85, Z + .27], [L, h1 + 1, Z], [0, h0 + 1, Z], [0, 0, L, .3], m); B.quad('brick', [L, h1 + .85, Z - .27], [0, h0 + .85, Z - .27], [0, h0 + 1, Z], [L, h1 + 1, Z], [0, 0, L, .3], m); B.quad('brick', [0, h0, Z - .22], [0, h0, Z + .22], [0, h0 + .98, Z + .1], [0, h0 + .98, Z - .1], [0, 0, .44, 1], br); }
+    for (let i = 0; i < 12; i++) { const a = B.world(L * i / 12, 0, Z), b = B.world(L * (i + 1) / 12, 0, Z), y = on ? h((i + 1) / 12) + 1.1 : h(i / 12) - .5; if (y > .1) PH.segs.push([a[0], a[2], b[0], b[2], .25, -1, y]); } }
+  const p = B.world(0, 0, 0), q = B.world(L, 0, 0), c = [B.world(0, 0, -v), B.world(L, 0, v)]; PH.ramps.push([Math.min(c[0][0], c[1][0]), Math.min(c[0][2], c[1][2]), Math.max(c[0][0], c[1][0]), Math.max(c[0][2], c[1][2]), p[0], p[2], h0, q[0], q[2], h1]);
+  B.pop();
 };
-/* 城門墩台：局部 +z 朝外；arches=[[dx,w,hs],…] */
+/* 馬道的平臺：局部矩形，高 h；par 為要砌女牆的邊 [x0,z0,x1,z1]… */
+GG.deck = function (B, x0, z0, x1, z1, h, par) {
+  const c = B.world((x0 + x1) / 2, 0, (z0 + z1) / 2); B.begin(c[0], c[2]); B.box('brick', x0, 0, z0, x1, h, z1, C(0xe2ded6), { f: 'nsew' }); B.quad('slab', [x0, h + .004, z1], [x1, h + .004, z1], [x1, h + .004, z0], [x0, h + .004, z0], [0, 0, x1 - x0, z1 - z0], C(0xb9b5ab));
+  B.push(); B.move((x0 + x1) / 2, 0, (z0 + z1) / 2); const X = (x1 - x0) / 2, Z = (z1 - z0) / 2; GG.floor(B, -X, -Z, X, Z, h); GG.solid(B, -X, -Z, X, Z, 0, h - .06); B.pop(); for (const q of par || []) GG.parapet(B, q[0], q[1], q[2], q[3], h, { h: .85 });
+};
+/* 折返馬道：局部 x 沿牆、+z 朝城外；zi 為城牆頂內緣；s＝±1 哪一側；門臺半寬 hw。下層離城門而上，折回後到城門旁登頂 */
+GG.foldRamp = function (B, s, hw, zi, H) {
+  const a = hw + 2.8, f = hw + 6.5, m = hw + 24.5, e = hw + 31, hm = 4.4, U = 7.4, D = 6.6, zu = zi - U / 2, zl = zi - U - D / 2, zb = zi - U - D;
+  GG.horseRamp(B, s * f, zl, s > 0 ? 0 : Math.PI, m - f, 0, hm, D, s > 0 ? 2 : 1); GG.horseRamp(B, s * m, zu, s > 0 ? Math.PI : 0, m - a, hm, H, U, s > 0 ? 1 : 2);
+  GG.deck(B, Math.min(s * m, s * e), zb, Math.max(s * m, s * e), zi, hm, [[s * m, zb + .22, s * e, zb + .22], [s * (e - .22), zb, s * (e - .22), zi]]); GG.deck(B, Math.min(s * hw, s * a), zi - U, Math.max(s * hw, s * a), zi, H, [[s * hw, zi - U + .22, s * a, zi - U + .22]]);
+};
+/* 城門墩台：局部 +z 朝外；arches=[[dx,w,hs],…]；外口方框、內口券 */
 GG.gateBlock = function (B, o) {
-  const X = o.w / 2, Z = o.d / 2, h = o.h, col = C(RED), A = o.arches || []; B.begin(o.x, o.z); B.push().move(o.x, 0, o.z).rotY(o.rot || 0);
-  const holesO = A.map(a => [a[0], a[1] + .5, a[2] + a[1] / 2 + .35, 1]), holesI = A.map(a => [a[0], a[1], a[2]]);
-  faceN(B, 'plaster', -X, X, h, holesO, Z, col); for (const a of A) { const q = holesO.find(t => t[0] === a[0]); vault(B, a[0], q[1], q[2], Z - 1.3, Z, 1, 0xc8c2b6); }
-  A.forEach(a => { B.push(); const w = a[1] + .5, yy = a[2] + a[1] / 2 + .35; const P = [[a[0] - w / 2, 0]].concat(archPts(a[0], a[1], a[2]), [[a[0] + w / 2, 0], [a[0] + w / 2, yy], [a[0] - w / 2, yy]]), V = P.map(p => new THREE.Vector2(p[0], p[1])), f = THREE.ShapeUtils.triangulateShape(V, []), b = B.bucket('brick'); b.need(P.length, f.length * 3); const i0 = b.n; for (const p of P) B.vert(b, p[0], p[1], Z - 1.3, 0, 0, 1, p[0], p[1], C(0xd8d4cc), .7); for (const t of f) B.tri(b, i0 + t[0], i0 + t[1], i0 + t[2]); B.pop(); });
-  for (const a of A) { vault(B, a[0], a[1], a[2], -Z, Z - 1.3); leaves(B, a[0], a[1], a[2] + a[1] * .22, 0, o.leaf); }
-  B.push().rotY(Math.PI); faceN(B, 'plaster', -X, X, h, holesI.map(q => [-q[0], q[1], q[2]]), Z, col); B.pop();
-  B.box('plaster', -X, 0, -Z, X, h, Z, col, { f: 'ew' }); B.quad('slab', [-X, h, Z], [X, h, Z], [X, h, -Z], [-X, h, -Z], [0, 0, 2 * X, 2 * Z], C(0xc9c5bb));
-  // 石座、黃琉璃腰檐
-  const seg = (z, s) => { const xs = [-X].concat(A.slice().sort((p, q) => p[0] - q[0]).flatMap(a => [a[0] - a[1] / 2 - .3, a[0] + a[1] / 2 + .3]).map(v => v * 1), [X]); for (let i = 0; i < xs.length; i += 2) B.box('marble', xs[i], 0, z - .1, xs[i + 1], 1.15, z + .1, C(0xe6e1d6), { f: 'nstew' }); }; seg(Z); seg(-Z); for (const s of [-1, 1]) B.box('marble', s * X - .1, 0, -Z, s * X + .1, 1.15, Z, C(0xe6e1d6), { f: 'ewt' });
-  for (const s of [1, -1]) B.box('glaze', -X - .12, h - .5, s * Z - .14, X + .12, h - .14, s * Z + .14, C(GG.TILE.Y), { f: 'nstb' }); for (const s of [1, -1]) B.box('glaze', s * X - .14, h - .5, -Z, s * X + .14, h - .14, Z, C(GG.TILE.Y), { f: 'ewtb' });
-  GG.floor(B, -X, -Z, X, Z, h); const xs = [-X].concat(A.slice().sort((p, q) => p[0] - q[0]).flatMap(a => [a[0] - a[1] / 2, a[0] + a[1] / 2]), [X]); for (let i = 0; i < xs.length; i += 2) GG.solid(B, xs[i], -Z, xs[i + 1], Z, 0, h - .06, 1); for (const a of A) GG.solid(B, a[0] - a[1] / 2, -Z, a[0] + a[1] / 2, Z, a[2] + a[1] * .4, h - .06);
-  B.pop(); occ(o.x, o.z, o.rot && Math.abs(Math.sin(o.rot)) > .5 ? o.d : o.w, o.rot && Math.abs(Math.sin(o.rot)) > .5 ? o.w : o.d);
+  const X = o.w / 2, Z = o.d / 2, h = o.h, A = o.arches || [], c = Math.cos(o.rot || 0), s = Math.sin(o.rot || 0), P = (x, z) => [o.x + x * c + z * s, o.z - x * s + z * c], p = P(-X, -Z), q = P(X, Z), R = [Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[0], q[0]), Math.max(p[1], q[1])], bt = o.bt === undefined ? .95 : o.bt, k = bt / h, face = (z, d) => { const g = P(0, z), v = Math.abs(s) > .5; return a => { const t = P(a[0], z); return { f: v ? (g[0] > o.x ? 'e' : 'w') : g[1] > o.z ? 's' : 'n', at: v ? g[0] : g[1], c: v ? t[1] : t[0], w: a[1], hs: a[2], rec: d }; }; };
+  GG.fort(B, [R], h, { bt, holes: A.map(face(Z, 1.3)).concat(A.map(face(-Z, 0))), par: o.par, solid: false });
+  B.begin(o.x, o.z); B.push().move(o.x, 0, o.z).rotY(o.rot || 0); for (const a of A) { GG.tunnel(B, a[0], a[1], a[2], -Z, Z - 1.3, k, k); leaves(B, a[0], a[1], a[2] + a[1] * .22, Z - 5, o.leaf); }
+  const xs = [-X].concat(A.slice().sort((p, q) => p[0] - q[0]).flatMap(a => [a[0] - a[1] / 2, a[0] + a[1] / 2]), [X]); for (let i = 0; i < xs.length; i += 2) GG.solid(B, xs[i], -Z, xs[i + 1], Z, 0, h - .06, 1); for (const a of A) GG.solid(B, a[0] - a[1] / 2, -Z, a[0] + a[1] / 2, Z, a[2] + a[1] * .4, h - .06);
+  B.pop(); occ(o.x, o.z, R[2] - R[0], R[3] - R[1]);
 };
 
 /* ---------- 地面、水面 ---------- */
@@ -174,11 +201,13 @@ GG.buildSplat = function (D, extra) {
 };
 /* 植樹後補上樹池泥土與 alpha＝樹冠投影（秋葉分布） */
 GG.pits = [];
-GG.readSplat = () => { const cv = GG.splatCanvas, w = cv.width, h = cv.height; GG.splatPx = { w, h, d: cv.getContext('2d').getImageData(0, 0, w, h).data, a: null }; };
+GG.readSplat = () => { const cv = GG.splatCanvas, w = cv.width, h = cv.height; const d = cv.getContext('2d').getImageData(0, 0, w, h).data, S = GG.SPLAT; GG.splatPx = { w, h, d, a: null };
+  for (const f of GG.PH.floors) { if (f[4] < .25 || f[4] > 9 || (f[2] - f[0]) * (f[3] - f[1]) > 12000) continue; // 臺面不長草：底圖的草地只到臺腳
+    const i0 = Math.ceil((f[0] - S.x) * w / S.w), i1 = Math.floor((f[2] - S.x) * w / S.w), j0 = Math.ceil((f[1] - S.z) * h / S.h), j1 = Math.floor((f[3] - S.z) * h / S.h); for (let j = Math.max(0, j0); j <= Math.min(h - 1, j1); j++) for (let i = Math.max(0, i0); i <= Math.min(w - 1, i1); i++) d[(j * w + i) * 4] = 0; } };
 GG.finishSplat = function () {
-  const S = GG.SPLAT, { w: W, h: H, d: src } = GG.splatPx, d = new Uint8Array(W * H * 4), A = new Float32Array(W * H), a8 = GG.splatPx.a = new Uint8Array(W * H), RR = { locust: 6.0, ginkgo: 4.4, cypress: 1.6, pine: 2.6, lace: 2.4, willow: 4.6, bloom: 3 };
+  const S = GG.SPLAT, { w: W, h: H, d: src } = GG.splatPx, d = new Uint8Array(W * H * 4), A = new Float32Array(W * H), a8 = GG.splatPx.a = new Uint8Array(W * H), RR = { locust: 6.0, ginkgo: 4.4, cypress: 1.6, sabina: 3, pine: 2.6, lace: 2.4, willow: 4.6, bloom: 3 };
   const disc = (x, z, r, f) => { const cx = (x - S.x) * W / S.w, cy = (z - S.z) * H / S.h, rx = r * W / S.w, ry = r * H / S.h; for (let j = Math.max(0, Math.floor(cy - ry)); j <= Math.min(H - 1, cy + ry); j++) for (let i = Math.max(0, Math.floor(cx - rx)); i <= Math.min(W - 1, cx + rx); i++) { const t = Math.hypot((i + .5 - cx) / rx, (j + .5 - cy) / ry); if (t < 1) f(j * W + i, t); } };
-  for (const [x, z, k] of GG.treePos) { const w = k === 'cypress' || k === 'pine' || k === 'lace' ? .32 : 1; disc(x, z, RR[k] || 3, (p, t) => { A[p] = Math.min(1, A[p] + (1 - t * t) * w); }); }
+  for (const [x, z, k] of GG.treePos) { const w = /cypress|sabina|pine|lace/.test(k) ? .32 : 1; disc(x, z, RR[k] || 3, (p, t) => { A[p] = Math.min(1, A[p] + (1 - t * t) * w); }); }
   for (const [x, z] of GG.pits) disc(x, z, 1.05, (p, t) => { src[p * 4 + 2] = Math.max(src[p * 4 + 2], 255 * Math.min(1, (1.12 - t) * 2.2)); });
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const q = (j * W + i) * 4, p = ((H - 1 - j) * W + i) * 4; d[p] = src[q]; d[p + 1] = src[q + 1]; d[p + 2] = src[q + 2]; d[p + 3] = a8[q >> 2] = A[q >> 2] * 255; }
   const old = GG.splat.value; GG.splat.value = GG.dataTex(d, W, H, { linear: true, repeat: false, aniso: 4 }); if (old) old.dispose();
@@ -186,12 +215,12 @@ GG.finishSplat = function () {
 /* 帶洞地面 */
 /* ---------- 御道與甬路：青白石板逐塊鋪砌，中列大石、兩側牙石，板邊倒角相接成縫 ---------- */
 const WAYS = GG.WAYS = [ // [x0,z0,x1,z1,中列板寬(0＝單列),板長範圍]
-  [-1.72, 325, 1.72, 760, 2.6], [-1.72, 230, 1.72, 299, 2.6], [-1.72, 92, 1.72, 197, 2.6], [-1.72, -204, 1.72, -171, 2.6], [-1.72, -594, 1.72, -576, 2.6], [-1.72, -461, 1.72, -429, 2.6], [-2.5, -684, 2.5, -594, 3.9],
-  ...[-15.5, 15.5].flatMap(x => [[x - .8, 325, x + .8, 362], [x - .8, 96, x + .8, 197]]), ...[160, 125].flatMap(z => [[-97, z - .8, -1.74, z + .8], [1.74, z - .8, 97, z + .8]]), [-109, 299.6, 109, 301.4], [-95, -174.8, -1.74, -173], [1.74, -174.8, 95, -173],
-  [184.3, 220, 187.3, 262, 2.2], [-221, 220, -218, 262, 2.2], [291.8, -234, 294.8, -150, 2.2], [-222.8, -176, -219.8, -160, 2.2]
+  [-1.72, 327, 1.72, 357, 2.6], [-1.72, 394, 1.72, 760, 2.6], ...[-1, 1].flatMap(s => [2.62, 4.4].map(x => [s * x - .88, 394, s * x + .88, 760])), [-1.72, 230, 1.72, 303, 2.6], [-1.72, 92, 1.72, 197, 2.6], [-1.72, -204, 1.72, -171, 2.6], [-1.72, -594, 1.72, -576, 2.6], [-1.72, -458.6, 1.72, -431, 2.6], [-2.5, -684, 2.5, -594, 3.9],
+  ...[-15.5, 15.5].flatMap(x => [[x - .8, 327, x + .8, 357], [x - .8, 96, x + .8, 197]]), ...[160, 125].flatMap(z => [[-97, z - .8, -1.74, z + .8], [1.74, z - .8, 97, z + .8]]), [-98, 302.6 - .9, -34, 302.6 + .9], [34, 302.6 - .9, 98, 302.6 + .9], [-95, -174.8, -1.74, -173], [1.74, -174.8, 95, -173],
+  [184.3, 256, 187.3, 276, 2.2], [-221.3, 256, -218.3, 264.5, 2.2], [292.9, -216, 295.9, -161, 2.2], [-223.8, -150, -220.8, -138, 2.2], [180.7, -223.4, 183.7, -206.6, 2.2]
 ];
 GG.flagStone = function (B, x0, z0, x1, z1, y, R, o) {
-  o = o || {}; const b = o.bevel || .013, dp = o.drop || .008, t = () => y + (R() - .5) * (o.rough === undefined ? .007 : o.rough), h = [t(), t(), t(), t()], v = .80 + R() * .30, w = R(), c = w < .16 ? C(0xd8cdb8) : w < .5 ? C(0xcfd0cb) : C(0xc2c6c6), col = GG.mul(c, v), dk = GG.mul(c, v * .80), ou = R() * 3, ov = R() * 3, sw = R() < .5, f = R() < .5 ? -1 : 1;
+  o = o || {}; const b = o.bevel || .013, dp = o.drop || .008, t = () => y + (R() - .5) * (o.rough === undefined ? .007 : o.rough), h = [t(), t(), t(), t()], v = .80 + R() * .30, w = R(), c = w < .16 ? C(0xcfc9bc) : w < .5 ? C(0xcfd0cb) : C(0xc2c6c6), col = GG.mul(c, v), dk = GG.mul(c, v * .80), ou = R() * 3, ov = R() * 3, sw = R() < .5, f = R() < .5 ? -1 : 1;
   const uv = (x, z) => sw ? [ou + z * f, ov + x] : [ou + x * f, ov - z], P = [[x0, z1], [x1, z1], [x1, z0], [x0, z0]], I = [[x0 + b, z1 - b], [x1 - b, z1 - b], [x1 - b, z0 + b], [x0 + b, z0 + b]], k = B.bucket('flag'); k.need(20, 30);
   const V = (p, yy, nx, ny, nz, cc, s) => { const u = uv(p[0], p[1]); return B.vert(k, p[0], yy, p[1], nx, ny, nz, u[0], u[1], cc, s); }, nx = (h[0] + h[3] - h[1] - h[2]) / 2 / (x1 - x0), nz = (h[2] + h[3] - h[0] - h[1]) / 2 / (z1 - z0) * 1;
   const q = I.map((p, i) => V(p, h[i], nx, 1, nz, col, 1)); B.tri(k, q[0], q[1], q[2]); B.tri(k, q[0], q[2], q[3]);

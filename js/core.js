@@ -268,7 +268,7 @@ class Builder {
       for (const r of rows) for (const q of [a, c]) {
         const X = q[0] * r.sc, Y = q[1] * r.sc;
         this.vert(b, r.p[0] + r.s[0] * X + r.u[0] * Y, r.p[1] + r.s[1] * X + r.u[1] * Y, r.p[2] + r.s[2] * X + r.u[2] * Y,
-          r.s[0] * dy - r.u[0] * dx, r.s[1] * dy - r.u[1] * dx, r.s[2] * dy - r.u[2] * dx, r.L, q === a ? j : j + 1, cc, sk);
+          r.s[0] * dy - r.u[0] * dx, r.s[1] * dy - r.u[1] * dx, r.s[2] * dy - r.u[2] * dx, r.L, (q === a ? j : j + 1) + (o.vk || 0), cc, sk);
       }
       for (let i = 0; i < n - 1; i++) { const q = base + i * 2; this.tri(b, q, q + 2, q + 1); this.tri(b, q + 1, q + 2, q + 3); }
     }

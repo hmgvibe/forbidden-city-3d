@@ -19,9 +19,12 @@ function base(D, k) {
   // 中軸御路與三臺
   box(-1.7, 280, 1.7, 760, COL.stone); box(-1.7, -204, 1.7, 230, COL.stone); box(-1.7, -684, 1.7, -400, COL.stone); for (const [a, b, c2, d] of [[-64, -34, 64, 40], [-43, -160, 43, 80], [-60, -152, 60, -98], [-30, -402, 30, -206], [-34, 200, 34, 232]]) box(a, b, c2, d, COL.stone);
   // 牆
-  x.lineCap = 'butt'; x.strokeStyle = COL.wall; for (const s of D.s) { x.lineWidth = 1.7; x.beginPath(); x.moveTo(s[0], s[1]); x.lineTo(s[2], s[3]); x.stroke(); }
+  x.lineCap = 'butt'; x.strokeStyle = COL.wall; D.s.forEach((s, i) => { if (GG.NOWALL && GG.NOWALL.has(i)) return; x.lineWidth = 1.7; x.beginPath(); x.moveTo(s[0], s[1]); x.lineTo(s[2], s[3]); x.stroke(); });
   x.strokeStyle = COL.brick; x.lineWidth = 9; x.strokeRect(-376.5, -572, 753, 961); x.strokeStyle = '#e9e1cf'; x.lineWidth = 1; x.strokeRect(-380.5, -576, 761, 969);
-  for (const b of D.b) { const [n, bx, bz, w, d, f] = b, out = Math.abs(bx) > 386 || bz < -585 || bz > 410 && !(Math.abs(bx) < 70); let col = out ? bz < -684 && Math.abs(bx) < 220 || bz > 700 && Math.abs(bx) < 60 ? COL.roof : COL.gray : COL.roof; if (bx > 232 && bx < 334 && bz > -106 && bz < 12) col = COL.green; if (n === '文淵閣') col = COL.dark; const a = bx - w / 2, c2 = bz - d / 2; x.fillStyle = col; x.fillRect(a, c2, w, d); x.fillStyle = 'rgba(60,30,0,.22)'; if (f === 's' || f === 'n') x.fillRect(a, bz, w, d / 2); else x.fillRect(bx, c2, w / 2, d); x.strokeStyle = 'rgba(70,35,5,.55)'; x.lineWidth = .5; x.strokeRect(a, c2, w, d); }
+  // 屋頂：依實際建成的位置、大小與瓦色
+  const TC = { Y: COL.roof, G: COL.green, X: COL.gray, K: COL.dark, N: '#2f468c', B: '#3a6aa6', T: '#4c9896', E: '#3d8f72', C: '#4793a0', V: '#7a7182', P: '#6a5090', GD: '#e8bf62' };
+  for (const [bx, bz, w, d, v, t, r, k] of GG.PLAN || []) { const a = bx - w / 2, b = bz - d / 2, e = r ? Math.min(1.3, Math.min(w, d) * .14) : 0; x.fillStyle = TC[r || t] || COL.roof; x.fillRect(a, b, w, d); if (e) { x.fillStyle = TC[t] || COL.roof; x.fillRect(a + e, b + e, w - 2 * e, d - 2 * e); }
+    x.fillStyle = 'rgba(50,24,0,.24)'; if (k === 'cuanjian') { poly([[a, b + d], [bx, bz], [a + w, b + d]], 'rgba(50,24,0,.24)'); poly([[a + w, b], [bx, bz], [a + w, b + d]], 'rgba(50,24,0,.14)'); } else if (v) x.fillRect(bx, b, w / 2, d); else x.fillRect(a, bz, w, d / 2); x.strokeStyle = 'rgba(60,30,5,.55)'; x.lineWidth = .4; x.strokeRect(a, b, w, d); }
   for (const [a, b] of [[-364, -561], [364, -561], [-364, 381], [364, 381]]) { x.fillStyle = COL.roof; x.fillRect(a - 9, b - 4, 18, 8); x.fillRect(a - 4, b - 9, 8, 18); }
   return c;
 }

@@ -99,6 +99,8 @@ const FORM = {
   ginkgo: { len: 12.4, r: .27, lv: [{ n: 12, j: .07, up: .12, tip: .10, kids: 25, from: .22, to: .985, ang: t => (66 - t * 34) * G35, len: t => 3.5 * Math.pow(1.02 - t, .62) + .4, rr: .42 }, { n: 5, j: .22, up: .42, tip: .25, kids: 6, from: .25, to: 1, ang: [30 * G35, 60 * G35], len: t => 1.15 * (1.2 - t * .5), rr: .6, leaf: 9, ls: [.36, .52], l0: .15 }, { n: 2, j: .4, up: .2, tip: .4, leaf: 9, l0: .05, ls: [.36, .54] }], bark: { tw: 1.1, th: 1.7, flare: .45, rib: .04 } },
   // 柏：主幹虬曲有棱，枝短而上攏
   cypress: { len: 10.4, r: .31, lv: [{ n: 13, j: .16, up: .16, tip: .10, kids: 50, from: .19, to: .99, ang: t => (64 - t * 38) * G35, len: t => (1.9 * Math.pow(1.03 - t, .5) + .28) * (.72 + .28 * Math.abs(Math.sin(t * 17))), rr: .30 }, { n: 4, j: .3, up: .75, tip: .3, kids: 3, from: .35, to: .95, ang: [25 * G35, 50 * G35], len: () => .62, rr: .6, leaf: 12, ls: [.40, .62], l0: .22, la: [.3, .9], lup: .55 }, { n: 2, j: .3, up: .5, tip: .4, leaf: 7, l0: .1, ls: [.38, .58], la: [.2, .7], lup: .6 }], bark: { tw: 1.5, th: 2.2, flare: .65, rib: .12, twist: 1.3 } },
+  // 檜柏老樹：幹粗枝展，冠幅寬闊（御花園、慈寧宮花園常見）
+  sabina: { len: 9.4, r: .34, lv: [{ n: 12, j: .22, up: .14, tip: .14, kids: 40, from: .24, to: .99, ang: t => (74 - t * 44) * G35, len: t => (3.4 * Math.pow(1.04 - t, .55) + .4) * (.70 + .30 * Math.abs(Math.sin(t * 13))), rr: .34 }, { n: 5, j: .34, up: .55, tip: .3, kids: 5, from: .30, to: .98, ang: [28 * G35, 56 * G35], len: () => .95, rr: .6, leaf: 11, ls: [.46, .70], l0: .25, la: [.3, .9], lup: .5 }, { n: 2, j: .3, up: .45, tip: .4, leaf: 7, l0: .1, ls: [.44, .66], la: [.2, .7], lup: .55 }], bark: { tw: 1.5, th: 2.2, flare: .60, rib: .12, twist: 1.3 } },
   // 油松：枝平展成層
   pine: { len: 8.2, r: .27, lv: [{ n: 8, j: .34, up: .30, tip: .15, lead: 1.5, kids: 15, from: .40, to: 1, ang: t => (92 - t * 40) * G35, len: t => 3.1 * Math.pow(1.08 - t, .42), rr: .42 }, { n: 5, j: .36, up: .10, tip: .3, kids: 7, from: .28, to: 1, ang: [35 * G35, 62 * G35], len: t => 1.35 * (1.15 - t * .5), rr: .55, flat: true }, { n: 3, j: .3, up: .45, tip: .4, leaf: 10, l0: .15, ls: [.40, .58], la: [.2, 1.0], lup: .7 }], bark: { tw: 1.2, th: 1.6, flare: .35, rib: .03 } },
   // 白皮松：近地分幹，斑駁如銀
@@ -112,6 +114,7 @@ const KINDS = GG.TREES = {
   locust: { b: 'locust', bc: 0x9f9a92, v: 2, col: { spring: 0xa9c85a, summer: 0x6f9a42, autumn: 0xc9a63c, winter: 0x8a7a68 }, c2: { spring: 0xc4d46a, summer: 0x86a84a, autumn: 0x9a9a3c, winter: 0x7a6c5e }, c: { winter: [3, 3], d: [0, 1] } },
   ginkgo: { b: 'locust', bc: 0xb4b0a8, v: 1, col: { spring: 0xb2cf66, summer: 0x7ba648, autumn: 0xf2bc22, winter: 0x8f8272 }, c2: { spring: 0xc6d878, summer: 0x8fb452, autumn: 0xe0c040, winter: 0x7f7264 }, c: { winter: [3, 3], d: [2, 2] } },
   cypress: { b: 'cypress', bc: 0xa8a69e, v: 2, col: { spring: 0x6f9a45, summer: 0x608c40, autumn: 0x6a8540, winter: 0x6a7f48 }, c2: { spring: 0x92ac50, summer: 0x7d9c46, autumn: 0x8a8e42, winter: 0x86864a }, c: { d: [4, 5] } },
+  sabina: { b: 'cypress', bc: 0xa8a69e, v: 2, col: { spring: 0x6f9a45, summer: 0x608c40, autumn: 0x6a8540, winter: 0x6a7f48 }, c2: { spring: 0x92ac50, summer: 0x7d9c46, autumn: 0x8a8e42, winter: 0x86864a }, c: { d: [4, 5] } },
   pine: { b: 'pine', bc: 0xb0a498, v: 1, col: { spring: 0x4f7f3c, summer: 0x437538, autumn: 0x4b6f39, winter: 0x496a3b }, c2: { spring: 0x739452, summer: 0x638648, autumn: 0x70804a, winter: 0x6a764a }, c: { d: [6, 7] } },
   lace: { b: 'lace', bc: 0xe4e4da, v: 1, col: { spring: 0x5f8c48, summer: 0x528040, autumn: 0x5b7a42, winter: 0x587544 }, c2: { spring: 0x84a05e, summer: 0x729052, autumn: 0x7f8a52, winter: 0x788254 }, c: { d: [6, 7] } },
   willow: { b: 'locust', bc: 0x88827a, v: 1, col: { spring: 0xb6d062, summer: 0x84aa4e, autumn: 0xbfb04c, winter: 0xa8904e }, c2: { spring: 0xc8d870, summer: 0x96b256, autumn: 0x9aa84c, winter: 0x94804a }, c: { winter: [9, 9], d: [8, 8] } },
@@ -160,7 +163,7 @@ GG.buildFlora = function (q) {
     const K = KINDS[k], f = FORM[k], uC2 = { value: new THREE.Color(1, 1, 1) }, lm = S({ map: T.leaves, alphaTest: .42, side: THREE.DoubleSide, roughness: .62, alphaToCoverage: q.msaa > 0 }, 'leaf', { key: 'leaf', uniforms: { tLN: { value: T.leavesN }, uC2 } }), bm = M.barks[K.b](K.bc); K.lm = lm; K.uC2 = uC2;
     for (let v = 0; v < K.v; v++) {
       const R = GG.rng(k.length * 131 + 7 + v * 977), t = grow(f.lv, R, f.len * (v ? .9 : 1), f.r * (v ? 1.12 : 1)), nl = t.tips.length, o = { asp: k === 'willow' ? 1.15 : 1, flatf: k === 'pine' ? 1.3 : 1 }, m0 = few, m1 = Math.min(1, 460 * few / nl), m2 = Math.min(1, 120 * Math.sqrt(few) / nl), G = k === 'willow' ? [m0, m1 * .55, m2 * .7] : [m0, m1, m2], gr = a => Math.pow(m0 / a, .42);
-      const sd = (a, st) => { a.step = st; return a; }, geo = [{ leaf: leaves(t.tips, GG.rng(5), G[0], few < 1 ? 1.12 : 1, o), bark: bark(t.wood, q.key === 'low' ? [9, 5, 3, 3] : [18, 8, 5, 3], f.bark) }, { leaf: leaves(t.tips, GG.rng(5), G[1], gr(G[1]) * (few < 1 ? 1.12 : 1), o), bark: bark(t.wood, sd([9, 5, 3, 0], 2), f.bark) }, { leaf: leaves(t.tips, GG.rng(5), G[2], gr(G[2]) * 1.28, o), bark: bark(t.wood, sd(/cypress|pine/.test(k) ? [4, 0, 0, 0] : [4, 3, 0, 0], 4), f.bark) }];
+      const sd = (a, st) => { a.step = st; return a; }, geo = [{ leaf: leaves(t.tips, GG.rng(5), G[0], few < 1 ? 1.12 : 1, o), bark: bark(t.wood, q.key === 'low' ? [9, 5, 3, 3] : [18, 8, 5, 3], f.bark) }, { leaf: leaves(t.tips, GG.rng(5), G[1], gr(G[1]) * (few < 1 ? 1.12 : 1), o), bark: bark(t.wood, sd([9, 5, 3, 0], 2), f.bark) }, { leaf: leaves(t.tips, GG.rng(5), G[2], gr(G[2]) * 1.28, o), bark: bark(t.wood, sd(/cypress|sabina|pine/.test(k) ? [4, 0, 0, 0] : [4, 3, 0, 0], 4), f.bark) }];
       GG.SC['F_' + k + v] = new Grove(k, geo, lm, bm, D);
     }
   }
@@ -169,8 +172,8 @@ GG.buildFlora = function (q) {
 };
 const tm = new THREE.Matrix4(), tq = new THREE.Quaternion(), tv = new THREE.Vector3(), ts = new THREE.Vector3(), Yax = new THREE.Vector3(0, 1, 0);
 GG.treePos = [];
-GG.plantTree = function (k, x, y, z, R, s) {
-  s = (s || 1) * (.80 + R() * .42); tq.setFromAxisAngle(Yax, R() * 6.283); tm.compose(tv.set(x, y, z), tq, ts.set(s * (.92 + R() * .16), s, s * (.92 + R() * .16))); const v = .86 + R() * .28, e = GG.splatAt(x, z); GG.SC['F_' + k + (R() * KINDS[k].v | 0)].add(tm.clone(), new THREE.Color(v * (1 + (R() - .5) * .12), v, v * (1 + (R() - .5) * .10))); GG.treePos.push([x, z, k, s]);
+GG.plantTree = function (k, x, y, z, R, s, wd) {
+  s = (s || 1) * (.80 + R() * .42); wd = s * (wd || 1); tq.setFromAxisAngle(Yax, R() * 6.283); tm.compose(tv.set(x, y, z), tq, ts.set(wd * (.92 + R() * .16), s, wd * (.92 + R() * .16))); const v = .86 + R() * .28, e = GG.splatAt(x, z); GG.SC['F_' + k + (R() * KINDS[k].v | 0)].add(tm.clone(), new THREE.Color(v * (1 + (R() - .5) * .12), v, v * (1 + (R() - .5) * .10))); GG.treePos.push([x, z, k, s]);
   if (y < .5 && e && e[0] < 90 && e[2] < 90) { GG.SC.pit.add(new THREE.Matrix4().makeTranslation(x, y, z)); GG.pits.push([x, z]); } if (y < 60) GG.PH.boxes.push([x - .28, z - .28, x + .28, z + .28, y - 1, y + 3]);
 };
 
