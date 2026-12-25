@@ -30,7 +30,7 @@ E.langlou = function (B, s) {
   const D = s.D, W = s.W, p = s.p || GG.clamp(D * .2, 1.0, 1.5), base = s.base, h1 = s.h1 || 3.15, h2 = s.h2 || 2.75, bh = .30, t = .60, F2 = base + h1 + .30, r = s.r || .15, xs = s.xs || GG.bays(W, s.n, 1), rot = ROT[s.face || 's'], win = s.win || 'w', op = s.ring ? [0, 2, 3] : [0];
   const com = Object.assign({}, s, { r, bh, lanterns: false, dbl: null, lou: 0, xs: s.xs }), ringO = s.ring ? { around: p, porch: 0 } : { porch: p };
   GG.hall(B, Object.assign({}, com, ringO, { h: h1, dg: 0, roof: 'none', ov: .3, plaque: null, back: s.back || 'b', side: s.side || 'b', two: 0 }));
-  GG.hall(B, Object.assign({}, com, ringO, { y: (s.y || 0) + F2, base: 0, platform: false, stairs: [], h: h2, front: s.up || s.front, back: s.upBack || s.back || 'b', side: s.upSide || s.side || 'b', columns: true }));
+  GG.hall(B, Object.assign({}, com, ringO, { y: (s.y || 0) + F2, base: 0, nb: 1, platform: false, stairs: [], h: h2, front: s.up || s.front, back: s.upBack || (s.back || 'b').replace(/b/g, 'r'), side: s.upSide || (s.side || 'b').replace(/b/g, 'r'), columns: true }));
   B.begin(s.x, s.z); B.push().move(s.x, s.y || 0, s.z).rotY(rot);
   const e = .24, ring = s.ring, zP = D / 2 - p;
   // 樓板、掛檐板
@@ -50,7 +50,7 @@ E.langlou = function (B, s) {
 E.yaolou = function (B, s) {
   const { x, z } = s, face = s.face || 's', F2 = s.F2, U = s.U, D = s.D; const com = { x, z, face, beam: s.beam || 'SU', tile: s.tile || 'Y', trim: s.trim, beasts: s.beasts || 0, sp: .28, lite: 1, major: 0, lanterns: false };
   GG.hall(B, Object.assign({}, com, { W: s.W, D, n: s.n, m: s.m, base: s.base, be: s.be || 1.0, h: s.h1, dg: s.dg, ov: s.ov, r: .18, porch: s.porch || 0, roof: 'skirt', rise: s.sH, ro: { d: s.sd, H: s.sH }, front: s.front, back: s.back || 'b', side: s.side || 'b', stairs: s.stairs }));
-  GG.hall(B, Object.assign({}, com, { y: F2, base: 0, platform: false, stairs: [], W: U.W, D: U.D, n: U.n, m: U.m, around: U.p, h: U.h, dg: U.dg === undefined ? .28 : U.dg, ov: U.ov || 1.3, r: .14, bh: .34, roof: s.roof, rise: U.rise, chiS: s.chiS, front: U.front, back: U.back || U.front, side: U.side || U.front, plaque: s.plaque, ps: s.ps, columns: true }));
+  GG.hall(B, Object.assign({}, com, { y: F2, base: 0, nb: 1, platform: false, stairs: [], W: U.W, D: U.D, n: U.n, m: U.m, around: U.p, h: U.h, dg: U.dg === undefined ? .28 : U.dg, ov: U.ov || 1.3, r: .14, bh: .34, roof: s.roof, rise: U.rise, chiS: s.chiS, front: U.front, back: U.back || U.front, side: U.side || U.front, plaque: s.plaque, ps: s.ps, columns: true }));
   B.begin(x, z); B.push().move(x, 0, z).rotY(ROT[face]); const e = .22, t = .62, faces = [[0, U.W, U.D], [PI, U.W, U.D], [PI / 2, U.D, U.W], [-PI / 2, U.D, U.W]], y0 = s.base + s.h1 + s.dg;
   B.box('paint', -U.W / 2, F2 - .10, -U.D / 2, U.W / 2, F2 - .005, U.D / 2, C(0x6a4634), { f: 'tb', sky: .6 });
   for (const [a, w, d] of faces) { B.push().rotY(a); E.guayan(B, -w / 2 - e, w / 2 + e, d / 2 + e, F2 - .075, t, { d: e + .22, e0: .05, e1: .05 }); const P = GG.bays(w, a % PI ? U.m : U.n, a % PI ? .3 : 1); for (let i = 0; i < P.length - 1; i++) { E.pingrail(B, P[i] + .13, P[i + 1] - .13, F2, d / 2); if (s.gua) E.meizi(B, P[i] + .13, P[i + 1] - .13, F2 + U.h - .34, d / 2, .30); }

@@ -1,4 +1,4 @@
-/* 紫禁城 · court：六宮庭前陳設。儲秀宮戲珠銅龍與梅花鹿，翊坤宮銅鳳、銅鶴、香爐，長春宮鎏金獅與龜鶴（不含今人所加護欄） */
+/* 紫禁城 · court：六宮庭前陳設。儲秀宮戲珠銅龍與梅花鹿，翊坤宮銅鳳、銅鶴、香爐，長春宮鎏金獅與龜鶴，頤和軒亭式香爐，建福宮花園積翠亭（不含今人所加護欄） */
 (function () {
 'use strict';
 const GG = window.GG, C = GG.C, PI = Math.PI, lerp = GG.lerp, K = [176, 172, 160], W = [255, 255, 255];
@@ -81,14 +81,53 @@ function vmask() {
   const R = .088, P = []; for (let i = 0; i <= 20; i++) { const a = i / 20 * 2 * PI; P.push([Math.sin(a) * R, -.150 + Math.cos(a) * R, .062 - .020 * Math.cos(a)]); } c.tube(P, P.map(() => .0145), { k: .004 });
   return c;
 }
+/* 爐足三隻：獸面吞足、三弧腿、圓蹄 */
+function dingLeg() {
+  const c = new GG.Clay(); c.fine = true;
+  for (let i = 0; i < 3; i++) { const a = i * 2 * PI / 3, S = Math.sin(a), T = Math.cos(a), P = (u, y, v) => [S * v + T * u, y, T * v - S * u];
+    c.tube([P(0, .56, .36), P(0, .40, .46), P(0, .24, .43), P(0, .10, .42), P(0, .02, .46)], [.13, .135, .085, .080, .110], { k: .04, n: 4 }); { const p = P(0, .03, .47); c.ell(p[0], p[1], p[2], .125, .040, .125, { k: .03 }); }
+    { const p = P(0, .43, .57); c.ell(p[0], p[1], p[2], .062, .050, .050, { k: .025 }); const q = P(0, .47, .59); c.ell(q[0], q[1], q[2], .026, .020, .024, { k: .01 }); } for (const s of [-1, 1]) { const e = P(s * .055, .500, .555), b = P(s * .110, .475, .50), m = P(s * .085, .56, .49); c.ell(e[0], e[1], e[2], .022, .020, .020, { k: .005 }); c.ell(b[0], b[1], b[2], .032, .040, .030, { k: .015 }); c.tube([P(s * .03, .535, .55), P(s * .075, .555, .52), m], [.014, .018, .008], { k: .006, c: K }); } }
+  return c;
+}
+/* 爐耳：S 形立耳，外緣回卷 */
+function dingEar() {
+  const c = new GG.Clay(); c.fine = true;
+  c.sym(s => { c.tube([[s * .41, -.02, 0], [s * .56, .04, 0], [s * .665, .17, 0], [s * .655, .32, 0], [s * .615, .44, 0], [s * .665, .55, 0], [s * .76, .565, 0], [s * .775, .49, 0]], [.052, .054, .052, .050, .048, .046, .038, .022], { k: .02, n: 5 }); c.tube([[s * .47, .015, -.075], [s * .60, .10, -.075], [s * .665, .22, -.07], [s * .63, .42, -.065], [s * .69, .565, -.05]], [.030, .032, .030, .030, .018], { k: .03, n: 5 }).tube([[s * .47, .015, .075], [s * .60, .10, .075], [s * .665, .22, .07], [s * .63, .42, .065], [s * .69, .565, .05]], [.030, .032, .030, .030, .018], { k: .03, n: 5 }); });
+  return c;
+}
 const prevS = GG.buildSculpts; GG.buildSculpts = function (q) {
   prevS(q); const S = GG.SC, far = 34 * q.lod, hi = q.key === 'low' ? 1.5 : 1, fine = q.taa ? .74 : 1;
   const add = (n, c, a, b, fl, mat, d) => { S[n] = new GG.Scatter(n, c.mesh(a * hi * fine, { cav: 1, cv: a * 1.4, deco: 1, flow: fl }), c.mesh(b, { cav: 1, cv: b, deco: 1 }), GG.M[mat], { dist: d, max: 300, cell: 40, colored: true }); };
   add('deer', deer(), .018, .044, spots, 'bronze', far * .9); add('feng', phoenix(), .018, .044, feathers, 'bronze', far * .9);
   { const c = vmask(), a = c.mesh(.0085 * hi * fine, { cav: 1, cv: .014, deco: 1 }), b = c.mesh(.022, { cav: 1, deco: 1 }); for (const [n, m] of [['vmask', 'bronze'], ['vmaskg', 'metal']]) S[n] = new GG.Scatter(n, a, b, GG.M[m], { dist: 14 * q.lod, max: 90, cell: 40, colored: true, castFar: false }); }
+  for (const [n, c] of [['dingleg', dingLeg()], ['dingear', dingEar()]]) S[n] = new GG.Scatter(n, c.mesh(.016 * hi * fine, { cav: 1, cv: .022, deco: 1 }), c.mesh(.042, { cav: 1, deco: 1 }), GG.M.bronze, { dist: far * .6, max: 60, cell: 40, colored: true });
   if (S.runlong) S.xilong = new GG.Scatter('xilong', S.runlong.near, S.runlong.far, GG.M.bronze, { dist: far * 1.1, max: 300, cell: 40, colored: true });
 };
 GG.sculptures.deer = deer; GG.sculptures.phoenix = phoenix;
+
+/* 圓石座：下枋、束腰雲足、仰蓮上枋 */
+function drumSeat(B, R, h) {
+  const m = C(MB); B.lathe('marble', 0, 0, 0, [[R * 1.02, 0], [R * 1.04, h * .10], [R * .96, h * .16], [R * .80, h * .22], [R * .78, h * .44], [R * .90, h * .52], [R * .94, h * .60], [R * .82, h * .68], [R * .80, h * .76], [R * .92, h * .84], [R * .93, h * .97], [R * .88, h], [0, h]], 32, m);
+  const l = B.lod; B.lod = 1; B.lastKey = ''; for (let i = 0; i < 8; i++) { const t = i / 8 * 2 * PI; B.push().rotY(t).move(0, h * .33, R * .785); B.ball('marble', 0, 0, 0, R * .16, h * .070, .016, C(0xc9c3b6), 10, 6); B.pop(); }
+  for (let i = 0; i < 20; i++) { const t = i / 20 * 2 * PI; B.push().rotY(t).move(0, h * .56, R * .915).rotX(-.25); B.ball('marble', 0, 0, 0, R * .115, h * .075, .028, m, 8, 5); B.pop(); } B.lod = l; B.lastKey = '';
+}
+/* 亭式香爐：三足鼎身、立耳，上為開窗圓亭，兩重瓦檐收寶珠頂 */
+function tingding(B, x, y, z, s, seatH) {
+  B.begin(x, z); B.push().move(x, y, z).scale(s, s, s); const H = seatH || .62, c = C(0x5a5a50), k = C(0x3b3b34), M = 'bronze'; drumSeat(B, .98, H); B.push().move(0, H, 0);
+  GG.cast(B, 'dingleg', 0, 0, 0, 1, 0x6e6c5c);
+  B.lathe(M, 0, .30, 0, [[0, 0], [.26, .03], [.45, .14], [.55, .30], [.56, .42], [.49, .54], [.43, .60], [.43, .74], [.52, .80], [.53, .87], [.40, .88]], 36, c);
+  B.lathe(M, 0, .66, 0, [[.555, 0], [.575, .015], [.575, .045], [.545, .06]], 36, k); B.lathe(M, 0, .93, 0, [[.435, 0], [.452, .02], [.452, .05], [.435, .07]], 32, k);
+  GG.cast(B, 'dingear', 0, .88, 0, 1, 0x6e6c5c);
+  // 圓亭：八柱、暗窗
+  B.lathe(M, 0, 1.17, 0, [[.46, 0], [.44, .05], [.375, .07], [.375, .12]], 32, c); B.cyl(M, 0, 1.29, 1.58, 0, .30, 20, C(0x14130f)); for (let i = 0; i < 8; i++) { const a = (i + .5) / 8 * 2 * PI; B.push().rotY(a); B.box(M, -.045, 1.27, .325, .045, 1.60, .385, c, { f: 'sewn' }); B.pop(); } B.lathe(M, 0, 1.56, 0, [[.375, 0], [.385, .03], [.40, .08], [.46, .10]], 32, c);
+  // 兩重圓檐
+  const eave = (y0, R, h, r2, n) => { B.lathe(M, 0, y0, 0, [[R, 0], [R * 1.01, .025], [R * .80, h * .32], [r2 + (R - r2) * .30, h * .66], [r2, h]], 40, c); B.lathe(M, 0, y0, 0, [[r2 * .8, .02], [R, 0]], 40, k); for (let i = 0; i < n; i++) { const a = i / n * 2 * PI; B.push().rotY(a); B.sweep(M, [[0, .035, R * 1.0], [0, h * .32 + .012, R * .80], [0, h * .66 + .012, r2 + (R - r2) * .30], [0, h + .005, r2]].map(p => [p[0], p[1] + y0, p[2]]), [[-.016, 0], [.016, 0], [.010, .026], [-.010, .026]], c, {}); B.pop(); } };
+  eave(1.66, .72, .20, .36, 32); B.lathe(M, 0, 1.86, 0, [[.36, 0], [.35, .10], [.40, .13]], 28, c); eave(1.98, .60, .42, .12, 26); B.lathe(M, 0, 2.38, 0, [[.13, 0], [.16, .03], [.09, .07], [.07, .11], [.145, .17], [.17, .25], [.13, .33], [.05, .38], [0, .40]], 20, c);
+  B.pop(); B.pop(); GG.solidAt(x, y, z, .75 * s, .75 * s, 2.6);
+}
+/* 露陳石座：須彌方座疊束腰，頂承小盆 */
+function stand(B, x, y, z) { at(B, x, y, z, 0, () => { const m = C(MB); B.box('marble', -.26, 0, -.26, .26, .12, .26, C(md), { f: 'nsewt' }); B.lathe('marble', 0, .12, 0, [[.21, 0], [.22, .05], [.15, .13], [.12, .22], [.13, .30], [.19, .38], [.21, .44], [.14, .52], [.11, .62], [.13, .70], [.22, .80], [.25, .88], [.24, .92], [0, .92]], 20, m); }); GG.solidAt(x, y, z, .25, .25, 1.2); }
+GG.build.tingding = tingding; GG.build.stand = stand;
 
 const prevF = GG.furnish; GG.furnish = function (B, W0) {
   prevF(B, W0); const N = GG.named;
@@ -99,7 +138,7 @@ const prevF = GG.furnish; GG.furnish = function (B, W0) {
     lampPost(B, h.x + s * 4.45, 0, z0 + .62); lampPost(B, h.x + s * 7.05, 0, z0 + .62); } }
   // 翊坤宮：亭式香爐、銅鳳、銅鶴，鳳鶴向外
   { const h = N['翊坤宮'], z0 = h.z + h.D / 2 + 1.05; for (const s of [-1, 1]) {
-    GG.furn.ding(B, h.x + s * 5.0, 0, z0 + 1.75, .86, 0);
+    tingding(B, h.x + s * 5.0, 0, z0 + 1.75, .92);
     at(B, h.x + s * 7.35, 0, z0 + 1.75, s * PI * .42, () => { seat(B, .86, 1.96, .46); B.push().move(0, 0, .46); GG.cast(B, 'feng', 0, .44, 0, .98, BZ); B.pop(); }); GG.solidAt(h.x + s * 7.35, 0, z0 + 1.75, .95, .55, 2.3);
     GG.furn.crane(B, h.x + s * 9.45, 0, z0 + 1.80, s * PI * .42, .92); } }
   // 長春宮：檐下鎏金小獅一對，階前銅鶴、銅龜
@@ -107,5 +146,14 @@ const prevF = GG.furnish; GG.furnish = function (B, W0) {
     at(B, h.x + s * 4.25, h.y, z0 - .55, 0, () => { seat(B, .74, .74, .84); B.box('metal', -.29, .84, -.29, .29, 1.04, .29, C(0xc98f28), { f: 'nsewt' }); B.box('metal', -.315, .985, -.315, .315, 1.03, .315, C(0xeab23e)); GG.cast(B, s > 0 ? 'lionMg' : 'lionFg', 0, 1.035, -.01, .27, 0xeab23e); }); GG.solidAt(h.x + s * 4.25, h.y, z0 - .55, .40, .40, 1.8);
     at(B, h.x + s * 5.6, 0, z0 + 1.9, 0, () => { B.lathe('marble', 0, 0, 0, [[.52, 0], [.53, .08], [.47, .15], [.36, .20], [.36, .30], [.47, .37], [.50, .46], [.48, .52], [0, .52]], 24, C(MB)); for (let i = 0; i < 7; i++) { const a = i / 7 * 2 * PI; B.push().move(Math.sin(a) * .14, .50, Math.cos(a) * .14).rotY(a).rotX(.25); B.lathe('bronze', 0, 0, 0, [[.07, 0], [.075, .08], [.045, .18], [.012, .27], [0, .28]], 7, C(0x6a685a)); B.pop(); } B.ball('bronze', 0, .53, 0, .22, .09, .22, C(DK), 12, 5); GG.cast(B, 'crane', 0, .58, 0, 1.0, BZ); }); GG.solidAt(h.x + s * 5.6, 0, z0 + 1.9, .5, .5, 2.7);
     GG.furn.tortoise(B, h.x + s * 8.2, 0, z0 + 1.9, 0, .85); } }
+  // 頤和軒：甬路兩側亭式香爐四座，階前石座一對
+  { const h = N['頤和軒'], X = h.x, z0 = -460.1; for (const s of [-1, 1]) { tingding(B, X + s * 4.0, 0, z0 + 5.6, .96); tingding(B, X + s * 8.2, 0, z0 + 5.0, .96); stand(B, X + s * 2.35, 0, z0 + 1.9); } }
+  // 樂壽堂：檐前石座一列，月臺前亭式香爐與銅缸各一對
+  { const h = N['樂壽堂'], z0 = h.z + h.D / 2 + 1.1; for (const s of [-1, 1]) { for (const d of [5.4, 9.6, 14.2]) stand(B, h.x + s * d, 0, z0 + 1.7); tingding(B, h.x + s * 5.2, 0, z0 + 6.2, .96); GG.furn.vat(B, h.x + s * 11.5, 0, z0 + 7.4, 0, .92); } }
+  // 延春閣：踏跺兩側銅爐
+  { const h = N['延春閣'], z0 = h.z + h.D / 2 + 1.3; for (const s of [-1, 1]) at(B, h.x + s * 4.2, 0, z0 + 1.9, 0, () => { drumSeat(B, .86, .50); B.push().move(0, .5, 0); const c = C(0x55544a); GG.cast(B, 'dingleg', 0, 0, 0, .92, 0x6e6c5c); B.lathe('bronze', 0, .22, 0, [[0, 0], [.30, .04], [.52, .18], [.58, .34], [.50, .50], [.46, .56], [.60, .62], [.60, .69], [.44, .69], [.42, .52], [0, .50]], 32, c); GG.cast(B, 'dingear', 0, .86, 0, 1.05, 0x6e6c5c); B.pop(); }); for (const s of [-1, 1]) GG.solidAt(h.x + s * 4.2, 0, z0 + 1.9, .7, .7, 1.8); }
+  // 積翠亭：假山上的方亭，面北對延春閣
+  { const x = -214.9, z = -460.6, y = 2.55, E = GG.build; E.rockery(B, x, z - .2, 6.2, 3.6, 3.0, 27, 0, [[x - 2.6, z - 2.6, x + 2.6, z + 2.6, y + .35]]); for (const [dx, dz, a, b, hh, sd] of [[-7.4, -1.6, 1.6, 1.3, 1.9, 301], [7.6, -1.2, 1.7, 1.4, 2.2, 302], [-4.4, -3.4, 1.3, 1.0, 1.7, 303], [4.6, -3.6, 1.2, 1.0, 1.5, 304], ...[...Array(14)].map((_, i) => { const a = (i + .5) / 14 * 2 * PI, q = 1 / Math.max(Math.abs(Math.sin(a)), Math.abs(Math.cos(a))), r = 2.75 + .35 * (q - 1) * 2; return [Math.sin(a) * r * q * .92, Math.cos(a) * r * q * .92, .95, .85, 2.35 + (i * 37 % 7) * .09, 320 + i]; }), [-1.4, 4.2, 1.0, .8, 1.5, 341], [1.6, 4.1, 1.1, .8, 1.7, 342]]) E.rockery(B, x + dx, z + dz, a, b, hh, sd);
+    B.begin(x, z); B.push(); B.box('rock', x - 2.3, 0, z - 2.3, x + 2.3, y + .02, z + 2.3, C(0x8a8477), { f: 'nsewt' }); GG.solidAt(x, 0, z, 2.7, 2.7, y); B.move(x, y, z).rotY(PI).move(-x, 0, -z); E.octa(B, x, z, 1.75, 'G', '積翠亭', 4, { trim: 'Y', finMat: 'glaze', finCol: 0x2f8a55, fin: 1.3 }); B.pop(); }
 };
 })();

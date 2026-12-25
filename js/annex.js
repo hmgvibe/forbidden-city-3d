@@ -143,8 +143,20 @@ E.xiangyun = function (B) {
   B.box('paint', -c + .1, h, -c + .1, c - .1, y2, c - .1, C(0x7a2118), { f: 'nsew', sky: .5 }); GG.entablature(B, 2 * c, 2 * c, y2, { bh: .4, dg: .42, beam: 'XUAN', xs: [-c, 0, c], zs: [-c, 0, c], major: 0, r: .16, gap: GG.eaveGap({ type: 'cuanjian', ov: 1.15, sides: 4, Z: c + 1.15, H: 3.5, y: y2 + .26, tile: 'Y', fin: 2.7, beasts: 3, sp: .22, bs: .26, lift: .5, soffit: 1.1, hw: .2, hh: .24, nv: 6 }, y2 + .42, 1.15) });
   GG.roof(B, { type: 'cuanjian', ov: 1.15, sides: 4, Z: c + 1.15, H: 3.5, y: y2 + .26, tile: 'Y', fin: 2.7, beasts: 3, sp: .22, bs: .26, lift: .5, soffit: 1.1, hw: .2, hh: .24, nv: 6 }); GG.plaque(B, '香雲亭', 0, h - .45, a + .4, .9, .2); B.pop(); GG.occupy(x, z, 14, 14);
 };
+/* 筒子河內岸守衛圍房：西北、東北兩隅為曲尺形敞廊，灰瓦歇山，立於城磚高臺（照角樓照片） */
+E.guardCorner = function (B, e) {
+  const D = 7, X = e * 392.4, Z = -588.4, y = .9, st = { y, h: 3.35, base: .12, be: .12, dg: 0, r: .13, ov: 1.15, rise: 3.0, tile: 'X', beam: 'SU', open: 1, front: 'none', back: 'none', side: 'none', bare: 1, lite: 1, lanterns: false, stairs: [], beasts: 3, sp: .22, chi: undefined, chiS: .8, sideCols: 1, m: 2, gov: 0, inner: [[0, 0]], gz: 'X' };
+  E.H(B, Object.assign({}, st, { x: X, z: Z, face: e < 0 ? 'n' : 'e', W: D, D, n: 2, roof: 'corner', eL: 1 }));
+  const w1 = 15.2, w2 = 14.4, dz = Z + D / 2 + w1 / 2, dx = X - e * (D / 2 + w2 / 2); // 南北向、東西向兩翼
+  E.H(B, Object.assign({}, st, { x: X, z: dz, face: e < 0 ? 'w' : 'e', W: w1, D, n: 5, roof: 'xieshan', [e < 0 ? 'eL' : 'eR']: 1 })); E.H(B, Object.assign({}, st, { x: dx, z: Z, face: 'n', W: w2, D, n: 5, roof: 'xieshan', [e < 0 ? 'eR' : 'eL']: 1 }));
+  // 城磚臺座、坐凳與倒掛楣子
+  B.begin(X, Z); const o = D / 2 + 1.0, P = [[X - o, Z - o, X + o, dz + w1 / 2 + 1.0], e < 0 ? [X + o, Z - o, dx + w2 / 2 + 1.0, Z + o] : [dx - w2 / 2 - 1.0, Z - o, X - o, Z + o]]; for (const q of P) { B.box('brick', q[0], 0, q[1], q[2], y - .14, q[3], C(0xffffff), { f: 'nsew' }); B.box('slab', q[0] - .05, y - .14, q[1] - .05, q[2] + .05, y, q[3] + .05, C(0xd8d3c8), { f: 'nsewt' }); GG.PH.floors.push([q[0], q[1], q[2], q[3], y]); }
+  const seat = (x, z, rot, L, n) => { B.push().move(x, y + .12, z).rotY(rot); for (let i = 0; i < n; i++) { const a = -L / 2 + L * i / n + .13, b = -L / 2 + L * (i + 1) / n - .13; B.box('paint', a, .44, -.14, b, .50, .14, C(0xa23223)); E.meizi(B, a, b, .44, 0, .34); E.meizi(B, a, b, 2.95, 0, .36); } B.pop(); };
+  const hd = D / 2; for (const s of [-1, 1]) { seat(X + s * hd, dz, PI / 2, w1, 5); seat(dx, Z + s * hd, 0, w2, 5); } seat(X, dz + w1 / 2, 0, D, 2); seat(dx - e * w2 / 2, Z, PI / 2, D, 2); seat(X + e * hd, Z, PI / 2, D, 2); seat(X, Z - hd, 0, D, 2);
+  B.begin(X, Z); B.push().move(X - e * hd, 0, dz + w1 * .2).rotY(-e * PI / 2); GG.stairs(B, 0, 1.0, 2.2, y, {}); B.pop();
+};
 E.annex = function (B) {
-  E.jingqi(B); E.xiangyun(B);
+  E.jingqi(B); E.xiangyun(B); for (const e of [-1, 1]) E.guardCorner(B, e);
   E.lodge(B, { x: -237.5, z: -502.9, tile: 'G', trim: 'Y', name: '碧琳館', seed: 11, lamp: 1 }); E.lodge(B, { x: 237.5, z: -500.2, tile: 'Y', trim: 'G', name: '竹香館', seed: 23, lamp: 2 });
   E.triGate(B, { x: -276.2, z: -434.4, w: 11.6, d: 5.0, ph: 4.3, H: 2.5, arches: [[-3.9, 1.8, 1.55], [0, 2.7, 1.9], [3.9, 1.8, 1.55]] });
   E.archGate(B, { x: -275.9, z: -459.1, w: 6.6, d: 3.2, ph: 4.4, ow: 2.4, hs: 2.0, plaque: '' }); for (const s of [-1, 1]) GG.glazeScreen(B, { x: -275.9 + s * 6.4, z: -458.8, L: 4.6, T: 1, h: 3.9, m: 'c', two: 1 });

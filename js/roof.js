@@ -196,24 +196,26 @@ GG.roof = function (B, o) {
     mainRidge(X(1), y0 + H);
   } else if (t === 'xieshan' || t === 'juanxie') { // 收山：山花只比檐柱退進一檁
     const sg = o.sg === undefined ? (major ? .42 : .26) : o.sg, Gx = o.Gx || (ov ? Math.max(A * .42, A - ov - sg) : Math.max(A * .5, A - Z * .52)), g0 = Gx - (major ? .42 : .24), vg = (A - Gx) / Z, jp = t === 'juanxie', Yj = jp ? jpY(Z, .86) : Y, xh = Gx + ex - wP, X = v => v < vg ? A - Z * v : Gx, Zz = v => Z * (1 - v), ve = (A - g0) / Z;
+    /* eL、eR：該端接轉角廡房，不起翹、不做山花 */
+    const J = { '-1': !!o.eL, 1: !!o.eR }, one = o.eL || o.eR, fr = fn => four((sx, sz) => { if (!J[sx]) fn(sx, sz); }), sidesX = [PI / 2, -PI / 2].filter(a => !J[a > 0 ? 1 : -1]), only = one ? [-1, 1].filter(e => !J[e]) : undefined;
     /* 前後坡：vg 以下收成角線，以上止於垂脊 */
     const Xt = v => v < vg ? A - Z * v : xh, w = v => Math.max(0, Math.min(Xt(v), xh) - sw), cut = L => { const r = []; for (const b of L) { if (b[0] < vg && b[1] > vg) { const lo = b.slice(), hi = b.slice(); lo[1] = vg - 1e-7; hi[0] = vg; r.push(lo, hi); } else r.push(b); } return r; };
-    for (const a of [0, PI]) { B.push().rotY(a); slope(B, Object.assign({}, base, { L: Xt, LC: X, D: Zz, Y: Yj, bands: cut(edge(w).concat(trim ? [[tw, 1, trim, v => -Xt(v), v => -w(v), 2], [tw, 1, trim, w, Xt, 2]] : [])), vs: vs(Z), nv: nv + (jp ? 4 : 0) })); B.pop(); }
+    for (const a of [0, PI]) { B.push().rotY(a); slope(B, Object.assign({}, base, { L: Xt, LC: X, D: Zz, Y: Yj, bands: cut(edge(w).concat(trim ? [[tw, 1, trim, v => -Xt(v), v => -w(v), 2], [tw, 1, trim, w, Xt, 2]] : [])), vs: vs(Z), nv: nv + (jp ? 4 : 0) }, one ? { XL: J[a ? 1 : -1] ? () => -A : v => -Xt(v), XR: J[a ? -1 : 1] ? () => A : Xt, nl: J[a ? 1 : -1], nr: J[a ? -1 : 1], LC: null, fan: 0 } : {})); B.pop(); }
     const yb = Y(ve);
-    for (const a of [PI / 2, -PI / 2]) { B.push().rotY(a);
+    for (const a of sidesX) { B.push().rotY(a);
       slope(B, Object.assign({}, base, { L: Zz, D: v => A - Z * v, bands: (trim ? [[0, Math.min(tw, ve), trim], [Math.min(tw, ve), ve, tint]] : [[0, ve, tint]]), vs: Math.min(vs(Z), ve * .98), nv: Math.max(8, nv), nu: Math.max(8, nu * .6 | 0) }));
       gableFace(0, Z * (1 - ve), Z, yb, Yj, g0, Gx, vg * .92, dr);
       const wz = Z * (1 - ve); B.sweep('glaze', [[-wz * .99, yb + .02, g0 + hw * .62], [0, yb + .02, g0 + hw * .62], [wz * .99, yb + .02, g0 + hw * .62]], MP(hw * .85, hh * .72), rcol, RV); // 博脊
       B.pop(); }
-    if (!lite) pai(B, { xh, xe: Gx + ex, dr, Yj, Z, v0: vg * .84, pitch, col: trim || tint, mat: o.mat }); verge(B, g0 - .06, Gx + ex - .02, Zz, Yj, vg * .9, 1, jp ? 8 : 6, dr);
-    four((sx, sz) => {
+    if (!lite) pai(B, { xh, xe: Gx + ex, dr, Yj, Z, v0: vg * .84, pitch, col: trim || tint, mat: o.mat, only }); verge(B, g0 - .06, Gx + ex - .02, Zz, Yj, vg * .9, 1, jp ? 8 : 6, dr, only);
+    fr((sx, sz) => {
       under(sx, sz, xh, Gx + ex, Z, Yj, vg); hip(B, mir(hipPath(v => A - Z * v, Zz, Math.min(.98, (A - xh) / Z)), sx, sz), hw, hh * .9, rcol, hopt); // 戧脊上端頂住垂脊
       const r = [], a = Math.max(vg * .55, Math.min(vg, .10)); for (let i = 0; i <= (full ? 8 : 5); i++) { const v = lerp(a, jp ? .93 : .995, i / (full ? 8 : 5)); r.push([xh * sx, Yj(v) - .03, Z * (1 - v) * sz]); }
       B.sweep('glaze', r, RP(hw, hh), rcol, RV); vgou(r, sx, arc(Z, Yj, vg * .84));
       if (major || o.chi !== 0) { const p = r[0]; B.push().move(p[0], p[1] + hh * .2, p[2]).rotY(sz > 0 ? -PI / 2 : PI / 2); headBeast(B, hh * (major ? 1.6 : 1.4), rcol); B.pop(); }
-    }); beams(v => A - Z * v, Zz, Math.min(vov(Z), vg));
-    if (jp) for (const s of [-1, 1]) B.sweep('glaze', [[xh * s, Yj(.93) - .03, Z * .07], [xh * s, Yj(.975) - .03, Z * .025], [xh * s, Yj(1) - .03, 0], [xh * s, Yj(.975) - .03, -Z * .025], [xh * s, Yj(.93) - .03, -Z * .07]], RP(hw, hh), rcol, RV);
-    else mainRidge(Gx + ex * .5, y0 + H);
+    }); if (!one) beams(v => A - Z * v, Zz, Math.min(vov(Z), vg)); else if (!lite && o.fascia !== false) { const P = [], vb = Math.min(vov(Z), vg); for (let i = 0; i <= 4; i++) P.push(hipAt(v => A - Z * v, Zz, vb * i / 4)); fr((sx, sz) => cbeam(B, mir(P, sx, sz), th, major, rcol)); }
+    if (jp) for (const s of only || [-1, 1]) B.sweep('glaze', [[xh * s, Yj(.93) - .03, Z * .07], [xh * s, Yj(.975) - .03, Z * .025], [xh * s, Yj(1) - .03, 0], [xh * s, Yj(.975) - .03, -Z * .025], [xh * s, Yj(.93) - .03, -Z * .07]], RP(hw, hh), rcol, RV);
+    else mainRidge(Gx + ex * .5, y0 + H, undefined, o.eL ? -A : undefined, o.eR ? A : undefined);
   } else if (t === 'gable' || t === 'juanpeng') { // 硬山／懸山／捲棚。eL、eR：該端接鄰房，不做山面
     const jp = t === 'juanpeng', Yj = jp ? jpY(Z, .84) : Y, gv = o.gov || 0, ends = [o.eL ? 0 : -1, o.eR ? 0 : 1].filter(Boolean), sp0 = lite ? A : A + ex - wP, xL = o.eL ? A - gv : sp0, xR = o.eR ? A - gv : sp0, xh = lite ? A - hw * .45 : sp0;
     const b0 = trim ? [[0, tw, trim], [tw, 1, tint]] : [[0, 1, tint]]; for (const a of [0, PI]) { const l = a ? xR : xL, r = a ? xL : xR, fl = a ? o.eR : o.eL, fr = a ? o.eL : o.eR, wl = fl || !trim ? l : l - sw, wr = fr || !trim ? r : r - sw, bs = trim ? [[0, tw, trim], [tw, 1, tint, () => -wl, () => wr, 2]].concat(fl ? [] : [[tw, 1, trim, () => -l, () => -wl, 1]], fr ? [] : [[tw, 1, trim, () => wr, () => r, 1]]) : b0;
