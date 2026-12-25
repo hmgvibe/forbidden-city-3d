@@ -388,11 +388,6 @@ E.jingshan = function (B) {
   // 景山門與園牆
   H(B, { x: .6, z: -686, W: 21, D: 9, n: 5, m: 2, h: 4.4, base: .8, open: 1, front: 'none', back: 'bbG', porchB: 3, side: 'b', major: 1, d3: 0, dg: .45, ov: 1.8, roof: 'xieshan', rise: 4.4, beasts: 3, sp: .3, chiS: 1.3, plaque: '景山門', ps: 1.1, stairs: [['s', 0, 5, {}], ['n', 0, 5, {}]] });
   E.parkWalls(B); E.shouhuang(B); E.guande(B); E.brickTower(B, 159.9, -1196.4, '集祥閣'); E.brickTower(B, -149.4, -1199.4, '興慶閣'); // 見 shouhuang.js
-  // 端門、天安門、白塔（遠景）
-  GG.gateBlock(B, { x: 1, z: 766, w: 117, d: 40, h: 12, arches: [[0, 5.2, 4.2], [-14, 4.6, 3.8], [14, 4.6, 3.8], [-28, 4.6, 3.8], [28, 4.6, 3.8]] }); H(B, { x: 1, z: 766, y: 12, W: 57, D: 27, n: 9, m: 5, h: 7, base: 1, around: 3, major: 1, d3: 0, dg: 1, ov: 3.3, roof: 'xieshan', rise: 9.5, dbl: { d: 3, h: 11.8, dg: 1.1, sH: 2.9 }, front: 'wddd', back: 'wddd', side: 'b', beasts: 9, sp: .42, chiS: 2.8, plaque: '端門', ps: 2 });
-  GG.gateBlock(B, { x: 1, z: 950, w: 119, d: 40, h: 13, arches: [[0, 5.2, 4.2], [-14, 4.6, 3.8], [14, 4.6, 3.8], [-28, 4.6, 3.8], [28, 4.6, 3.8]] }); H(B, { x: 1, z: 950, y: 13, W: 57, D: 27, n: 9, m: 5, h: 7, base: 1, around: 3, major: 1, d3: 0, dg: 1, ov: 3.3, roof: 'xieshan', rise: 9.5, dbl: { d: 3, h: 11.8, dg: 1.1, sH: 2.9 }, front: 'wddd', back: 'wddd', side: 'b', beasts: 9, sp: .42, chiS: 2.8 });
-  for (const s of [-1, 1]) for (const [a, b] of [[495, 610], [625, 745]]) H(B, { x: s * 72, z: (a + b) / 2, face: s > 0 ? 'w' : 'e', W: b - a, D: 8, n: 29, m: 2, h: 4, base: .8, ov: 1.2, porch: 1.8, dg: .26, roof: 'gable', rise: 3.4, front: 'wdw', chi: 1, gov: .02, stairs: [] });
-  for (const s of [-1, 1]) { GG.wall(B, s * 72, 473, s * 72, 495, 8, 1.6); GG.wall(B, s * 72, 610, s * 72, 625, 8, 1.6); GG.wall(B, s * 64.5, 473, s * 72, 473, 8, 1.6); GG.wall(B, s * 59.5, 746, s * 72, 746, 8, 1.6); }
 };
 
 /* ---------- 其餘千間：依規模、名稱推斷樣式 ---------- */

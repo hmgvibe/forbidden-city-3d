@@ -25,8 +25,8 @@ function plantAll(D, holes, q) {
   const pick = (w) => { let t = R() * w.reduce((a, b) => a + b[1], 0); for (const [k, p] of w) if ((t -= p) < 0) return k; return w[0][0]; };
   D.trees.forEach(t => put(pick([['cypress', 5], ['pine', 1.5], ['lace', .8], ['bloom', 1]]), t[0], t[1], 2, .85, .2));
   for (const g of D.grass) { const P = g[2], xs = P.map(p => p[0]), zs = P.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), cz = (z0 + z1) / 2, cx = (x0 + x1) / 2, ar = (x1 - x0) * (z1 - z0), gd = g[1]; const w = gd ? [['cypress', 4], ['pine', 1.4], ['lace', .8], ['bloom', 3], ['ginkgo', 1]] : cz > 120 ? [['locust', 5], ['cypress', 3], ['ginkgo', 1.2], ['bloom', 1]] : [['locust', 4], ['cypress', 3], ['pine', 1], ['ginkgo', 1]], d = gd ? 7.5 : 6.2, N = Math.min(400, ar / (d * d) * 1.6 | 0); if (cz < 120 && cz > -560 && Math.abs(cx) < 372) continue; for (let i = 0; i < N; i++) { const x = lerp(x0, x1, R()), z = lerp(z0, z1, R()); if (inPoly(P, x, z)) put(pick(w), x, z, d); } }
-  for (const s of [-1, 1]) for (const x of [24, 33]) for (let z = 500; z < 742; z += 7.5) put('locust', s * x, z, 4, 1, .3);
-  for (const r of D.rows) { if (Math.abs(r[0][0]) < 60 && r[0][1] > 480) continue; let carry = 3; for (let i = 0; i < r.length - 1; i++) { const a = r[i], b = r[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]); for (; carry < l; carry += 7) { const t = carry / l, x = lerp(a[0], b[0], t), z = lerp(a[1], b[1], t); if (z > 780 || z < -1235) continue; put(Math.abs(x) > 380 ? 'willow' : 'locust', x, z, 4, 1, .3); } carry -= l; } }
+  GG.southTrees(put, R, q);
+  for (const r of D.rows) { if (Math.abs(r[0][0]) < 60 && r[0][1] > 480) continue; let carry = 3; for (let i = 0; i < r.length - 1; i++) { const a = r[i], b = r[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]); for (; carry < l; carry += 7) { const t = carry / l, x = lerp(a[0], b[0], t), z = lerp(a[1], b[1], t); if (z > 470 || z < -1235) continue; put(Math.abs(x) > 380 ? 'willow' : 'locust', x, z, 4, 1, .3); } carry -= l; } }
   for (let z = -640; z < 460; z += 9) for (const s of [-1, 1]) if (z < 226 || z > 288) put('willow', s * 454.5 + (R() - .5), z + R() * 2, 4); for (let x = -440; x < 440; x += 10) { if (Math.abs(x) > 40) put('willow', x + R() * 3, -648.5, 4); if (Math.abs(x) > 110) put('willow', x + R() * 3, 467.5, 4); }
   // 城內樹木：樹冠位置與冠幅取自衛星影像，每株三數 x,z,碼（末位常綠否，其餘為冠半徑的兩倍）
   { const V = D.grove || [], RR = { cypress: 1.6, sabina: 3.4, pine: 2.6, lace: 2.4, locust: 6, ginkgo: 4.4, bloom: 3 }, old = (x, z) => Math.abs(x) < 69 && z < -430 || x > 233 && x < 273 && z < -335 || x < -232 && x > -290 && z > -115 && z < -10, court = (x, z) => z < -200 && Math.abs(x) > 62 && Math.abs(x) < 232 && !(x < -180 && z < -460), gates = D.g.map(g => [g[1], g[2], g[5] === 'x', (g[5] === 'x' ? g[3] : g[4]) / 2 + .6]), door = (x, z) => gates.some(g => Math.abs(g[2] ? x - g[0] : z - g[1]) < g[3] && Math.abs(g[2] ? z - g[1] : x - g[0]) < 7);
@@ -96,7 +96,7 @@ GG.MOAT = MOAT;
 GG.World = class {
   constructor(R, scene, q) { this.R = R; this.scene = scene; this.q = q; this.lod = []; this.layers = {}; this.B = new GG.Builder(); }
   steps() {
-    const D = window.GG_DATA, B = this.B, q = this.q, E = GG.build, S = [], add = (n, w, f) => S.push([n, w, f]); const holes = this.holes = D.water.concat([[[-267, -53.3], [-267, -46.5], [-250.4, -46.5], [-250.4, -53.3]]], MOAT);
+    const D = window.GG_DATA, B = this.B, q = this.q, E = GG.build, S = [], add = (n, w, f) => S.push([n, w, f]); const holes = this.holes = D.water.concat([[[-267, -53.3], [-267, -46.5], [-250.4, -46.5], [-250.4, -53.3]]], MOAT, GG.SOUTHW);
     add('燒製琉璃、繪製彩畫', 14, () => { GG.T = GG.buildTextures(q); });
     add('備料開工', 3, () => { GG.buildSplat(D, s => this.splat(s)); GG.buildMaterials(GG.T, q); GG.buildInstances(); GG.buildSculpts(q); GG.buildGates(q); GG.buildCurios(q); GG.buildRegalia(q); GG.buildFlora(q); });
     add('平整地基，疏濬護城河', 2, () => { GG.groundPlane(B, holes, WY); GG.buildWay(B, holes); GG.buildHill(B); this.moatEdge(B); });
@@ -115,15 +115,14 @@ GG.World = class {
     return S;
   }
   splat(s) {
-    const { rect, line, G, ST } = s;
-    for (const k of [-1, 1]) { rect(k * 100, 492, k * 434, 800, G); rect(k * 236 - 6, 492, k * 236 + 6, 800, ST); } rect(236 - 98, 500, 236 + 98, 764, ST); rect(-236 - 30, 536, -236 + 30, 694, ST); for (const k of [-1, 1]) rect(k * 100, 700, k * 434, 706, ST);
+    const { rect, line, G, ST } = s; GG.southSplat(s);
     rect(-212, -1210, 215, -686, G); for (const p of GG.hillPaths) line(p, 4.2, ST); rect(-10.5, -864, 20, -834, ST); rect(-20, -735, 24, -686, '#000'); for (const r of GG.PARKPAVE) rect(r[0], r[1], r[2], r[3], '#000'); for (const k of [-1, 1]) rect(k * 390, 235.5, k * 462, 278.5, '#000'); // 東、西華門外橋面
   }
   moatEdge(B) { for (const P of MOAT) { const n = P.length; let ar = 0; for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n]; ar += a[0] * b[1] - b[0] * a[1]; } const o = ar > 0 ? 1 : -1; for (let i = 0; i < n; i++) { const a = P[i], b = P[(i + 1) % n], l = Math.hypot(b[0] - a[0], b[1] - a[1]), nx = (b[1] - a[1]) / l * o * .3, nz = -(b[0] - a[0]) / l * o * .3; GG.parapet(B, a[0] + nx, a[1] + nz, b[0] + nx, b[1] + nz, 0, { h: .95 }); } } }
   commit() {
     GG.plaqueFrames(this.q); const G = this.B.flush(GG.M, { lod: this.lod }); this.tris = this.B.tris; for (const k in G) { this.scene.add(G[k]); this.layers[k] = G[k]; } this.B = null;
     for (const k in GG.SC) { const s = GG.SC[k]; if (s.count) { (s.layer && this.layers[s.layer] || this.scene).add(s.build()); } else { s.sets = []; s.group = new THREE.Group(); } }
-    GG.hangPlaques(this); const FAR = { coffer: 170, floor: 190, bronze: 300, rafter: 400, relief: 420, pebble: 200, cloth: 200 }; this.mid = []; this.scene.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.name && !o.userData.lod) { const f = FAR[o.name.split('/')[0]]; if (f) { o.userData.far = f; this.mid.push(o); } } if (o.isMesh && o.name && /^(gray|plaster|glaze|ground)\//.test(o.name)) { const c = o.geometry.boundingSphere.center; if (Math.abs(c.x) > 470 || c.z > 700 || c.z < -1240) o.castShadow = false; } });
+    GG.hangPlaques(this); const FAR = { coffer: 170, floor: 190, bronze: 300, rafter: 400, relief: 420, pebble: 200, cloth: 200 }; this.mid = []; this.scene.traverse(o => { if (o.isMesh && !o.isInstancedMesh && o.name && !o.userData.lod) { const f = FAR[o.name.split('/')[0]]; if (f) { o.userData.far = f; this.mid.push(o); } } if (o.isMesh && o.name && /^(gray|plaster|glaze|ground)\//.test(o.name)) { const c = o.geometry.boundingSphere.center; if (Math.abs(c.x) > 470 || c.z > 1120 || c.z < -1240) o.castShadow = false; } });
   }
   update(cam, k) { // 遠近細節
     const p = cam.position, d = 125 * this.q.lod * (k || 1); U.uEye.value.copy(p); if (GG.turf) GG.turf.update(p); for (const m of this.mid) { const s = m.geometry.boundingSphere; m.visible = s.center.distanceTo(p) - s.radius < m.userData.far * (k || 1); } for (const m of this.lod) { const s = m.geometry.boundingSphere; m.visible = s.center.distanceTo(p) - s.radius < d; } for (const n in GG.SC) if (GG.SC[n].sets.length) GG.SC[n].update(p, k || 1); GG.plaqueUpdate(this, p);

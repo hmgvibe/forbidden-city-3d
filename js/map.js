@@ -2,7 +2,7 @@
 (function () {
 'use strict';
 const GG = window.GG, clamp = GG.clamp, PI = Math.PI;
-const X0 = -1330, Z0 = -1760, X1 = 620, Z1 = 1100, TAU = PI * 2;
+const X0 = -1330, Z0 = -1760, X1 = 620, Z1 = 1700, TAU = PI * 2;
 const COL = { pave: '#c9c2b3', city: '#a9a498', grass: '#8a9b63', water: '#5f8b95', stone: '#efeadf', roof: '#dba52e', green: '#4f8a5a', dark: '#4a4f52', gray: '#83807a', wall: '#a5382a', brick: '#7d7567' };
 function base(D, k) {
   const c = document.createElement('canvas'); c.width = (X1 - X0) * k; c.height = (Z1 - Z0) * k; const x = c.getContext('2d'); x.setTransform(k, 0, 0, k, -X0 * k, -Z0 * k);
@@ -11,15 +11,15 @@ function base(D, k) {
   // 城外：胡同四合院、三海與瓊華島
   for (const [a, b, w] of GG.cityLots || []) { const l = a - w / 2 + .8, W = w - 1.6, r = l + W; box(l, b - 32.6, r, b + 32.6, '#b9b3a6'); for (const [p, q, u, v] of [[l + 1, b + 27, r - 1, b + 32], [l + 5, b - 6, r - 5, b + 1.4], [l + 1, b + 6, l + 5.6, b + 16], [r - 5.6, b + 6, r - 1, b + 16], [l + 1, b - 21, l + 5.4, b - 12], [r - 5.4, b - 21, r - 1, b - 12], [l + 1, b - 31.5, r - 1, b - 25.4]]) { box(p, q, u, v, '#8d8a83'); x.fillStyle = 'rgba(40,36,30,.22)'; if (u - p > v - q) x.fillRect(p, (q + v) / 2, u - p, (v - q) / 2); else x.fillRect((p + u) / 2, q, (u - p) / 2, v - q); } }
   for (const P of GG.PARK || []) poly(P, COL.grass); for (const l of GG.LAKES || []) { poly(l.o, COL.water); for (const h of l.h) poly(h, COL.grass); }
-  box(-394, -590, 394, 407, COL.pave); box(-100, 407, 100, 800, COL.pave); poly([[-212, -1210], [215.4, -1206], [215, -685.8], [-211, -685.8]], COL.grass); box(-20, -735, 24, -685.8, COL.pave); for (const r of GG.PARKPAVE) box(r[0], r[1], r[2], r[3], COL.pave);
+  box(-394, -590, 394, 407, COL.pave); GG.mapSouth(box, poly, COL); poly([[-212, -1210], [215.4, -1206], [215, -685.8], [-211, -685.8]], COL.grass); box(-20, -735, 24, -685.8, COL.pave); for (const r of GG.PARKPAVE) box(r[0], r[1], r[2], r[3], COL.pave);
   { x.lineCap = 'butt'; x.lineJoin = 'round'; const S = GG.MAPL || [], ln = (P, w, f) => { x.strokeStyle = f; x.lineWidth = w; x.beginPath(); P.forEach((p, i) => i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1])); x.stroke(); }, disc = (a, b, r, f) => { x.fillStyle = f; x.beginPath(); x.arc(a, b, r, 0, TAU); x.fill(); }; if (S.length) { disc(-653.5, -646, 40.5, COL.brick); disc(-653.5, -646, 38, COL.pave); box(-652.5, -986, -613.5, -947, COL.wall); box(-649, -982, -617, -951, COL.stone); }
     for (const [P, w, k, br] of S) { if (br) ln(P, w + 1.6, 'rgba(60,44,24,.45)'); ln(P, w, k === 'wall' ? COL.wall : k === 'pave' ? COL.pave : COL.stone); } if (S.length) { disc(-633, -966.6, 9, '#fffdf6'); disc(-633, -966.6, 3.2, '#d9d2c2'); disc(-671, -279, 8, COL.roof); } }
   for (const b of D.city) if (b[6] && !(b[1] > -1216 && b[1] < -655 && b[0] > -216 && b[0] < 218)) { x.save(); x.translate(b[0], b[1]); x.rotate((b[4] || 0) * PI / 180); x.fillStyle = COL.roof; x.fillRect(-b[2] / 2, -b[3] / 2, b[2], b[3]); x.restore(); }
   for (let i = 0; i < 9; i++) { x.fillStyle = `rgba(66,88,48,${.09})`; x.beginPath(); x.ellipse(2, -850, 200 - i * 17, 95 - i * 9, 0, 0, TAU); x.fill(); }
   x.lineCap = 'round'; x.lineJoin = 'round'; for (const p of GG.hillPaths) { x.strokeStyle = COL.stone; x.lineWidth = 4; x.beginPath(); p.forEach((q, i) => i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])); x.stroke(); }
-  for (const g of D.grass) if (g[2].every(p => p[1] > -684)) poly(g[2], COL.grass); for (const P of D.water.concat(GG.MOAT)) poly(P, COL.water);
+  for (const g of D.grass) if (g[2].every(p => p[1] > -684)) poly(g[2], COL.grass); for (const P of D.water.concat(GG.MOAT, GG.SOUTHW)) poly(P, COL.water);
   // 中軸御路與三臺
-  box(-1.7, 280, 1.7, 760, COL.stone); box(-1.7, -204, 1.7, 230, COL.stone); box(-1.7, -684, 1.7, -400, COL.stone); for (const [a, b, c2, d] of [[-64, -34, 64, 40], [-43, -160, 43, 80], [-60, -152, 60, -98], [-30, -402, 30, -206], [-34, 200, 34, 232]]) box(a, b, c2, d, COL.stone);
+  box(-1.7, 280, 1.7, 744, COL.stone); for (const r of GG.MAPBOX || []) box(r[1], r[2], r[3], r[4], COL[r[0]] || r[0]); box(-1.7, -204, 1.7, 230, COL.stone); box(-1.7, -684, 1.7, -400, COL.stone); for (const [a, b, c2, d] of [[-64, -34, 64, 40], [-43, -160, 43, 80], [-60, -152, 60, -98], [-30, -402, 30, -206], [-34, 200, 34, 232]]) box(a, b, c2, d, COL.stone);
   // 牆
   for (const [a, b, w, d] of D.w) { const p = Math.max(w, 1.7) / 2, q = Math.max(d, 1.7) / 2; box(a - p, b - q, a + p, b + q, COL.wall); }
   x.lineCap = 'butt'; x.strokeStyle = COL.wall; D.s.forEach((s, i) => { if (GG.NOWALL && GG.NOWALL.has(i)) return; x.lineWidth = Math.max(1.7, s[5] || 0); x.beginPath(); x.moveTo(s[0], s[1]); x.lineTo(s[2], s[3]); x.stroke(); });
@@ -45,14 +45,14 @@ GG.Map = class {
   draw() {
     if (!this.open) return; const x = this.x, d = this.d, w = innerWidth, h = innerHeight, a = this.area(), s = this.s; const mx = this.cx + (w / 2 - (a.l + a.r) / 2) / s, mz = this.cz + (h / 2 - (a.t + a.b) / 2) / s; this.blit(x, w * d, h * d, mx, mz, s * d); x.setTransform(d, 0, 0, d, 0, 0); const used = [];
     const fs = clamp(12 + s * 3, 14, 19); x.textAlign = 'center'; x.textBaseline = 'middle'; const put = (n, px, py, f, col, bg) => { x.font = f; const tw = x.measureText(n).width + 14, th = fs + 9, r = [px - tw / 2, py - th / 2, px + tw / 2, py + th / 2]; if (px < -60 || py < 40 || px > w + 60 || py > h + 20) return null; if (used.some(u => r[0] < u[2] + 2 && r[2] > u[0] - 2 && r[1] < u[3] + 1 && r[3] > u[1] - 1)) return null; used.push(r); if (bg) { x.fillStyle = bg; x.fillRect(r[0], r[1], tw, th); } x.fillStyle = col; if (!bg) { x.lineWidth = 3; x.strokeStyle = 'rgba(255,250,238,.85)'; x.strokeText(n, px, py + 1); } x.fillText(n, px, py + 1); return r; };
-    this.hit = []; const pr = ['太和殿', '午門', '乾清宮', '御花園', '景山萬春亭', '神武門', '太和門', '角樓', '皇極殿', '養心殿', '文華殿', '武英殿', '東華門', '西華門', '保和殿', '中和殿', '慈寧宮', '南三所', '東六宮', '西六宮'];
+    this.hit = []; const pr = ['太和殿', '午門', '乾清宮', '御花園', '景山萬春亭', '神武門', '太和門', '角樓', '皇極殿', '養心殿', '天安門', '太廟', '社稷壇', '文華殿', '武英殿', '東華門', '西華門', '保和殿', '中和殿', '慈寧宮', '南三所', '東六宮', '西六宮'];
     const L = this.L.slice().sort((p, q) => (pr.indexOf(p.name) + 99 * (pr.indexOf(p.name) < 0)) - (pr.indexOf(q.name) + 99 * (pr.indexOf(q.name) < 0))); for (const p of L) { const [px, py] = this.to(p.x, p.z), r = put(p.name, px, py, `700 ${fs}px "LXGW WenKai TC",serif`, p === this.sel ? '#3d1206' : '#f7d77c', p === this.sel ? '#f3b92b' : '#16356a'); if (r) this.hit.push([r, p]); else if (px > 0 && py > 0 && px < w && py < h) { x.fillStyle = '#16356a'; x.beginPath(); x.arc(px, py, 5, 0, TAU); x.fill(); x.strokeStyle = '#f7d77c'; x.lineWidth = 1.5; x.stroke(); this.hit.push([[px - 14, py - 14, px + 14, py + 14], p]); } }
     if (s > 1.7) for (const l of this.sm || (this.sm = GG.buildLabels().filter(l => !l.p).sort((p, q) => q.a - p.a))) { const [px, py] = this.to(l.x, l.z); put(l.n, px, py, `400 14px "PingFang TC","Noto Sans TC",sans-serif`, '#3a1c10'); }
     if (this.marks) for (const m of this.marks()) { const [px, py] = this.to(m[0], m[1]); x.fillStyle = '#b3271e'; x.beginPath(); x.arc(px, py, 6, 0, TAU); x.fill(); }
     const [ax, ay] = this.to(this.p.x, this.p.z); this.arrow(x, clamp(ax, 14, a.r - 14), clamp(ay, 76, a.b - 14), this.yaw, 10);
   }
   zoom(f, px, py) { const [x, z] = this.from(px, py); this.s = clamp(this.s * f, .35, 7); const [q, r] = this.from(px, py); this.cx += x - q; this.cz += z - r; this.lim(); this.draw(); }
-  lim() { this.cx = clamp(this.cx, -1230, 520); this.cz = clamp(this.cz, -1690, 1030); }
+  lim() { this.cx = clamp(this.cx, -1230, 520); this.cz = clamp(this.cz, -1690, 1640); }
   bind() {
     const c = this.cv, P = new Map(); let mv = 0, pd = 0; c.addEventListener('pointerdown', e => { try { c.setPointerCapture(e.pointerId); } catch (q) { /* 無 */ } P.set(e.pointerId, [e.clientX, e.clientY]); if (P.size === 1) mv = 0; pd = 0; c.style.cursor = 'grabbing'; });
     c.addEventListener('pointermove', e => { const o = P.get(e.pointerId); if (!o) { const h = this.at(e.clientX, e.clientY); c.style.cursor = h ? 'pointer' : 'grab'; return; } const dx = e.clientX - o[0], dy = e.clientY - o[1]; P.set(e.pointerId, [e.clientX, e.clientY]); mv += Math.abs(dx) + Math.abs(dy); if (P.size === 1) { if (mv > 6) { this.cx -= dx / this.s; this.cz -= dy / this.s; this.lim(); this.draw(); } } else { const v = [...P.values()], l = Math.hypot(v[0][0] - v[1][0], v[0][1] - v[1][1]); if (pd) this.zoom(l / pd, (v[0][0] + v[1][0]) / 2, (v[0][1] + v[1][1]) / 2); pd = l; mv = 99; } });

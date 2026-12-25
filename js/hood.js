@@ -101,15 +101,15 @@ GG.hoodGate = function (B, o) {
   for (const g of G) {
     B.push().move(g.x, 0, t);
     if (ar) {
-      archFront(B, g); B.push().move(0, 0, -T).rotY(PI); GG.faceN(B, 'plaster', -g.w / 2 - .3, g.w / 2 + .3, g.hs + g.w / 2 + .5, [[0, g.w, g.hs]], .03, RED); B.pop(); GG.vault(B, 0, g.w, g.hs, -T - .03, .03); GG.gateLeaves(B, 0, g.w, g.hs + g.w * .22, -.35); GG.floor(B, -g.w / 2, -T, g.w / 2, .5, .02); B.box('marble', -g.w / 2, 0, -T - .1, g.w / 2, .04, .55, C(0xd9d3c6), { f: 'nst' });
+      archFront(B, g); B.push().move(0, 0, -T).rotY(PI); if (o.back) archFront(B, Object.assign({}, g, { plaque: '' })); else GG.faceN(B, 'plaster', -g.w / 2 - .3, g.w / 2 + .3, g.hs + g.w / 2 + .5, [[0, g.w, g.hs]], .03, RED); B.pop(); GG.vault(B, 0, g.w, g.hs, -T - .03, .03); GG.gateLeaves(B, 0, g.w, g.hs + g.w * .22, -.35); GG.floor(B, -g.w / 2, -T, g.w / 2, .5, .02); B.box('marble', -g.w / 2, 0, -T - .1, g.w / 2, .04, .55, C(0xd9d3c6), { f: 'nst' });
     } else { const e = g.e || .36; front(B, g); if (o.back) { B.push().move(0, 0, -T).rotY(PI); front(B, Object.assign({}, g, { plaque: '' })); B.pop(); } passage(B, g, T, e, o.back); }
     B.pop();
   }
   if (o.mid) for (const [s, on] of [[1, 1], [-1, o.back]]) if (on) { B.push(); if (s < 0) B.rotY(PI); B.move(0, 0, t); for (let i = 0; i + 1 < G.length; i++) { const p = G[i].x + G[i].w / 2 + G[i].p, q = G[i + 1].x - G[i + 1].w / 2 - G[i + 1].p, y = Math.min(G[i].h, G[i + 1].h); s > 0 ? between(B, p, q, y, .36) : between(B, -q, -p, y, .36); } B.pop(); }
   if (ar) { // 通長須彌座、次樓
     const seg = []; let u = ar.base[0]; for (const g of G) { seg.push([u, g.x - g.w / 2 - .02]); u = g.x + g.w / 2 + .02; } seg.push([u, ar.base[1]]);
-    B.push().move(0, 0, t); for (const [p, q] of seg) { B.push().move((p + q) / 2, 0, -.05); GG.xumi(B, (q - p) / 2 - .10, .22, ar.bh || 1.3, .62); B.pop(); GG.solid(B, p, -.1, q, .30, 0, 2); }
-    for (const [p, q, y] of ar.minor) { B.box('glaze', p, y, -.03, q, y + .26, .16, GR, { f: 'sewb' }); B.box('glaze', p, y + .26, -.03, q, y + .31, .19, YL, { f: 'sewb' }); pent(B, p - .05, q + .05, .62, y + .38, .40); hangPost(B, p + .02, y - .95, y + .30, .16); hangPost(B, q - .02, y - .95, y + .30, .16); } B.pop();
+    for (const f of o.back ? [0, 1] : [0]) { B.push().rotY(f * PI).move(0, 0, t); for (const [p0, q0] of seg) { const p = f ? -q0 : p0, q = f ? -p0 : q0; B.push().move((p + q) / 2, 0, -.05); GG.xumi(B, (q - p) / 2 - .10, .22, ar.bh || 1.3, .62); B.pop(); GG.solid(B, p, -.1, q, .30, 0, 2); }
+    for (const [p, q, y] of ar.minor) { B.box('glaze', p, y, -.03, q, y + .26, .16, GR, { f: 'sewb' }); B.box('glaze', p, y + .26, -.03, q, y + .31, .19, YL, { f: 'sewb' }); pent(B, p - .05, q + .05, .62, y + .38, .40); hangPost(B, p + .02, y - .95, y + .30, .16); hangPost(B, q - .02, y - .95, y + .30, .16); } B.pop(); }
   }
   B.pop(); const r = Math.abs(Math.sin(o.rot || 0)) > .5; for (const g of G) { const s = Math.cos(o.rot || 0) < -.5 ? -1 : 1, X = g.w / 2 + (g.p || 2), k = r ? [o.x, o.z - Math.sign(Math.sin(o.rot)) * g.x] : [o.x + s * g.x, o.z], R = [r ? t + 2 : X + .3, r ? X + .3 : t + 2]; GG.occ.push([k[0] - R[0], k[1] - R[1], k[0] + R[0], k[1] + R[1]]); }
 };
