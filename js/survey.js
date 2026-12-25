@@ -120,13 +120,13 @@ const OPP = { s: 'n', n: 's', e: 'w', w: 'e' }, ROT = { s: 0, e: PI / 2, n: PI, 
 /* 抱廈：接在正殿一側；q＝{side,n,W,D,r,…}；屋面後坡沒入正殿，成一道天溝 */
 E.porch = function (B, s, q) {
   const sg = q.side === 'n' ? -1 : 1, a = ROT[s.face || 's'], dz = sg * (s.D / 2 + q.D / 2), x = s.x + (q.dx || 0) * Math.cos(a) + dz * Math.sin(a), z = s.z - (q.dx || 0) * Math.sin(a) + dz * Math.cos(a), ov = q.ov || Math.min(s.ov, 1.5), h = q.h || s.h, face = sg > 0 ? s.face || 's' : OPP[s.face || 's'];
-  return H(B, Object.assign({ x, z, y: s.y, face, W: q.W, D: q.D, n: q.n, m: 1, h, base: s.base, be: s.be, ov, r: s.r * .92, dg: s.dg, d3: s.d3, major: s.major, beam: s.beam, roof: 'juanpeng', rise: (q.D / 2 + ov) * .62, tile: s.tile, trim: s.trim, gov: .55, xuan: 1, front: 'none', back: 'none', side: 'none', open: 1, beasts: 3, sp: s.sp, lanterns: false, stairs: q.steps === undefined ? [['s', 0, Math.min(q.W * .42, 6)]] : q.steps, lite: s.lite }, q.o));
+  return H(B, Object.assign({ x, z, y: s.y, face, W: q.W, D: q.D, n: q.n, m: 1, h, base: s.base, be: s.be, ov, r: s.r * .92, dg: s.dg, d3: s.d3, major: s.major, beam: s.beam, roof: 'juanpeng', rise: (q.D / 2 + ov) * .62, tile: s.tile, trim: s.trim, gov: .55, xuan: 1, front: 'none', back: 'none', side: 'none', open: 1, beasts: 3, sp: s.sp, bare: 1, lanterns: false, stairs: q.steps === undefined ? [['s', 0, Math.min(q.W * .42, 6)]] : q.steps, lite: s.lite }, q.o));
 };
 /* 轉角廊房：corner 'sw|se|ne|nw' 為外角方位 */
 E.corner = function (B, x, z, corner, D, s) { return H(B, Object.assign({}, s, { x, z, face: { se: 's', ne: 'e', nw: 'n', sw: 'w' }[corner], W: D, D, n: 2, m: 2, roof: 'corner', front: 'b', back: 'none', side: 'b', eL: 1, porch: 0, porchB: 0, stairs: [], plaque: null })); };
 /* 環廊：四面廊房（中線 x0,z0,x1,z1）；o.s/n/e/w 為各邊分段 [[起,迄],…]，省略者整邊；o.corner 'sw se ne nw' */
 E.ring = function (B, o) {
-  const { x0, z0, x1, z1, D } = o, cs = (o.corner || 'sw se ne nw').split(' '), h = D / 2, st = Object.assign({ ov: 1.2, h: 3.7, base: .8, be: .9, dg: .26, porch: 1.6, rise: (h + (o.ov || 1.2)) * .64, front: 'wdw', beam: 'XUAN' }, o.st), has = c => cs.indexOf(c) >= 0, cut = (o.cut || '').split(' '), lim = c => has(c) ? h : cut.indexOf(c) >= 0 ? -.32 : -h, bay = o.bay || 3.3; // cut：外角留缺，兩翼各到中線收山牆
+  const { x0, z0, x1, z1, D } = o, cs = (o.corner || 'sw se ne nw').split(' '), h = D / 2, st = Object.assign({ ov: 1.2, h: 3.7, base: .8, be: .9, dg: .26, porch: 1.6, rise: (h + (o.ov || 1.2)) * .64, front: 'wdw', beam: 'XUAN', tone: [(x0 + x1) / 2, (z0 + z1) / 2] }, o.st), has = c => cs.indexOf(c) >= 0, cut = (o.cut || '').split(' '), lim = c => has(c) ? h : cut.indexOf(c) >= 0 ? -.32 : -h, bay = o.bay || 3.3; // cut：外角留缺，兩翼各到中線收山牆
   const side = (face, c, segs, a, b, ca, cb) => { for (const q of segs || [[a, b]]) { const p = Math.max(q[0], a + lim(ca)), r = Math.min(q[1], b - lim(cb)); if (r - p < 1.5) continue; E.gallery(B, { face, c, a: p, b: r, D, n: Math.max(1, Math.round((r - p) / bay)), join0: has(ca) && p < a + h + .1, join1: has(cb) && r > b - h - .1, stairs: q[2], s: st }); } };
   side('n', z1, o.s, x0, x1, 'sw', 'se'); side('s', z0, o.n, x0, x1, 'nw', 'ne'); side('e', x0, o.w, z0, z1, 'nw', 'sw'); side('w', x1, o.e, z0, z1, 'ne', 'se');
   for (const c of cs) E.corner(B, c[1] === 'w' ? x0 : x1, c[0] === 'n' ? z0 : z1, c, D, st);
@@ -174,6 +174,24 @@ E.pingzuo = function (B, x, z, y, W, D, o) {
       for (const [u, v, t] of [[lo - .10, lo, .05], [hi, hi + .10, .05]]) B.box('paint', -L / 2, u, d, L / 2, v, d + t, R, { f: 'stb' }); for (let k = 0; k <= n; k++) { const q = -L / 2 + k * w; B.box('paint', q - .05, lo, d, q + .05, hi, d + .04, R, { f: 'sew' }); }
       if (o.win !== undefined) for (let k = 0; k < n; k++) { const q = -L / 2 + (k + .5) * w; B.quad('paint', [q - w * .30, lo + .03, d + .006], [q + w * .30, lo + .03, d + .006], [q + w * .30, hi - .03, d + .006], [q - w * .30, hi - .03, d + .006], [0, 0, 1, 1], C(0x2c2622)); const ld = B.lod; B.lod = 1; B.lastKey = ''; for (let j = -2; j <= 2; j++) B.box('paint', q + j * w * .10 - .012, lo + .03, d + .004, q + j * w * .10 + .012, hi - .03, d + .028, R, { f: 'sew' }); B.lod = ld; B.lastKey = ''; } }); }
   B.pop();
+};
+/* 滴珠板：平座外沿一圈如意頭垂板，黃邊綠心 */
+E.dripboard = function (B, W, D, y, h, w0) {
+  const Y = C(0xc9962e), G = C(0x4a7f45), Yd = C(0xa87a24); GG.sides(B, W, D, (i, L, d) => {
+    const n = Math.max(3, Math.round(L / (w0 || .5))), w = L / n, up = h * .42; B.box('glaze', -L / 2 - .02, y - up, d - .06, L / 2 + .02, y, d, Y, { f: 'stbew', sky: .85 }); B.box('glaze', -L / 2 - .03, y - .09, d - .02, L / 2 + .03, y, d + .03, G, { f: 'stbew', sky: .85 });
+    const S = [[-.5, 0], [-.5, -.26], [-.40, -.52], [-.24, -.60], [-.13, -.58], [0, -1], [.13, -.58], [.24, -.60], [.40, -.52], [.5, -.26], [.5, 0]], lo = h - up; for (let k = 0; k < n; k++) { const x = -L / 2 + (k + .5) * w, fan = (kx, ky, z, col, y0) => { const P = S.map(q => [x + q[0] * w * kx, y - up + y0 + q[1] * lo * ky, z]); for (let j = 1; j < P.length - 1; j += 2) B.quad('glaze', P[0], P[j], P[j + 1], j + 2 < P.length ? P[j + 2] : P[j + 1], [0, 0, 1, 1], col, .85); }; fan(.98, 1, d - .012, Y, .01); const ld = B.lod; B.lod = 1; B.lastKey = ''; fan(.62, .66, d + .006, G, -.01); B.box('glaze', x - w * .28, y - up + .05, d, x + w * .28, y - .13, d + .012, k & 1 ? G : Yd, { f: 'stbew', sky: .85 }); B.lod = ld; B.lastKey = ''; } });
+};
+/* 體仁閣、弘義閣：下層九間封護、直欞窗，腰檐之上出平座外廊，單檐廡殿頂；立於灰磚高臺（依官方照片與衛星圖） */
+E.ren = function (B, s, name) {
+  const PH = 3.3, z = 109.5, x = s * 111, F2 = 12.95, X = v => s > 0 ? v : -v, R = s > 0 ? [94.6, 77.6, 119.8, 141.6] : [-119.8, 77.6, -94.6, 141.6], side = s * 98.3;
+  GG.terrace(B, [R], 0, PH, { skin: 'brick', chi: false, gaps: [[s * 94.6 - 1.4, 106.1, s * 94.6 + 1.4, 112.9], [Math.min(X(118.4), X(121)), 70, Math.max(X(118.4), X(121)), 150], [side - 1.6, 76, side + 1.6, 79]] });
+  B.begin(R[0], R[1]); for (const cx of [R[0], R[2]]) for (const cz of [R[1], R[3]]) B.box('marble', cx - .26, 0, cz - .26, cx + .26, PH - .1, cz + .26, C(0xe9e5dc), { f: 'nsew' }); // 角柱石
+  B.begin(s * 94, z); B.push().move(s * 94.5, 0, z).rotY(-s * PI / 2); GG.stairs(B, 0, 0, 6.8, PH, { rail: 1, tread: .57, cheek: .45 }); B.pop(); E.st(B, side, R[1], 3, PI, PH, { tread: .34 });
+  E.tower(B, { x, z, face: s < 0 ? 'e' : 'w', major: 1, sp: .38, tile: 'Y', beasts: 7, beam: 'XUAN', lanterns: false, age: [.72, .1] }, [
+    { W: 43.8, D: 16.2, n: 9, m: 3, y: PH, base: .35, be: 1.5, h: 5.5, dg: .6, ov: 2.4, r: .34, roof: 'skirt', rise: 2.1, ro: { d: 3.6, H: 2.1 }, ey: -.5, front: 'bjjjp', back: 'b', side: 'b', stairs: [['s', 0, 30, { cheek: 0 }]], plaque: name, ps: 1.4 },
+    { W: 40.8, D: 13.8, n: 9, m: 3, y: F2, around: 1.5, h: 3.5, dg: .5, ov: 2.1, r: .18, roof: 'wudian', R: 14.2, rise: 5.3, chiS: 2.1, front: 'rwwww', back: 'r', side: 'r', rail: .001, railH: .95 }]);
+  B.begin(x, z); B.push().move(x, 0, z).rotY(-s * PI / 2); const bx = v => GG.bays(v, 9, 1), W = 41.3, D = 14.3; B.box('marble', -W / 2 - .06, F2 - .14, -D / 2 - .06, W / 2 + .06, F2, D / 2 + .06, C(0xcfcabc), { f: 'nsewtb', sky: .9 }); E.dripboard(B, W, D, F2 - .14, .82);
+  B.box('paint', -W / 2 + .9, F2 - 2.4, -D / 2 + .9, W / 2 - .9, F2 - .15, D / 2 - .9, C(0x5a2018), { f: 'nsew', sky: .5 }); GG.entablature(B, W - 1.5, D - 1.5, F2 - .52, { bh: .5, dg: .36, beam: 'XUAN', xs: bx(W - 1.5), zs: GG.bays(D - 1.5, 3, .3), major: 0, r: .2 }); B.pop();
 };
 /* 樓閣逐層疊起：T＝各層 {y,W,D,…H 參數,rail} */
 E.tower = function (B, s, T) { T.forEach((t, i) => { const q = Object.assign({}, s, i ? { base: 0, platform: false, stairs: [], plaque: null, lanterns: false, columns: true } : {}, t); if (i) { GG.hall(B, q); if (t.rail) { B.begin(q.x, q.z); B.push().move(q.x, q.y, q.z).rotY(ROT[q.face || 's']); E.balcony(B, q.W, q.D, .02, { e: t.rail, deck: false, h: t.railH, col: t.railCol || (q.col ? 0x2f5f48 : undefined), gap: t.gap }); B.pop(); } } else H(B, q); }); };

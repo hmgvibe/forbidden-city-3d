@@ -4,7 +4,7 @@
 'use strict';
 const GG = window.GG, C = GG.C, clamp = GG.clamp, lerp = GG.lerp, PI = Math.PI;
 /* Y 黃 G 綠 B 藍 N 寶藍 K 黑 P 紫 C 孔雀藍 E 翡翠 X 灰 GD 鎏金 */
-const TILE = { Y: 0xe3a838, G: 0x42684e, B: 0x2a62a8, N: 0x2a3f92, K: 0x3a3e42, P: 0x5a3f86, C: 0x3a97a2, E: 0x2f9478, T: 0x4c9896, V: 0x716878, X: 0x8d9094, GD: 0xe4b75a, R: 0x9c2c22 };
+const TILE = { Y: 0xd79243, G: 0x42684e, B: 0x2a62a8, N: 0x2a3f92, K: 0x3a3e42, P: 0x5a3f86, C: 0x3a97a2, E: 0x2f9478, T: 0x4c9896, V: 0x716878, X: 0x8d9094, GD: 0xe4b75a, R: 0x9c2c22 };
 GG.TILE = TILE;
 const prof = (v, c) => v * (1 - c) + c * v * v;
 GG.roofProf = prof;
@@ -136,9 +136,17 @@ function cbeam(B, P, th, major, col) {
   B.push().move(a[0] + ux * (e + .02), a[1] + y - h * .15, a[2] + uz * (e + .02)).rotY(Math.atan2(-uz, ux)); headBeast(B, major ? .74 : .38, GG.mul(col, .96)); B.pop();
 }
 
+/* 瓦色新舊：各殿歷次修葺年代不同，琉璃有的明黃、有的沉為橙褐。同一座（同 tone 座標）一致 */
+const hs2 = (a, b) => { const s = Math.sin(a * 12.9898 + b * 78.233) * 43758.5453; return s - Math.floor(s); };
+/* a：0 舊瓦土黃 … 1 新瓦橙褐；p：釉色褪淡。有名的殿由官方照片量得，其餘依位置取值 */
+GG.AGE = {太和殿:[0.7,0],中和殿:[0.5,0.95],保和殿:[0.5,0.69],太和門:[0.5,0],乾清宮:[0.1,0.63],交泰殿:[0,0.16],坤寧宮:[0.6,0],體仁閣:[0.8,0.26],弘義閣:[0.9,0.37],皇極殿:[0.7,0.48],皇極門:[0.8,0.37],寧壽宮:[0.9,0.48],寧壽門:[0.9,0.53],午門:[0.6,0.42],乾清門:[0.3,0.42],文華殿:[0.6,0.95],武英殿:[0.9,0.05],慈寧宮:[0,0.79],慈寧門:[0.5,0.21],養心殿:[0.5,0.42],奉先殿:[0.5,0.05],東華門:[0.8,0],西華門:[0.7,0.11],神武門:[0.9,0.74],協和門:[0.2,0],熙和門:[0.1,0],永壽宮:[0.2,0.42],翊坤宮:[0.6,0.69],儲秀宮:[0.1,0.79],太極殿:[0.2,0.26],長春宮:[0,1],咸福宮:[0.9,1],景仁宮:[0.3,0.16],承乾宮:[0,0.53],鍾粹宮:[0.2,0.58],永和宮:[0.1,0.32],景陽宮:[0.7,0.53],延禧宮:[0.4,0.48],體元殿:[0.8,0.79],體和殿:[0.3,0.37],齋宮:[0,0.26],毓慶宮:[0.1,0.48],壽康宮:[0.5,0.58],壽安宮:[0,0.58],英華殿:[0.6,0.74],養性殿:[0.1,0.42],樂壽堂:[0.4,0.53],頤和軒:[0.1,1],重華宮:[0,0],漱芳齋:[0.9,0.79],欽安殿:[0,0.42],咸若館:[0.2,0],箭亭:[0,0.9],天穹寶殿:[1,0.42],隆宗門:[0.7,0.48],景運門:[0.8,0.9],城隍廟:[0.4,0],傳心殿:[0.7,0.16],南薰殿:[1,0.63],寶華殿:[0.4,1],延暉閣:[0.5,0.69]};
+const hsv = (h, s, v) => { const f = n => { const k = (n + h / 60) % 6; return Math.round(255 * v * (1 - s * Math.max(0, Math.min(k, 4 - k, 1)))); }; return f(5) << 16 | f(3) << 8 | f(1); };
+GG.tileAge = (hex, x, z, k, v) => {
+  const i = Math.round(x / 2), j = Math.round(z / 2), a = v ? v[0] : .44 + (hs2(i, j) - .5) * .8 * k, w = v ? v[1] : Math.max(0, hs2(j + 9, i - 4) * 1.2 - .4) * k, q = (hs2(j + 3, i + 5) - .5) * .06 * k, r = hex >> 16, g = hex >> 8 & 255, b = hex & 255;
+  if (hex === TILE.Y) return hsv(37 - 10 * a, .76 - .25 * w, .865 - .045 * a + q); const d = 1 - (a - .5) * .12 + q, f = c => Math.max(0, Math.min(255, Math.round(c * d))); return f(r) << 16 | f(g) << 8 | f(b); };
 /* 主函式。所有尺寸為半寬（含出檐 ov）；y＝檐口高、H＝檐口至脊高 */
 GG.roof = function (B, o) {
-  const Z = o.Z, A = o.A || Z, H = o.H, y0 = o.y, c = o.c === undefined ? .36 : o.c, pitch0 = o.pitch || .34, t = o.type, lite = !!o.lite, tint = TILE[o.tile || 'Y'], trim = o.trim ? TILE[o.trim] : null, major = o.major, ov = o.ov || 0;
+  const Z = o.Z, A = o.A || Z, H = o.H, y0 = o.y, c = o.c === undefined ? .36 : o.c, pitch0 = o.pitch || .34, t = o.type, lite = !!o.lite, major = o.major, tp = o.tone || (w => [w[0], w[2]])(B.world(0, 0, 0)), age = h => GG.tileAge(h, tp[0], tp[1], 1, o.age), tint = age(TILE[o.tile || 'Y']), trim = o.trim ? age(TILE[o.trim]) : null, ov = o.ov || 0;
   const col = C(trim && o.ridgeTrim !== false ? trim : tint), rcol = GG.mul(col, .96), th = o.th || (major ? .42 : .32), lift = o.lift === undefined ? GG.eaveLift(major) : o.lift, out = o.out === undefined ? lift * .66 : o.out, Lc = o.Lc || GG.eaveLc(A, Z, ov), rn0 = t === 'skirt' ? o.d : t === 'rolls' ? (Z - ov) / (o.n || 3) + ov : Z, vL = o.vL || (ov ? GG.eaveVL(rn0, Lc) : .55);
   const round = t === 'cuanjian' && (o.sides || 4) > 12, pitch = round ? fit(2 * Z * Math.tan(PI / o.sides), pitch0) : pitch0, pm = fit(2 * A, pitch);
   const Y = v => y0 + H * prof(v, c), cor = (q, v) => GG.eaveCor(q, v, Lc, vL);
@@ -157,7 +165,7 @@ GG.roof = function (B, o) {
     B.sweep('glaze', [[a, y - .08, zz], [(a + b) / 2, y - .08, zz], [b, y - .08, zz]], MP(w, h), rcol, RV); if (!lite) dgou(B, [[a + .1, y - .02, zz], [b - .1, y - .02, zz]], w, ph0 === undefined ? pm : ph0[0], rcol, { dp: dR(w), ph: (ph0 === undefined ? 0 : ph0[1]) - a - .1 });
     const s = o.chi === undefined ? cs || (major ? 2.4 : 1.0) : o.chi; if (s > 0) { if (e0 === undefined) chiwen(B, -R + s * .30, y - .12, zz, s, 1, rcol, major); if (e1 === undefined) chiwen(B, R - s * .30, y - .12, zz, s, -1, rcol, major); }
   };
-  const vs = d => clamp(((o.soffit === undefined ? .95 : o.soffit) + 1.4) / d, 0, .8), vov = d => clamp(((o.soffit === undefined ? .95 : o.soffit) + .1) / d, 0, .9);
+  const vs = d => o.bare ? 1 : clamp(((o.soffit === undefined ? .95 : o.soffit) + 1.4) / d, 0, .8), vov = d => clamp(((o.soffit === undefined ? .95 : o.soffit) + .1) / d, 0, .9);
   /* 山花與博縫：於 B.rotY 後的局部座標，z 向外。zc 卷心、b 半跨、yb 下緣、Yj 坡面、g0 山花板、Gx 博縫板 */
   const gableFace = (zc, b, Zr, yb, Yj, g0, Gx, vA, dr) => {
     const n = lite ? 6 : 10, uv = GG.AT.GABLE.uv, g = [], glz = o.gz, W = C(0xffffff), gc = glz ? C(TILE[glz]) : C(0x8e2a1e); for (let i = -n; i <= n; i++) { const z = b * i / n; g.push([zc + z, Math.max(yb, Yj(1 - Math.abs(z) / Zr) - dr * .5 - .05)]); }

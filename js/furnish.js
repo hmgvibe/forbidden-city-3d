@@ -45,6 +45,22 @@ const throne = (...a) => GG.throne(...a);
 function pillar(B, x, y, z, r, h, gold) { at(B, x, y, z, 0, 1, () => { if (gold && GG.M.gcol) { const f = x < 0; B.cyl('gcol', 0, 0, h, 0, r, 28, W3, { u0: f ? 1 : 0, u1: f ? 0 : 1, v0: 0, v1: 1, sky: .62 }); B.lathe('metal', 0, 0, 0, [[r * 1.22, 0], [r * 1.22, .22], [r * 1.12, .30], [r * 1.14, .36], [r * 1.01, .46]], 28, C(0xc89430)); } else if (gold) { const u = uvOf('DRAGONGOLD'), n = 4; for (let i = 0; i < n; i++) B.cyl('atlas', 0, h * i / n, h * (i + 1) / n, 0, r, 18, W3, { u0: u[0], u1: u[2], v0: u[1], v1: u[3], sky: .62 }); B.lathe('metal', 0, 0, 0, [[r * 1.25, 0], [r * 1.25, .3], [r * 1.02, .5]], 18, C(0xc89430)); } else B.cyl('paint', 0, 0, h, 0, r, GG.Q.taa ? 32 : 14, C(GG.COL.column), { sky: .5, sky1: .3 }); if (GG.SC.colb) GG.inst(B, 'colb', 0, 0, 0, [r, 0, 0], [0, r, 0], [0, 0, r], new THREE.Color(.46, .45, .43)); else B.lathe('marble', 0, 0, 0, [[r * 1.5, 0], [r * 1.45, .06], [r * 1.1, .12]], 14, C(0xd8d2c4), { sky: .6 }); }); GG.solidAt(x, y, z, r, r, 3); }
 /* 楹聯 */
 function couplet(B, x, y, z, text) { GG.dynPlaques.push({ text, m: new THREE.Matrix4().makeTranslation(x, y, z), h: 3.6, horiz: 0, layer: '' }); }
+/* 石座銅路燈：方座、四面站牙石柱、扇貝邊銅托盤、四面玻璃，兩重攢尖頂 */
+function streetLamp(B, x, y, z, rot) {
+  at(B, x, y, z, rot, 1, () => {
+    const m = C(0xe9e5da), k = C(0x3b3a38), g = C(0x6d6a60), L = GG.AT.LANTERN.uv, u = [GG.lerp(L[0], L[2], .2), GG.lerp(L[1], L[3], .70), GG.lerp(L[0], L[2], .8), GG.lerp(L[1], L[3], .81)];
+    const fr = (mt, a, y0, b, y1, col, sk) => { for (let i = 0; i < 4; i++) { B.push().rotY(i * Math.PI / 2); B.quad(mt, [-a, y0, a], [a, y0, a], [b, y1, b], [-b, y1, b], [0, 0, a * 2, y1 - y0 + Math.abs(a - b)], col, sk || .9); B.pop(); } };
+    B.box('marble', -.33, 0, -.33, .33, .07, .33, m, { f: 'nsewt' }); fr('marble', .31, .07, .24, .19, m, .8); B.box('marble', -.24, .19, -.24, .24, .25, .24, m, { f: 'nsew' }); B.box('marble', -.28, .25, -.28, .28, .34, .28, m, { f: 'nsewtb' }); B.box('marble', -.085, .34, -.085, .085, 1.02, .085, m, { f: 'nsew', sky: .85 });
+    B.box('bronze', -.30, 1.02, -.30, .30, 1.07, .30, k, { f: 'nsewtb' }); B.box('atlas', -.205, 1.07, -.205, .205, 1.52, .205, W3, { full: u, f: 'nsew' }); for (const a of [-1, 1]) for (const b of [-1, 1]) B.box('bronze', a * .215 - .022, 1.07, b * .215 - .022, a * .215 + .022, 1.52, b * .215 + .022, k, { f: 'nsew' }); B.box('bronze', -.235, 1.50, -.235, .235, 1.56, .235, k, { f: 'nsewb' });
+    const eave = (a, y0, b, y1) => { for (let i = 0; i < 4; i++) { B.push().rotY(i * Math.PI / 2); const c = a * 1.05, l = .035, ym = y0 + (y1 - y0) * .32, w = GG.lerp(a, b, .55), A = [-c, y0 + l, c], E = [c, y0 + l, c], M0 = [-a * .6, y0, a], M1 = [a * .6, y0, a], P = [-w, ym, w], Q = [w, ym, w], R = [-b, y1, b], S = [b, y1, b], uv = [0, 0, 1, 1]; B.quad('bronze', M0, M1, Q, P, uv, g, .95); B.quad('bronze', A, M0, P, P, uv, g, .95); B.quad('bronze', M1, E, Q, Q, uv, g, .95); B.quad('bronze', P, Q, S, R, uv, g, .95); B.quad('bronze', M1, M0, [-b, y0 + .01, b], [b, y0 + .01, b], uv, k, .35); B.quad('bronze', M0, A, [-b, y0 + .01, b], [-b, y0 + .01, b], uv, k, .35); B.quad('bronze', E, M1, [b, y0 + .01, b], [b, y0 + .01, b], uv, k, .35); B.pop(); } };
+    eave(.44, 1.55, .20, 1.70); B.box('bronze', -.15, 1.68, -.15, .15, 1.75, .15, k, { f: 'nsew' }); eave(.29, 1.74, .05, 1.92); B.lathe('bronze', 0, 1.90, 0, [[.05, 0], [.035, .03], [.055, .07], [.052, .11], [.02, .15], [0, .16]], 8, k);
+    const ld = B.lod; B.lod = 1; B.lastKey = '';
+    for (let i = 0; i < 4; i++) { B.push().rotY(i * Math.PI / 2); // 站牙與托牙
+      B.extrude('marble', [[.07, .34], [.245, .34], [.25, .40], [.215, .46], [.20, .53], [.165, .55], [.16, .62], [.125, .66], [.115, .74], [.07, .78]], .075, m, { bevel: .014, sky: .8 }); B.extrude('marble', [[.07, .72], [.10, .74], [.125, .80], [.165, .82], [.17, .88], [.215, .90], [.225, .96], [.265, .98], [.265, 1.02], [.07, 1.02]], .075, m, { bevel: .014, sky: .7 });
+      for (let j = 0; j < 8; j++) { const a = -.30 + j * .075; B.poly ? B.quad('bronze', [a + .01, .985, .301], [a + .065, .985, .301], [a + .075, 1.022, .301], [a, 1.022, .301], [0, 0, 1, 1], k, .8) : 0; } B.box('bronze', -.012, 1.07, .200, .012, 1.52, .214, k, { f: 'sew' }); B.pop(); }
+    B.lod = ld; B.lastKey = ''; GG.solid(B, -.3, -.3, .3, .3, 0, 2); const p = B.world(0, 1.3, 0); GG.lampPos.push([p[0], p[1], p[2], 1]);
+  });
+}
 const hplaque = (B, x, y, z, text, h, tilt) => { B.begin(x, z); B.push().move(x, y, z); GG.plaque(B, text, 0, 0, 0, h, tilt || .2, 1); B.pop(); };
 GG.furn = { throne, lion, vat, ding, ding0 };
 
@@ -92,9 +108,9 @@ GG.furnish = function (B) {
     for (const s of [-1, 1]) { const x = h.x + s * h.W * .33; at(B, x, base, zb, rot, 1, () => { B.box('paint', -1.2, 0, -.45, 1.2, .82, .45, C(0x4c1a12), { sky: .5 }); B.lathe('metal', -.6, .82, 0, [[.1, 0], [.2, .2], [.12, .45], [.16, .55]], 12, C(0x3a68a8)); B.lathe('metal', .6, .82, 0, [[.1, 0], [.2, .2], [.12, .45], [.16, .55]], 12, C(0xe8e4dc)); AQ(B, -.5, .5, 1.1, 2.6, -.42, uvOf('BOOKS'), W3, .6); }); GG.solidAt(x, base, zb, 1.2, .5, 1); if (h.z < -300 && Math.abs(h.x) < 160) vat(B, h.x + s * (h.W * .5 - .8), 0, h.z + dir * (D0 / 2 + 3.6), 0, .8); } }
   // 珍妃井
   at(B, 274, 0, -505.4, 0, 1, () => { B.box('marble', -1.05, 0, -1.05, 1.05, .14, 1.05, C(md)); B.lathe('marble', 0, .14, 0, [[.52, 0], [.55, .12], [.5, .46], [.24, .5], [.22, .3], [.22, 0]], 18, C(MB)); B.cyl('paint', 0, .15, .2, 0, .23, 14, C(0x0c0b0a)); GG.solid(B, -.6, -.6, .6, .6, 0, .7); });
-  // 東西長街石座路燈
-  for (const x of [-64.2, 64.6]) for (let z = -290; z > -420; z -= 26) at(B, x + (x > 0 ? 1.6 : -1.6), 0, z, 0, 1, () => { B.box('marble', -.28, 0, -.28, .28, .75, .28, C(MB)); B.box('atlas', -.2, .8, -.2, .2, 1.4, .2, W3, { full: uvOf('LANTERN'), f: 'nsew' }); B.box('bronze', -.26, .75, -.26, .26, .8, .26, C(BR)); B.box('bronze', -.28, 1.4, -.28, .28, 1.48, .28, C(BR)); const p = B.world(0, 1.2, 0); GG.lampPos.push([p[0], p[1], p[2], 1]); });
-  for (const s of [-1, 1]) for (const z of [-186, 285, 200, 150, 104]) at(B, s * (z === -186 ? 61 : 84), 0, z === -186 ? -180 : z, 0, 1.2, () => { B.box('marble', -.28, 0, -.28, .28, .75, .28, C(MB)); B.box('atlas', -.2, .8, -.2, .2, 1.4, .2, W3, { full: uvOf('LANTERN'), f: 'nsew' }); B.box('bronze', -.28, 1.4, -.28, .28, 1.5, .28, C(BR)); const p = B.world(0, 1.2, 0); GG.lampPos.push([p[0], p[1], p[2], 1]); });
+  // 石座銅路燈：宮門兩側成對，照永壽門、仁祥門、養心門、文華殿照片
+  for (const g of GG.LAMPGATES || []) for (const e of [-1, 1]) { const c = Math.cos(g.rot), q = Math.sin(g.rot), lx = e * g.a, lz = g.d; streetLamp(B, g.x + lx * c + lz * q, 0, g.z - lx * q + lz * c, g.rot); }
+  for (const [x, z] of [[-61, -180], [61, -180], [179.4, 222.6], [192.2, 222.6], [-226.2, 223.8], [-213.4, 223.8]]) streetLamp(B, x, 0, z, 0);
 };
 /* 就近取燈 */
 const LS = []; GG.setLamps = function (p) {

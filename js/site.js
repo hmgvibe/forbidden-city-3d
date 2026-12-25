@@ -84,7 +84,7 @@ const build = function (B, x0, z0, x1, z1, h, t, o) {
     if (lo && !fy) B.box('brick', -X, 0, -e, X, lo, e, W3, { f: ff + 't', ox: u0, sky: .95 });
     B.box('plaster', -X, lo, -T, X, wh, T, C(o.col || RED), { f: ff + (fy ? 'b' : ''), ox: u0 });
     /* 牆帽：黃線、綠琉璃磚檐、黃線，逐層外挑，上覆筒瓦、勾頭滴水，頂上扣脊 */
-    const w = T + (gray ? .28 : .36), y = wh, tc = C(tile), gc = C(gray ? 0x6f7276 : 0x2b6550), band = (ya, yb, d, c, sk) => B.box('glaze', -X, ya, -T - d, X, yb, T + d, c, { f: ff + 'b', ox: u0, sky: sk });
+    const w = T + (gray ? .28 : .36), y = wh, tc = C(GG.tileAge(tile, 7 * Math.round((Math.abs(x1 - x0) > Math.abs(z1 - z0) ? z0 : x0) / 9), 900, .6)), gc = C(gray ? 0x6f7276 : 0x2b6550), band = (ya, yb, d, c, sk) => B.box('glaze', -X, ya, -T - d, X, yb, T + d, c, { f: ff + 'b', ox: u0, sky: sk });
     if (gray) band(y - .2, y, .1, gc, .8); else { const b = clamp(h * .058, .17, .42), q = clamp(h * .010, .035, .065), y1 = y - .04; band(y1 - b - q, y1 - b, .055, tc, .92); band(y1 - b, y1 - b * .48, .08, gc, .86); band(y1 - b * .48, y1 - q, .135, gc, .76); band(y1 - q, y1 + .03, .20, tc, .68); }
     const sl = Math.hypot(w, ch), p = l / (2 * Math.max(1, Math.round(l / .68))); for (const s of [1, -1]) { const A = [-X * s, y - .02, w * s], D = [X * s, y - .02, w * s], E = [X * s, y + ch * .86, .09 * s], F = [-X * s, y + ch * .86, .09 * s]; B.quad('tile', A, D, E, F, [(l / 2 - X) / p, 0, (l / 2 + X) / p, sl / (p * .8)], tc); B.quad('glaze', [A[0], y - .1, A[2]], [D[0], y - .1, D[2]], D, A, [0, 0, 1, 1], GG.mul(tc, .85), .9); B.quad('glaze', [A[0], y - .1, (T + .08) * s], [D[0], y - .1, (T + .08) * s], [D[0], y - .1, D[2]], [A[0], y - .1, A[2]], [0, 0, 1, 1], GG.mul(tc, .7), .5); }
     capEave(B, l, y - .01, w + .015, p, tc);

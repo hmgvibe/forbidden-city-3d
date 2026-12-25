@@ -165,7 +165,7 @@ GG.glazeGate = function (B, o) {
   if (o.plaque) GG.plaque(B, o.plaque, 0, yb + .02, t + .18, .80 * f, .16);
   B.pop();
   const R = o.rot || 0, cs = Math.cos(R), sn = Math.sin(R), at = x => [o.x + cs * x, o.z - sn * x];
-  if (o.side) for (const s of [-1, 1]) { const [x, z] = at(s * (X + o.side / 2 - .06)); GG.glazeScreen(B, { x, y: o.y, z, rot: R, L: o.side + .12, T: Math.min(1.05, t * 1.15), h: o.sh || h * .96, bh: (o.sh || h * .96) * .29, m: 'n', two: 1 }); }
+  if (o.side) for (const s of [-1, 1]) { const [x, z] = at(s * (X + o.side / 2 - .06)); GG.glazeScreen(B, { x, y: o.y, z, rot: R, L: o.side + .12, T: Math.min(.72, t * .8), h: o.sh || h * .96, bh: (o.sh || h * .96) * .29, m: 'n', two: 1 }); }
   if (o.fill && o.fill / 2 - X > .3) for (const s of [-1, 1]) { const a = at(s * (X - .05)), b = at(s * o.fill / 2); GG.wall(B, a[0], a[1], b[0], b[1], o.fh || h * 1.08, .8, { fix: 1 }); }
   const r = Math.abs(sn) > .5; GG.occ.push(r ? [o.x - t - 1.8, o.z - L, o.x + t + 1.8, o.z + L] : [o.x - L, o.z - t - 1.8, o.x + L, o.z + t + 1.8]);
 };
