@@ -41,6 +41,7 @@ E.langlou = function (B, s) {
   // 欄杆、楣子
   const bay = (P, z, f) => { for (let i = 0; i < P.length - 1; i++) f(P[i] + r * .9, P[i + 1] - r * .9, z, i); }, zr = ring ? GG.bays(D, s.m || 2, .3) : [zP, D / 2];
   bay(xs, D / 2, (a, b, z) => { E.pingrail(B, a, b, F2, z); if (s.gua) { E.meizi(B, a, b, F2 + h2 - bh, z); E.meizi(B, a, b, base + h1 - bh, z); } });
+  if (ring) { B.push().rotY(PI); E.guayan(B, -W / 2 - e, W / 2 + e, D / 2 + e, F2 - .075, t, { d: e + .22 }); bay(xs.map(v => -v).reverse(), D / 2, (a, b, z) => E.pingrail(B, a, b, F2, z)); B.pop(); }
   if (!s.ends) for (const q of [1, -1]) { B.push().rotY(q * PI / 2); bay(q > 0 ? zr.map(v => -v).reverse() : zr, W / 2, (a, b, z) => { E.pingrail(B, a, b, F2, z); if (s.gua) { E.meizi(B, a, b, F2 + h2 - bh, z); E.meizi(B, a, b, base + h1 - bh, z); } }); B.pop(); }
   if (s.ends) for (const q of [1, -1]) { const x = q * W / 2, H = F2 + h2, br = s.ends === 'g'; B.box('brick', x - .24, base, -D / 2 - .08, x + .24, br ? H : base + 1.0, D / 2 + .34, C(0xffffff), { f: 'nsewt', sky: .85 }); if (!br) B.box('plaster', x - .20, base + 1.0, -D / 2 - .05, x + .20, H, D / 2 + .30, C(GG.COL.wall), { f: 'nsew', sky: .8 }); GG.solid(B, x - .24, zP, x + .24, D / 2 + .34, 0, H); }
   B.pop();
@@ -57,5 +58,46 @@ E.yaolou = function (B, s) {
     // 腰檐上口至掛檐板之間的彩畫枋
     const q = d / 2 - .06, n = P.length - 1, yb = y0 + .2; for (let i = 0; i < n; i++) B.quad('atlas', [P[i], yb, q], [P[i + 1], yb, q], [P[i + 1], F2 - .075 - t * .9, q], [P[i], F2 - .075 - t * .9, q], uvOf('XUAN_' + (i & 1 ? 'B' : 'A')), W3, [.6, .6, .4, .4]); B.pop(); }
   B.pop();
+};
+
+/* 方亭四面出抱廈的下層：柱、額枋斗栱、門窗，與一圈折角同高的屋簷。p 抱廈半寬、c 方亭半寬、a 抱廈前沿 */
+E.foldLow = function (B, q) {
+  const { p, c, a, h, bh, dg, r, ov, d, H, beam } = q, ra = q.ra || r, P = []; // 柱網折線：自南抱廈左前角起
+  for (const [ux, uz] of [[1, 0], [0, -1], [-1, 0], [0, 1]]) { const m = [-uz, ux]; for (const [s, t] of [[-p, a], [p, a], [p, c], [c, c], [c, p]]) P.push([ux * s + m[0] * t, uz * s + m[1] * t]); }
+  const lim = Math.min(a - c, c - p), R = { type: 'fold', P, A: p + ov, Z: a + ov, ov, d, H, y: q.y, Lc: lim * .9, vL: .8, tile: 'Y', lift: .22 * Math.min(1.8, lim), out: .1 * Math.min(1.8, lim), hw: q.hw, hh: q.hh, th: .34, beasts: 3, sp: .11 * Math.min(1.8, lim), bs: .14 * Math.min(1.8, lim), soffit: ov - .08, nu: 10, nv: 8, cornerChi: q.hh * 2.1, collar: q.collar }, gap = GG.eaveGap(R, h + dg, ov);
+  const ent = (w, dd, xs, zs, f, two) => GG.entablature(B, w, dd, h, { bh, dg, d3: q.d3 === undefined ? 1 : q.d3, dsp: dg * .98, beam, xs, zs, major: 0, r, faces: [0], two, gap }), o = { major: q.major, two: q.two };
+  for (let k = 0; k < 4; k++) { B.push().rotY(k * PI / 2);
+    for (const s of [-p, p]) { GG.column(B, s, a, 0, h, ra, { bh }); GG.solid(B, s - .2, a - .2, s + .2, a + .2, 0, 3); } GG.column(B, c, c, 0, h, r, { bh });
+    B.push().move(0, 0, a / 2); ent(2 * p, a, [-p, p], [-a / 2, a / 2], 0, 1); B.pop();
+    // 抱廈兩側與方亭角上的短面
+    for (const s of [-1, 1]) { B.push().rotY(s * PI / 2).move(s * -(a + c) / 2, 0, p - (a - c) / 2); ent(a - c, a - c, [(c - a) / 2, (a - c) / 2], [0, 1]); B.pop(); B.push().move(s * (p + c) / 2, 0, c - (c - p) / 2); ent(c - p, c - p, [(p - c) / 2, (c - p) / 2], [0, 1]); B.pop(); }
+    if (!q.open) { GG.infill(B, 'd', -p + ra * .9, p - ra * .9, a, 0, h - bh, o); for (const s of [-1, 1]) { B.push().rotY(s * PI / 2); GG.infill(B, 'w', s > 0 ? -a + ra * .9 : c + .02, s > 0 ? -c - .02 : a - ra * .9, p, 0, h - bh, o); B.pop(); GG.infill(B, 'w', s > 0 ? p + .02 : -c + r * .9, s > 0 ? c - r * .9 : -p - .02, c, 0, h - bh, o); } }
+    GG.solid(B, -p - .15, 0, p + .15, a + .1, 0, h - .1); GG.solid(B, -c, -c, c, c, 0, h - .1); B.pop(); }
+  GG.roof(B, R);
+};
+/* 萬春亭、千秋亭：方亭四面出抱廈，十字折角平面。下檐一圈折角同高，圍脊以上收作圓亭，圓攢尖頂，彩色琉璃寶頂上承華蓋（照萬春亭照片） */
+E.foldPavilion = function (B, x, z, name) {
+  const p = 2.0, c = 3.95, a = 5.9, h = 3.7, bh = .46, dg = .44, tP = p + 1.35, tC = c + 1.35, tA = a + 1.5, b1 = 1.1, W5 = C(0xf4efe4), GL = c => ({ c: C(c) });
+  GG.terrace(B, [[x - tA, z - tP, x + tA, z + tP], [x - tC, z + tP, x + tC, z + tC], [x - tC, z - tC, x + tC, z - tP], [x - tP, z + tC, x + tP, z + tA], [x - tP, z - tA, x + tP, z - tC]], 0, b1, { chi: false, gaps: [[x - 1.75, z + tA - .6, x + 1.75, z + tA + .5], [x - 1.75, z - tA - .5, x + 1.75, z - tA + .6], [x + tA - .6, z - 1.75, x + tA + .5, z + 1.75], [x - tA - .5, z - 1.75, x - tA + .6, z + 1.75]] });
+  for (let k = 0; k < 4; k++) { B.begin(x, z); B.push().move(x, 0, z).rotY(k * PI / 2); GG.stairs(B, 0, tA + .1, 3.2, b1, {}); B.pop(); }
+  B.begin(x, z); B.push().move(x, b1, z);
+  E.foldLow(B, { p, c, a, h, bh, dg, r: .18, ov: 1.2, d: 2.05, H: 1.3, y: h + dg, major: 1, beam: 'XUAN', hw: .19, hh: .24 });
+  // 圓亭身：十二柱、紅壁方格窗，額枋彩畫、五踩斗栱一圈
+  const r0 = 2.42, n = 12, y0 = 5.2, y1 = 6.28, bq = .54, dq = .62, tn = Math.tan(PI / n), rr = r0 / Math.cos(PI / n), w = r0 * tn; B.cyl('paint', 0, y0, y1 - bq + .02, 0, r0 - .06, 36, C(0x86241b), { sky: .62 });
+  const Q = { type: 'cuanjian', ov: 1, sides: 28, Z: 4.42, H: 2.62, y: 7.02, tile: 'Y', fin: .01, soffit: 2.05, nv: 9, pitch: .3, th: .36 }, G = Math.max(.05, Q.y + Q.H * GG.roofProfT('cuanjian', (4.42 - r0 - dq * .5) / 4.42, .36) - .2 - y1 - dq);
+  for (let k = 0; k < n; k++) { B.push().rotY((k + .5) * 2 * PI / n); GG.column(B, 0, rr - .03, y0, y1, .125, { bh: bq, plinth: false }); B.pop(); B.push().rotY(k * 2 * PI / n); const u = uvOf(k & 1 ? 'XUAN_B' : 'XUAN_A'), v = uvOf('DOUGONG'), g = uvOf('SW_G'), z1 = r0 + .1;
+    B.quad('atlas', [-w - .03, y1 - bq, z1], [w + .03, y1 - bq, z1], [w + .03, y1, z1], [-w - .03, y1, z1], u, W3, [.62, .62, .46, .46]); B.quad('atlas', [-w, y1 - bq, r0 - .06], [w, y1 - bq, r0 - .06], [w + .03, y1 - bq, z1], [-w - .03, y1 - bq, z1], g, W3, .35);
+    const o1 = r0 + .06, o2 = o1 + dq * .5; B.quad('atlas', [-w, y1, o1], [w, y1, o1], [o2 * tn, y1 + dq, o2], [-o2 * tn, y1 + dq, o2], v, GG.mul(W3, .55), [.5, .5, .36, .36]); B.quad('atlas', [-o2 * tn, y1 + dq, o2], [o2 * tn, y1 + dq, o2], [o2 * tn, y1 + dq + G + .02, o2 - .04], [-o2 * tn, y1 + dq + G + .02, o2 - .04], g, GG.mul(W3, .5), .3);
+    for (let j = 0; j < 3; j++) GG.inst(B, (j + k) & 1 ? 'dg2a' : 'dg2b', (j - 1) * w * .66, y1, r0 + .06, [w * .64, 0, 0], [0, dq, 0], [0, 0, dq * .95]);
+    { const a0 = w - .2, b0 = y0 + .30, b2 = y1 - bq - .07, zz = r0 - .02; B.quad('atlas', [-a0, b0, zz], [a0, b0, zz], [a0, b2, zz], [-a0, b2, zz], uvOf('GRID'), W3, .6); for (const f of [[-a0 - .05, b0 - .05, a0 + .05, b0], [-a0 - .05, b2, a0 + .05, b2 + .05], [-a0 - .05, b0, -a0, b2], [a0, b0, a0 + .05, b2]]) B.box('paint', f[0], f[1], zz - .05, f[2], f[3], zz + .05, C(0x8a2519), { f: 'nsewtb', sky: .62 }); near(B, () => { for (const f of [[-a0 - .012, b0 - .012, a0 + .012, b0], [-a0 - .012, b2, a0 + .012, b2 + .012], [-a0 - .012, b0, -a0, b2], [a0, b0, a0 + .012, b2]]) B.box('gold', f[0], f[1], zz + .03, f[2], f[3], zz + .062, C(0xd9a040), { f: 'nsewtb', sky: .6 }); }); }
+    B.pop(); }
+  GG.roof(B, Q);
+  // 寶頂：黃琉璃座，青綠寶瓶繞黃色雲龍，頸上華蓋垂珠，頂出鎏金珠
+  { const y = Q.y + Q.H - .16, L = (pr, c) => B.lathe('glaze', 0, y, 0, pr, 24, C(c), { sky: .95 }); L([[.62, -.12], [.60, .02], [.50, .10], [.44, .22], [.38, .30], [.40, .36], [.34, .42]], 0xd79a3c); L([[.34, .42], [.30, .47], [.33, .52]], 0x2f6a4c);
+    L([[.33, .52], [.43, .62], [.47, .76], [.45, .92], [.36, 1.04], [.26, 1.10]], 0x2b5f63); L([[.26, 1.10], [.34, 1.15], [.35, 1.22], [.25, 1.28]], 0xc98f38); L([[.25, 1.28], [.29, 1.38], [.27, 1.48], [.17, 1.55], [.15, 1.72]], 0x2c5b4c); L([[.15, 1.70], [.42, 1.74], [.50, 1.80], [.50, 1.98], [.44, 2.06], [.20, 2.12], [0, 2.14]], 0x24504a);
+    const f = t => t < .5 ? lerp(.36, .485, t / .5) : lerp(.485, .33, (t - .5) / .5); for (const s of [0, 1]) { const q = []; for (let i = 0; i <= 26; i++) { const t = i / 26, th = s * PI + t * PI * 2.4, r = f(t) + .015; q.push([r * Math.sin(th), y + .56 + .44 * t, r * Math.cos(th)]); } B.sweep('glaze', q, [[.028, 0], [0, .035], [-.028, 0], [0, -.02], [.028, 0]], C(0xe0a53c), { sky: .95 }); }
+    for (let k = 0; k < 8; k++) { const t = k * PI / 4, sx = Math.sin(t), cz = Math.cos(t); B.ball('glaze', .50 * sx, y + 1.89, .50 * cz, .075, .11, .075, C(k & 1 ? 0xd79a3c : 0x3b7f8c), 8, 5); near(B, () => { B.cyl('glaze', .49 * sx, y + 1.52, y + 1.80, .49 * cz, .024, 6, C(0x2b5f63)); B.ball('glaze', .49 * sx, y + 1.50, .49 * cz, .045, .06, .045, C(0xd79a3c), 6, 4); }); }
+    B.lathe('metal', 0, y + 2.12, 0, [[.10, 0], [.07, .05], [.13, .12], [.14, .20], [.08, .28], [0, .32]], 14, C(0xf2c04a), { sky: 1 }); }
+  GG.plaque(B, name, 0, 5.92, r0 + .62, 1.0, .34); B.pop(); GG.occupy(x, z, 2 * tA + 2.6, 2 * tA + 2.6);
 };
 })();
