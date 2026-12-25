@@ -159,8 +159,8 @@ GG.fort = function (B, rects, H, o) {
 GG.tunnel = function (B, cx, w, hs, z0, z1, k0, k1, col) { const P = archPts(cx, w, hs); let L = 0; for (let i = 0; i < P.length - 1; i++) { const p = P[i], q = P[i + 1], l = Math.hypot(q[0] - p[0], q[1] - p[1]), z = (v, t) => lerp(z1 - k1 * v[1], z0 + k0 * v[1], t), s = t => .32 + .5 * Math.pow(Math.abs(t - .5) * 2, 2.4), n = 6; for (let j = 0; j < n; j++) { const a = j / n, b = (j + 1) / n; B.quad('brick', [p[0], p[1], z(p, a)], [p[0], p[1], z(p, b)], [q[0], q[1], z(q, b)], [q[0], q[1], z(q, a)], [-z(p, a), L, -z(p, b), L + l], C(col || 0xd8d4cc), [s(a), s(b), s(b), s(a)]); } L += l; } };
 /* 城牆：axis 'x'|'z'，自 a0 至 a1，中線 c，外側方向 out=±1 */
 /* 城牆位置（衛星圖量得，已扣拍攝傾角）：南北兩面相對中軸微斜 k，東西兩面近於正 */
-GG.TOWERS = [[-1, -1, -366.1, -556.4], [1, -1, 365, -562.8], [-1, 1, -367.3, 387], [1, 1, 365.3, 380]]; // 角樓：外角方位與樓心
-const WL = GG.WALL = { W: -374, E: 371, N: -568, S: 388.9, k: -.009 }; GG.wallZ = (side, x) => WL[side] + WL.k * x;
+GG.TOWERS = [[-1, -1, -366.5, -558], [1, -1, 364.6, -564.4], [-1, 1, -367.7, 385.4], [1, 1, 364.9, 378.4]]; // 角樓：外角方位與樓心
+const WL = GG.WALL = { W: -374, E: 371, N: -569.5, S: 386.9, k: -.0097 }; GG.wallZ = (side, x) => WL[side] + WL.k * x;
 GG.cityWall = function (B, ax, a0, a1, c, out, o) {
   o = o || {}; const sk = ax === 'x' ? WL.k : 0, e0 = o.e0 || 0, e1 = o.e1 || 0, c0 = c; a0 -= e0; a1 += e1; c = p => c0 + sk * p;
   const H = 9.9, L = a1 - a0, k = Math.ceil(L / 48), br = C(0xe2ded6), tl = Math.atan(sk);
@@ -256,8 +256,8 @@ GG.groundPlane = function (B, holes, waterY) {
 
 /* ---------- 景山 ---------- */
 const PK = [[-212, 0], [-190, 12], [-145, 27], [-112, 25], [-75, 36], [-36, 34], [6, 45.5], [46, 34], [84, 36], [122, 25], [153, 27], [196, 12], [216, 0]];
-const zc = x => -847 + Math.pow(Math.abs(x - 6) / 150, 1.6) * 35;
-const pads = [[6, -847, 45.5, 13], [84, -828, 36, 9], [-75, -829, 36, 9], [153, -815, 27, 8], [-145, -811, 27, 8]];
+const zc = x => -849 + Math.pow(Math.abs(x - 5) / 150, 1.6) * (x < 5 ? 31 : 33);
+const pads = [[4.7, -849, 45.5, 18], [83.8, -829.7, 36, 9], [-75.5, -831, 36, 9], [152.7, -816, 27, 8], [-146.4, -818, 27, 8]];
 GG.hillPads = pads;
 GG.hill = function (x, z) {
   if (x < -211 || x > 215 || z > -752 || z < -990) return 0; let i = 0; while (i < PK.length - 2 && x > PK[i + 1][0]) i++; let t = clamp((x - PK[i][0]) / (PK[i + 1][0] - PK[i][0]), 0, 1); t = t * t * (3 - 2 * t); const R = lerp(PK[i][1], PK[i + 1][1], t), d = z - zc(x), w = d > 0 ? 88 : 128, q = clamp(Math.abs(d) / w, 0, 1), P = Math.pow(1 - q * q * (3 - 2 * q), 1.12); let h = R * P + (P > .02 && P < .98 ? (Math.sin(x * .11 + z * .07) + Math.sin(z * .13 - x * .05)) * .5 * Math.min(1, R * P / 6) : 0);

@@ -19,7 +19,7 @@ SYL = {}
 for part in """kiyan乾 cing清 men門 gung宮 diyan殿 giyoo交 tai泰太 kun坤 ning寧凝 hūng弘 de德 si西錫 nuwan暖 yuwei月閱 hūwa華花 lung隆 fu福符撫敷 dzung宗
 joo昭 žin仁 dung東 ži日 jing精靜 ging景敬 ho和 yūn雲運 tiyan天 i一意翊頤怡益宜義 kin欽勤 an安 ciyan千前 cio秋 ting亭 wan萬 cun春 ceng澄承成誠 žui瑞 feo浮 bi碧
 ioi御玉育毓雨 sy四斯 šen神 ts'y祠慈 yang養陽 sing性星 jai齋 giyang絳 siowei雪 hiowan軒萱 šun順純 jen貞震 guwang光廣 fung奉風 siyan先 hūwang皇 gi極繼吉 šeo壽
-ki祺啟 cang昌長暢 dze澤 da大 fo佛 tang堂 hūi徽暉慧惠 in音蔭 io右祐友 dzo左 sin心信 yan延燕衍 g'o閣 wang望 lin臨琳麟 hi溪禊禧戲熙 lo螺樂 šang賞 hiyang香 guwan館
+ki祺啟 cang昌長暢 dze澤 da大 fo佛 tang堂 hūi徽暉慧惠 in音蔭 io右祐友 dzo左 sin心信 yan延燕衍 g'o閣 wang望 lin臨琳麟 miyan綿 hi溪禊禧戲熙 lo螺樂 šang賞 hiyang香 guwan館
 ju竹 kang康 teo頭 so所 el二 jung中鍾螽 san三 su肅 dun惇 ben本 ti體 ing英嬰迎 bei碑 pei配 leo樓 jeng正 šeng勝生 giyan建 cen辰 king慶 ban扮 ši是 fan梵 ts'ui粹翠萃
 sui遂綏 cu初儲 gu古 cioi趣 tung同 šu書漱 fang房芳 hing興 doo道蹈 jy志祉趾 yung永 sio秀 li麗 hiyan咸 žu如 wei位 cy摛 dzoo藻 yoo曜耀 giowan倦 dzun遵 nei內
 siyang祥相 ts'ang蒼 liyan斂 boo保寶 lioi履 kiong瓊穹 yuwan苑 giya嘉 be百 dzy子 gin近 cung崇重 nan南 hioi旭 žo若 han含""".split():

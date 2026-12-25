@@ -305,10 +305,12 @@ GG.finial = function (B, x, y, z, s, mat, colr) {
 };
 GG.roofInstances = function (mk, D) {
   const w = [255, 255, 255], M = GG.M.glaze, S = GG.SC, N = {};
-  N.chiw = [mk('glaze', b => chiwen(b, 0, 0, 0, 1, 1, w, true)), mk('glaze', b => b.extrude('glaze', CHI, .22, w))];
-  N.headb = [mk('glaze', b => headBeast(b, 1, w)), mk('glaze', b => b.extrude('glaze', [[-.32, 0], [.25, 0], [.4, .3], [.02, .95], [-.38, .4]], .3, w))];
-  N.beast = [mk('glaze', b => beast(b, 1, 1, w)), mk('glaze', b => { b.box('glaze', -.24, 0, -.14, .18, .6, .14, w, { f: 'nsew' }); b.box('glaze', -.08, .6, -.1, .26, 1, .1, w, { f: 'nsewt' }); })];
-  N.xian = [mk('glaze', b => beast(b, 0, 1, w)), mk('glaze', b => { b.box('glaze', -.4, .15, -.12, .4, .5, .12, w, { f: 'nsew' }); b.box('glaze', -.12, .5, -.1, .12, 1.05, .1, w, { f: 'nsewt' }); })];
+  /* 遠景簡形只有幾個平面，釉面又亮，正對太陽時整面反白；法線改為由中心向外，亮處就只剩一小點 */
+  const soft = g => { const p = g.attributes.position, n = g.attributes.normal, c = [0, 1, 2].map(k => { let a = 1e9, b = -1e9; for (let i = 0; i < p.count; i++) { const v = p.getComponent(i, k); a = Math.min(a, v); b = Math.max(b, v); } return [(a + b) / 2, (b - a) / 2 || 1]; }); for (let i = 0; i < p.count; i++) { const q = [0, 1, 2].map(k => (p.getComponent(i, k) - c[k][0]) / c[k][1]), l = Math.hypot(...q) || 1, r = [0, 1, 2].map(k => n.getComponent(i, k) * .3 + q[k] / l), m = Math.hypot(...r) || 1; for (let k = 0; k < 3; k++) n.setComponent(i, k, r[k] / m); } n.needsUpdate = true; return g; };
+  N.chiw = [mk('glaze', b => chiwen(b, 0, 0, 0, 1, 1, w, true)), soft(mk('glaze', b => b.extrude('glaze', CHI, .22, w)))];
+  N.headb = [mk('glaze', b => headBeast(b, 1, w)), soft(mk('glaze', b => b.extrude('glaze', [[-.32, 0], [.25, 0], [.4, .3], [.02, .95], [-.38, .4]], .3, w)))];
+  N.beast = [mk('glaze', b => beast(b, 1, 1, w)), soft(mk('glaze', b => { b.box('glaze', -.24, 0, -.14, .18, .6, .14, w, { f: 'nsew' }); b.box('glaze', -.08, .6, -.1, .26, 1, .1, w, { f: 'nsewt' }); }))];
+  N.xian = [mk('glaze', b => beast(b, 0, 1, w)), soft(mk('glaze', b => { b.box('glaze', -.4, .15, -.12, .4, .5, .12, w, { f: 'nsew' }); b.box('glaze', -.12, .5, -.1, .12, 1.05, .1, w, { f: 'nsewt' }); }))];
   S.mhd = new GG.Scatter('mhd', mk('metal', b => { for (const [x, y] of [[0, 0], [1, 0], [-1, 0], [.5, .87], [-.5, .87], [.5, -.87], [-.5, -.87]]) { b.push().move(x * 2.1, y * 2.1, 0).rotX(PI / 2); b.lathe('metal', 0, 0, 0, [[1, 0], [.95, .28], [.72, .55], [.38, .70], [0, .76]], 10, C(0xe2b048)); b.pop(); } }), null, GG.M.metal, { dist: 34 * D, cell: 60, cast: false });
   const o = { chiw: [60, 900, 1], headb: [45, 260, 1], beast: [42, 190, 1], xian: [42, 190, 1] }; for (const k in o) S[k] = new GG.Scatter(k, N[k][0], N[k][1], M, { dist: o[k][0] * D, max: o[k][1] * D, cell: 110, colored: true, castFar: k === 'chiw' });
 };

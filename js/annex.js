@@ -142,7 +142,7 @@ E.xiangyun = function (B) {
 };
 /* 筒子河內岸守衛圍房：西北、東北兩隅為曲尺形敞廊，灰瓦歇山，立於城磚高臺（照角樓照片） */
 E.guardCorner = function (B, e) {
-  const D = 7, X = e * 392.4, Z = -588.4, y = .9, st = { y, h: 3.35, base: .12, be: .12, dg: 0, r: .13, ov: 1.15, rise: 3.0, tile: 'X', beam: 'SU', open: 1, front: 'none', back: 'none', side: 'none', bare: 1, lite: 1, lanterns: false, stairs: [], beasts: 3, sp: .22, chi: undefined, chiS: .8, sideCols: 1, m: 2, gov: 0, inner: [[0, 0]], gz: 'X' };
+  const D = 7, X = e * 392.4, Z = e < 0 ? -585 : -588.4, y = .9, st = { y, h: 3.35, base: .12, be: .12, dg: 0, r: .13, ov: 1.15, rise: 3.0, tile: 'X', beam: 'SU', open: 1, front: 'none', back: 'none', side: 'none', bare: 1, lite: 1, lanterns: false, stairs: [], beasts: 3, sp: .22, chi: undefined, chiS: .8, sideCols: 1, m: 2, gov: 0, inner: [[0, 0]], gz: 'X' };
   E.H(B, Object.assign({}, st, { x: X, z: Z, face: e < 0 ? 'n' : 'e', W: D, D, n: 2, roof: 'corner', eL: 1 }));
   const w1 = 15.2, w2 = 14.4, dz = Z + D / 2 + w1 / 2, dx = X - e * (D / 2 + w2 / 2); // 南北向、東西向兩翼
   E.H(B, Object.assign({}, st, { x: X, z: dz, face: e < 0 ? 'w' : 'e', W: w1, D, n: 5, roof: 'xieshan', [e < 0 ? 'eL' : 'eR']: 1 })); E.H(B, Object.assign({}, st, { x: dx, z: Z, face: 'n', W: w2, D, n: 5, roof: 'xieshan', [e < 0 ? 'eR' : 'eL']: 1 }));

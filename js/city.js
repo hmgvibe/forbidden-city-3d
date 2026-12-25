@@ -2,7 +2,7 @@
 (function () {
 'use strict';
 const GG = window.GG, C = GG.C, PI = Math.PI, W3 = [255, 255, 255], lerp = GG.lerp, clamp = GG.clamp, m = 'city';
-const FREE = [[-484, -676, 484, 486], [-240, -1236, 242, -676], [-452, 486, 452, 1036], [-46, 1036, 46, 1990], [-170, -3010, -30, -2690], [-3000, 1884, 3000, 1956], [-1600, 1000, 1600, 1034]];
+const FREE = [[-484, -676, 484, 486], [-226, -1220.5, 234, -676], [-452, 486, 452, 1036], [-46, 1036, 46, 1990], [-170, -3010, -30, -2690], [-3000, 1884, 3000, 1956], [-1600, 1000, 1600, 1034]];
 const wood = [C(0x6b2a20), C(0x5a3326), C(0x36503f), C(0x7a3226)], brick = [C(0x8b8883), C(0x9a968f), C(0x7f7c78)], tile = C(0x73777b), F1 = [-1, -1, -1, -1], FW = [-2, -2, -2, -2];
 
 /* 一間房：w 面闊、d 進深、h 檐高；面向 +z */
@@ -36,7 +36,7 @@ function lot(seed, far, kind, bare) {
 GG.buildCity = function (B, D) {
   const q = GG.Q, R = GG.rng(77), S = GG.SC, ext = q.city || 1; GG.temples(D);
   // 景山內的附屬殿房
-  for (const c of D.city) { if (!c[6]) continue; const [x, z, w0, d0, rot] = c; if (z > -700 && z < -655 && Math.abs(x) < 40) continue; const lng = w0 >= d0, w = lng ? w0 : d0, d = lng ? d0 : w0, h = d < 10 ? 3.4 : 4.6, X = w / 2, Z = d / 2, col = C(0x8e2a1e), rh = d * .27, e = .5, tc = C(GG.TILE.Y); B.begin(Math.floor(x / 380) * 380, Math.floor(z / 380) * 380); B.push().move(x, 0, z).rotY(-(rot + (lng ? 0 : 90)) * PI / 180); B.box('plaster', -X, 0, -Z, X, h, Z, col, { f: 'nsew' }); for (const s of [1, -1]) { B.quad('tile', [-s * (X + .2), h - .1, s * (Z + e)], [s * (X + .2), h - .1, s * (Z + e)], [s * (X + .2), h + rh, 0], [-s * (X + .2), h + rh, 0], [0, 0, w / .4, d / .8], tc); B.quad('plaster', [s * X, h, s * Z], [s * X, h, -s * Z], [s * X, h + rh, 0], [s * X, h + rh, 0], [0, 0, d, rh], col); } B.pop(); }
+  for (const c of D.city) { if (!c[6]) continue; const [x, z, w0, d0, rot] = c; if (z > -1216 && z < -655 && x > -216 && x < 218) continue; /* 景山內的房舍另行細建 */ const lng = w0 >= d0, w = lng ? w0 : d0, d = lng ? d0 : w0, h = d < 10 ? 3.4 : 4.6, X = w / 2, Z = d / 2, col = C(0x8e2a1e), rh = d * .27, e = .5, tc = C(GG.TILE.Y); B.begin(Math.floor(x / 380) * 380, Math.floor(z / 380) * 380); B.push().move(x, 0, z).rotY(-(rot + (lng ? 0 : 90)) * PI / 180); B.box('plaster', -X, 0, -Z, X, h, Z, col, { f: 'nsew' }); for (const s of [1, -1]) { B.quad('tile', [-s * (X + .2), h - .1, s * (Z + e)], [s * (X + .2), h - .1, s * (Z + e)], [s * (X + .2), h + rh, 0], [-s * (X + .2), h + rh, 0], [0, 0, w / .4, d / .8], tc); B.quad('plaster', [s * X, h, s * Z], [s * X, h, -s * Z], [s * X, h + rh, 0], [s * X, h + rh, 0], [0, 0, d, rh], col); } B.pop(); }
   // 四合院
   const N = 6, dist = 430 * q.lod, gate = p => p.y > 8.6 || Math.abs(p.x) > 398 || p.z > 474 || p.z < -640; for (let i = 0; i < N; i++) { const k = i === N - 1 ? 'mansion' : ''; const s = S['lot' + i] = new GG.Scatter('lot' + i, lot(i, 0, k), lot(i, 1, k), GG.M.city, { dist, cell: 420, colored: true, castFar: false }); s.gate = gate; if (q.trees >= 1) { const t = []; S['yard' + i] = new GG.Scatter('yard' + i, lot(i, 0, k, t), lot(i, 1, k, []), GG.M.city, { dist, cell: 420, colored: true, castFar: false }); S['yard' + i].gate = gate; S['yard' + i].tr = t; } }
   const NR = q.trees < 1 ? null : q.taa ? [-1400, -2250, 1050, 1560] : [-1150, -1900, 760, 1300], real = (x, z) => NR && x > NR[0] && x < NR[2] && z > NR[1] && z < NR[3], yt = GG.yardTrees = [], v3 = new THREE.Vector3();
