@@ -186,6 +186,10 @@ function infill(B, code, x0, x1, z, y0, y1, o) {
   o = o || {}; const w = x1 - x0, H = y1 - y0, two = o.two, sk = o.sky || .72, wood = C(0x86241b);
   const face = (n, a, b, ya, yb, col) => { const u = uvOf(n); B.quad('atlas', [a, ya, z], [b, ya, z], [b, yb, z], [a, yb, z], u, col || WHITE, [sk, sk, sk * .82, sk * .82]); if (two) B.quad('atlas', [b, ya, z - .1], [a, ya, z - .1], [a, yb, z - .1], [b, yb, z - .1], u, GG.mul(WHITE, .8), .34); const lf = { DOOR4: ['leafD', 4], WIN4: ['leafW', 4], TRANS: ['leafT', 3] }[n]; if (lf) GG.leaves(B, lf[0], lf[1], a, b, ya, yb, z, two); };
   const fr = (a, b, ya, yb, t, k, c) => B.box('paint', a, ya, z - (k || .14), b, yb, z + (t || .07), c || wood, { sky: sk * .92 });
+  /* 四抹隔扇：大殿用龍紋裙板；其餘用如意雲頭，園林軒館格心作燈籠框 */
+  const K0 = 42 / 640, K1 = 236 / 640, doors = (a, b, ya, yb, nl) => { if (o.major) return face('DOOR4', a, b, ya, yb); const u = uvOf('DOOR4'), hh = yb - ya, H0 = ya + hh * K0, H1 = ya + hh * K1, V = t => lerp(u[1], u[3], t), sd = (p, q, c, d, uv, s) => { B.quad('atlas', [p, c, z], [q, c, z], [q, d, z], [p, d, z], uv, WHITE, [s, s, s * .82, s * .82]); if (two) B.quad('atlas', [q, c, z - .1], [p, c, z - .1], [p, d, z - .1], [q, d, z - .1], uv, GG.mul(WHITE, .8), .34); };
+    sd(a, b, ya, H0, [u[0], V(0), u[2], V(K0)], sk); const L = o.lat, r = uvOf('RUYI'), g = uvOf('DENG'), K2 = 282 / 640, H2 = ya + hh * K2; for (let i = 0; i < 4; i++) { const p = lerp(a, b, i / 4), q = lerp(a, b, (i + 1) / 4); sd(p, q, H0, H1, r, sk); if (L) sd(p, q, H2, yb, g, sk); } sd(a, b, H1, L ? H2 : yb, [u[0], V(K1), u[2], L ? V(K2) : u[3]], sk);
+    if (!L) GG.leaves(B, 'leafD', 4, a, b, ya, yb, z, two); else GG.leaves(B, 'leafL', 4, a, b, H2, yb, z, two); };
   if (code === 'o') return;
   if (code === 'q' || code === 'Q') { // 牆上開小窗：庫房、後檐；Q 為上下兩排
     infill(B, 'b', x0, x1, z, y0, y1, o); if (x1 - x0 < 1.8) return; const wl = o.wm || o.wf, c = (x0 + x1) / 2, w = Math.min(code === 'Q' ? 1.25 : 1.5, (x1 - x0) * .42) / 2, k = wl ? C(0xdedad0) : C(0xa8362a), f = z + .05, e = z + .13, H = y1 - y0, m = wl ? 'marble' : 'paint';
@@ -202,8 +206,9 @@ function infill(B, code, x0, x1, z, y0, y1, o) {
     const top = Math.min(y1, y0 + thr + Math.max(2.4, Math.min(H * .84, w * .92))), hasT = y1 - top > .45, yb = hasT ? top : y1 - .08;
     fr(x0, x1, y0, y0 + thr, .12); fr(x0, x1, yb, yb + .14); fr(x0, x0 + .12, y0, y1); fr(x1 - .12, x1, y0, y1);
     if (code === 'x') { // 開啟：四扇內折
-      const lw = (w - .24) / 4, u = uvOf('DOOR4'), du = (u[2] - u[0]) / 4; for (const [px, sg, k] of [[x0 + .14, 1, 0], [x0 + .14 + .07, 1, 1], [x1 - .14, -1, 3], [x1 - .14 - .07, -1, 2]]) { const a = [px, y0 + .02, z - .15], b = [px, y0 + .02, z - .15 - lw], uv = [u[0] + du * k, u[1], u[0] + du * (k + 1), u[3]]; B.quad('atlas', a, b, [b[0], yb, b[2]], [a[0], yb, a[2]], uv, WHITE, .4); B.quad('atlas', b, a, [a[0], yb, a[2]], [b[0], yb, b[2]], uv, WHITE, .4); if (GG.SC.leafD) { const hh = yb - a[1]; inst(B, 'leafD', a[0], a[1], a[2], [0, 0, -lw], [0, hh, 0], [1, 0, 0]); inst(B, 'leafD', b[0], b[1], b[2], [0, 0, lw], [0, hh, 0], [-1, 0, 0]); } }
-    } else face('DOOR4', x0 + .12, x1 - .12, y0 + thr, yb);
+      const lw = (w - .24) / 4, u = uvOf('DOOR4'), du = (u[2] - u[0]) / 4; for (const [px, sg, k] of [[x0 + .14, 1, 0], [x0 + .14 + .07, 1, 1], [x1 - .14, -1, 3], [x1 - .14 - .07, -1, 2]]) { const a = [px, y0 + .02, z - .15], b = [px, y0 + .02, z - .15 - lw], uv = [u[0] + du * k, u[1], u[0] + du * (k + 1), u[3]]; const pr = (c, d, uw) => { const P = [a[0], c, a[2]], Q = [b[0], c, b[2]], S = [b[0], d, b[2]], T = [a[0], d, a[2]]; B.quad('atlas', P, Q, S, T, uw, WHITE, .4); B.quad('atlas', Q, P, T, S, uw, WHITE, .4); };
+        if (o.major) pr(a[1], yb, uv); else { const h2 = yb - a[1], V = t => lerp(uv[1], uv[3], t); pr(a[1], a[1] + h2 * K0, [uv[0], uv[1], uv[2], V(K0)]); pr(a[1] + h2 * K0, a[1] + h2 * K1, uvOf('RUYI')); pr(a[1] + h2 * K1, yb, [uv[0], V(K1), uv[2], uv[3]]); } if (GG.SC.leafD) { const hh = yb - a[1]; inst(B, 'leafD', a[0], a[1], a[2], [0, 0, -lw], [0, hh, 0], [1, 0, 0]); inst(B, 'leafD', b[0], b[1], b[2], [0, 0, lw], [0, hh, 0], [-1, 0, 0]); } }
+    } else doors(x0 + .12, x1 - .12, y0 + thr, yb);
     if (hasT) face('TRANS', x0 + .12, x1 - .12, yb + .14, y1);
   } else if (o.rev && (code === 'g' || code === 'G')) { // 後檐的門：正面仍朝前
     B.push().move((x0 + x1) / 2, 0, z).rotY(Math.PI); infill(B, code, -w / 2, w / 2, 0, y0, y1, Object.assign({}, o, { rev: false })); B.pop();
@@ -234,7 +239,8 @@ function infill(B, code, x0, x1, z, y0, y1, o) {
     const sh = Math.min(1.05, H * .3), ys = y0 + sh, top = Math.min(y1, ys + Math.max(1.5, H * .52)), hasT = code !== 'z' && code !== 'Z' && code !== 'h' && y1 - top > .45, yb = hasT ? top : y1 - .06;
     if (o.major) face('SILL', x0, x1, y0, ys - .08); else { B.box('brick', x0, y0, z - .2, x1, ys - .08, z + .03, C(0xffffff), { f: 's', sky: sk }); if (two) B.box('brick', x0, y0, z - .24, x1, ys - .08, z - .1, C(0xffffff), { f: 'n', sky: .3 }); }
     fr(x0, x1, ys - .1, ys, .1); fr(x0, x1, yb, yb + .12); fr(x0, x0 + .1, ys, y1); fr(x1 - .1, x1, ys, y1);
-    face(code === 'z' ? 'WINZ' : code === 'Z' ? 'ZHI' : code === 'h' ? 'GRID' : code === 'k' ? 'BUNKER' : 'WIN4', x0 + .1, x1 - .1, ys, yb);
+    if (code === 'L') { const g = uvOf('DENG'), a = x0 + .1, c = x1 - .1, n = Math.max(2, Math.round((c - a) / .85)), yt = y1 - .06; for (let i = 0; i < n; i++) { const p = lerp(a, c, i / n), q = lerp(a, c, (i + 1) / n); B.quad('atlas', [p, ys, z], [q, ys, z], [q, yb, z], [p, yb, z], g, WHITE, [sk, sk, sk * .82, sk * .82]); if (two) B.quad('atlas', [q, ys, z - .1], [p, ys, z - .1], [p, yb, z - .1], [q, yb, z - .1], g, GG.mul(WHITE, .8), .34); } GG.leaves(B, 'leafL', n, a, c, ys, yb, z, two); }
+    else face(code === 'z' ? 'WINZ' : code === 'Z' ? 'ZHI' : code === 'h' ? 'GRID' : code === 'k' ? 'BUNKER' : 'WIN4', x0 + .1, x1 - .1, ys, yb);
     if (code === 'Z' || code === 'h') { const ld = B.lod; B.lod = 1; B.lastKey = ''; const W0 = x1 - x0 - .2, hh = yb - ys, fr2 = (a, b, c, d, t) => B.box('paint', a, c, z - .02, b, d, z + t, C(0x8a2519), { f: 'sewtb', sky: sk }); for (let k = 0; k <= 3; k++) { const x = x0 + .1 + W0 * k / 3, e = .055; fr2(x - e, x + e, ys, yb, .055); } if (code === 'Z') fr2(x0 + .1, x1 - .1, ys + hh * .47, ys + hh * .53, .05); fr2(x0 + .1, x1 - .1, ys, ys + .07, .05); fr2(x0 + .1, x1 - .1, yb - .07, yb, .05); B.lod = ld; B.lastKey = ''; } if (hasT) face('TRANS', x0 + .1, x1 - .1, yb + .12, y1);
   }
 }
@@ -320,7 +326,7 @@ GG.hall = function (B, s) {
   // 裝修
   const lite = s.lite && !s.inside, lod = v => { if (lite) { B.lod = v; B.lastKey = ''; } };
   lay('doors'); const codeAt = (str, i, k) => !str ? 'w' : str.length === 1 ? str : str.length === k ? str[i] : str[Math.min(i, k - 1 - i, str.length - 1)];
-  const y1 = h - bh, xa = around ? xs.filter(x => Math.abs(x) <= W / 2 - around + .3) : xs, two = !!(s.inside || s.open || s.two), wm = s.wall || null, of = { two, major, wm, wf: s.wf }, ofB = { two, major, wm, wf: s.wf, rev: true };
+  const y1 = h - bh, xa = around ? xs.filter(x => Math.abs(x) <= W / 2 - around + .3) : xs, two = !!(s.inside || s.open || s.two), wm = s.wall || null, lat = /L/.test(front + back + side), of = { two, major, wm, wf: s.wf, lat }, ofB = { two, major, wm, wf: s.wf, lat, rev: true };
   const run = (str, z, flip) => { const k = xa.length - 1; for (let i = 0; i < k; i++) { let a = xa[i], b = xa[i + 1]; const c = codeAt(str, i, k); if (c === 'o') continue; if (flip) { const t = -a; a = -b; b = t; } infill(B, c, a + r * .8, b - r * .8, z, 0, y1, flip ? ofB : of); if (two && c !== 'x' && c !== 'G') GG.solid(B, a, z - .25, b, z + .1, 0, h, 1); } };
   lod(1);
   if (s.front !== 'none') run(front, zP);
@@ -339,7 +345,7 @@ GG.hall = function (B, s) {
   const liftS = s.lift === undefined ? GG.eaveLift(major) : s.lift;
   const gapFn = (v, H, off, A, Z, flat, run) => { const c = s.c || .36, th = (s.ro && s.ro.th) || (major ? .42 : .32), li = flat ? 0 : liftS, y = off + H * GG.roofProf(v, c) - th * .55, Lc = GG.eaveLc(A, Z, ov), vL = GG.eaveVL(run, Lc); return q => Math.max(.03, y + li * GG.eaveCor(q, v, Lc, vL)); };
   const rollZ = Z => s.roof === 'rolls' ? (Z - ov) / ((s.ro && s.ro.n) || 3) + ov : Z;
-  const gapMain = (w, d) => { const Z = d / 2 + ov, Zr = rollZ(Z), H = s.rise, v = Math.min(ov / Zr, 1); const off = .28 + (s.ey || 0) - v * H * (1 - (s.c || .36)) * .92, sk = s.roof === 'skirt' && s.ro; if (sk && sk.d) return gapFn(Math.min(1, ov / sk.d), sk.H || H, off, w / 2 + ov, Z, false, sk.d); return gapFn(v, H, off, w / 2 + ov, Z, gab, Zr); };
+  const gapMain = (w, d) => { if (s.roof === 'none') return () => .05; const Z = d / 2 + ov, Zr = rollZ(Z), H = s.rise, v = Math.min(ov / Zr, 1); const off = .28 + (s.ey || 0) - v * H * (1 - (s.c || .36)) * .92, sk = s.roof === 'skirt' && s.ro; if (sk && sk.d) return gapFn(Math.min(1, ov / sk.d), sk.H || H, off, w / 2 + ov, Z, false, sk.d); return gapFn(v, H, off, w / 2 + ov, Z, gab, Zr); };
   const dblRun = s.dbl ? s.dbl.d + ov - .1 - (s.dbl.bal ? 0 : r * .9) : 0, gapLow = () => { const ins = s.dbl.d, run = dblRun, sH = s.dbl.sH || (ins + ov) * .5; return gapFn(ov / run, sH, .28 - ov * (sH / run) * .72, W / 2 + ov, D / 2 + ov, false, run); };
   entablature(B, W, D, h, { gap: s.dbl ? gapLow() : gapMain(W, D), bh, dg, beam: bType, xs, zs, major, two: porch > 0 || s.open || s.inside, queti: major && (porch || s.open) && s.queti !== false, quetiF: around || s.open ? null : [0], r, d3: s.d3 === undefined ? major || (dg >= .32 && !s.lite && !!GG.Q.join) : s.d3, dsp: s.dsp, flat: !s.dbl && gab, faces: shan ? [0, 1] : undefined });
   // 廊內金枋：門窗頂到廊頂之間的彩畫枋；少了它會從門頭望穿屋內
@@ -363,7 +369,8 @@ GG.hall = function (B, s) {
   const eaveAt = (ytop, z, H, c) => ytop + .28 - Math.min(ov / rollZ(z), 1) * H * (1 - c) * .92;
   const rp = Object.assign({ tile: s.tile, trim: s.trim, major, beasts: s.beasts, sp: s.sp, pitch: s.pitch, lift: s.lift, c: s.c, soffit: ov * .96, hw: s.hw, hh: s.hh, rh: s.rh, chi: s.roof === 'gable' ? s.chi : s.chiS, bare: s.bare, lite, full: major && s.d3 !== 0, ov, gov, eL: s.eL, eR: s.eR, gz: s.gz, sg: s.sg, tui: s.tui, R: s.R, bs: s.bs, tone: s.tone, age: s.age || GG.AGE[s.plaque || s.name0] }, s.ro || {});
   let topY;
-  if (s.dbl) { // 重檐
+  if (s.roof === 'none') topY = h + dg; // 廊樓下層，上接樓板
+  else if (s.dbl) { // 重檐
     const e = s.dbl, ins = e.d, W2 = W - ins * 2, D2 = D - ins * 2, y2 = h + dg, sH = e.sH || (ins + ov) * .5, run = dblRun, ye = y2 + .28 - ov * (sH / run) * .72; lay('roof1');
     GG.roof(B, Object.assign({}, rp, { type: 'skirt', A: W / 2 + ov, Z: D / 2 + ov, d: run, H: sH, y: ye, cornerChi: lite ? 0 : (s.hh || (major ? .62 : .36)) * 1.45, ro: null }));
     const yU = e.h, bh2 = e.bh || bh * .9, dg2 = e.dg || dg * 1.05, y3 = yU + dg2, xi = xs.filter(x => Math.abs(x) < W2 / 2 + .3), xs2 = e.n || xi.length < 3 ? GG.bays(W2, e.n || xs.length - 1) : xi.map(x => clamp(x, -W2 / 2, W2 / 2)); if (Math.abs(xs2[0] + W2 / 2) > .1) xs2[0] = -W2 / 2, xs2[xs2.length - 1] = W2 / 2; const zs2 = GG.bays(D2, Math.max(1, zs.length - 1 - (around ? 2 : 0)), .3);
