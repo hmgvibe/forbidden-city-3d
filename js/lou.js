@@ -60,20 +60,24 @@ E.yaolou = function (B, s) {
   B.pop();
 };
 
-/* 方亭四面出抱廈的下層：柱、額枋斗栱、門窗，與一圈折角同高的屋簷。p 抱廈半寬、c 方亭半寬、a 抱廈前沿 */
+/* 方亭四面出抱廈的下層：柱、額枋斗栱、門窗，與一圈折角同高的屋簷。p 抱廈半寬、c 方亭半寬、a 抱廈前沿（可給 [南,東,北,西]） */
 E.foldLow = function (B, q) {
-  const { p, c, a, h, bh, dg, r, ov, d, H, beam } = q, ra = q.ra || r, P = []; // 柱網折線：自南抱廈左前角起
-  for (const [ux, uz] of [[1, 0], [0, -1], [-1, 0], [0, 1]]) { const m = [-uz, ux]; for (const [s, t] of [[-p, a], [p, a], [p, c], [c, c], [c, p]]) P.push([ux * s + m[0] * t, uz * s + m[1] * t]); }
-  const lim = Math.min(a - c, c - p), R = { type: 'fold', P, A: p + ov, Z: a + ov, ov, d, H, y: q.y, Lc: lim * .9, vL: .8, tile: 'Y', lift: .22 * Math.min(1.8, lim), out: .1 * Math.min(1.8, lim), hw: q.hw, hh: q.hh, th: .34, beasts: 3, sp: .11 * Math.min(1.8, lim), bs: .14 * Math.min(1.8, lim), soffit: ov - .08, nu: 10, nv: 8, cornerChi: q.hh * 2.1, collar: q.collar }, gap = GG.eaveGap(R, h + dg, ov);
-  const ent = (w, dd, xs, zs, f, two) => GG.entablature(B, w, dd, h, { bh, dg, d3: q.d3 === undefined ? 1 : q.d3, dsp: dg * .98, beam, xs, zs, major: 0, r, faces: [0], two, gap }), o = { major: q.major, two: q.two };
-  for (let k = 0; k < 4; k++) { B.push().rotY(k * PI / 2);
+  const { p, c, h, bh, dg, r, ov, d, H } = q, aa = Array.isArray(q.a) ? q.a : [q.a, q.a, q.a, q.a], ra = q.ra || r, P = []; // 柱網折線：自南抱廈左前角起
+  [[1, 0], [0, -1], [-1, 0], [0, 1]].forEach(([ux, uz], k) => { const m = [-uz, ux], a = aa[k]; for (const [s, t] of [[-p, a], [p, a], [p, c], [c, c], [c, p]]) P.push([ux * s + m[0] * t, uz * s + m[1] * t]); });
+  const lim = Math.min(Math.min(...aa) - c, c - p), R = { type: 'fold', P, A: p + ov, Z: Math.max(...aa) + ov, ov, d, H, y: q.y, Lc: lim * .9, vL: .8, tile: 'Y', lift: .22 * Math.min(1.8, lim), out: .1 * Math.min(1.8, lim), hw: q.hw, hh: q.hh, th: .34, beasts: 3, sp: .11 * Math.min(1.8, lim), bs: .14 * Math.min(1.8, lim), soffit: ov - .08, nu: 10, nv: 8, cornerChi: q.hh * 2.1, collar: q.collar, pitch: q.pitch }, gap = GG.eaveGap(R, h + dg, ov), o = { major: q.major, two: q.two };
+  E.foldBand(B, Object.assign({}, q, { a: aa, gap }));
+  for (let k = 0; k < 4; k++) { const a = aa[k]; B.push().rotY(k * PI / 2);
     for (const s of [-p, p]) { GG.column(B, s, a, 0, h, ra, { bh }); GG.solid(B, s - .2, a - .2, s + .2, a + .2, 0, 3); } GG.column(B, c, c, 0, h, r, { bh });
-    B.push().move(0, 0, a / 2); ent(2 * p, a, [-p, p], [-a / 2, a / 2], 0, 1); B.pop();
-    // 抱廈兩側與方亭角上的短面
-    for (const s of [-1, 1]) { B.push().rotY(s * PI / 2).move(s * -(a + c) / 2, 0, p - (a - c) / 2); ent(a - c, a - c, [(c - a) / 2, (a - c) / 2], [0, 1]); B.pop(); B.push().move(s * (p + c) / 2, 0, c - (c - p) / 2); ent(c - p, c - p, [(p - c) / 2, (c - p) / 2], [0, 1]); B.pop(); }
-    if (!q.open) { GG.infill(B, 'd', -p + ra * .9, p - ra * .9, a, 0, h - bh, o); for (const s of [-1, 1]) { B.push().rotY(s * PI / 2); GG.infill(B, 'w', s > 0 ? -a + ra * .9 : c + .02, s > 0 ? -c - .02 : a - ra * .9, p, 0, h - bh, o); B.pop(); GG.infill(B, 'w', s > 0 ? p + .02 : -c + r * .9, s > 0 ? c - r * .9 : -p - .02, c, 0, h - bh, o); } }
+    if (!q.open) { const fc = q.front ? q.front[k] : 'd', W = (x0, x1, z, n) => q.win ? q.win(B, x0, x1, z, h - bh, n) : GG.infill(B, 'w', x0, x1, z, 0, h - bh, o); fc ? GG.infill(B, fc, -p + ra * .9, p - ra * .9, a, 0, h - bh, o) : W(-p + ra * .9, p - ra * .9, a, 4);
+      for (const s of [-1, 1]) { B.push().rotY(s * PI / 2); W(s > 0 ? -a + ra * .9 : c + .02, s > 0 ? -c - .02 : a - ra * .9, p, Math.max(1, Math.round((a - c) / 1.35))); B.pop(); W(s > 0 ? p + .02 : -c + r * .9, s > 0 ? c - r * .9 : -p - .02, c, 1); } }
     GG.solid(B, -p - .15, 0, p + .15, a + .1, 0, h - .1); GG.solid(B, -c, -c, c, c, 0, h - .1); B.pop(); }
   GG.roof(B, R);
+};
+/* 沿折角平面的一圈額枋斗栱：抱廈正面、抱廈兩側、方亭角上的短面 */
+E.foldBand = function (B, q) {
+  const { p, c, a: aa, h, bh, dg, r, beam, gap } = q, ent = (w, dd, xs, zs, f, two) => GG.entablature(B, w, dd, h, { bh, dg, d3: q.d3 === undefined ? 1 : q.d3, dsp: dg * .98, beam, xs, zs, major: 0, r, faces: [0], two, gap });
+  for (let k = 0; k < 4; k++) { const a = aa[k]; B.push().rotY(k * PI / 2); B.push().move(0, 0, a / 2); ent(2 * p, a, [-p, p], [-a / 2, a / 2], 0, 1); B.pop();
+    for (const s of [-1, 1]) { B.push().rotY(s * PI / 2).move(s * -(a + c) / 2, 0, p - (a - c) / 2); ent(a - c, a - c, [(c - a) / 2, (a - c) / 2], [0, 1]); B.pop(); B.push().move(s * (p + c) / 2, 0, c - (c - p) / 2); ent(c - p, c - p, [(p - c) / 2, (c - p) / 2], [0, 1]); B.pop(); } B.pop(); }
 };
 /* 萬春亭、千秋亭：方亭四面出抱廈，十字折角平面。下檐一圈折角同高，圍脊以上收作圓亭，圓攢尖頂，彩色琉璃寶頂上承華蓋（照萬春亭照片） */
 E.foldPavilion = function (B, x, z, name) {

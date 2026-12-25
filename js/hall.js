@@ -321,7 +321,7 @@ GG.hall = function (B, s) {
   if (s.inside || s.open) { lay('base'); B.quad(s.open && !s.inside && GG.M.dfloor ? 'dfloor' : 'floor', [-W / 2, .012, D / 2], [W / 2, .012, D / 2], [W / 2, .012, -D / 2], [-W / 2, .012, -D / 2], [0, 0, W, D], WHITE, s.open ? [.6, .6, .6, .6] : [.62, .62, .42, .42]); }
   const gab = s.roof === 'gable' || s.roof === 'juanpeng' || s.roof === 'rolls' && !(s.ro && s.ro.xie), front = s.front || (major ? 'wwd' : 'wd'), back = s.back || 'b', side = s.side || 'b', shan = gab && !s.dbl && !around && !s.xuan && /^[bsr]$/.test(side), gov = s.gov === undefined ? (shan ? Math.max(.34, r + .22) : .34) : s.gov, sw = shan ? Math.max(.12, Math.min(r + .07, gov - .06)) : .12, hx = (around ? W / 2 - around : W / 2);
   // 柱
-  lay('cols'); const zP = D / 2 - porch, zB = -D / 2 + porchB, cu = new Set(), put = (x, z, hh, sky, bb) => { const k = x.toFixed(1) + ',' + z.toFixed(1); if (cu.has(k)) return; cu.add(k); if (shan && Math.abs(Math.abs(x) - W / 2) < .02 && Math.abs(z) < D / 2 - .1) x -= Math.sign(x) * Math.max(0, r * 1.04 + .015 - sw); /* 山牆內的柱不外露 */ column(B, x, z, 0, hh, r, { major, bh: bb, sky, lite: s.lite, col: s.col, nb: s.nb }); if (s.inside || s.open || Math.abs(z) > D / 2 - .1 && (z > 0 ? porch : porchB)) GG.solid(B, x - r, z - r, x + r, z + r, 0, 3); };
+  lay('cols'); const zP = D / 2 - porch, zB = -D / 2 + porchB, cu = new Set(), put = (x, z, hh, sky, bb) => { const k = x.toFixed(1) + ',' + z.toFixed(1); if (cu.has(k)) return; cu.add(k); if (shan && Math.abs(Math.abs(x) - W / 2) < .02) x -= Math.sign(x) * Math.max(0, r * 1.04 + .015 - sw); /* 山牆內的柱不外露 */ column(B, x, z, 0, hh, r, { major, bh: bb, sky, lite: s.lite, col: s.col, nb: s.nb }); if (s.inside || s.open || Math.abs(z) > D / 2 - .1 && (z > 0 ? porch : porchB)) GG.solid(B, x - r, z - r, x + r, z + r, 0, 3); };
   if (s.columns !== false) {
     for (const x of xs) { put(x, D / 2, h, .85, bh); put(x, -D / 2, h, .85, bh); }
     if (around || s.open || s.sideCols) for (const z of zs) { put(-W / 2, z, h, .85, bh); put(W / 2, z, h, .85, bh); }
@@ -382,10 +382,10 @@ GG.hall = function (B, s) {
   // 屋面
   const eaveAt = (ytop, z, H, c) => ytop + .28 - Math.min(ov / rollZ(z), 1) * H * (1 - c) * .92;
   const rp = Object.assign({ tile: s.tile, trim: s.trim, major, beasts: s.beasts, sp: s.sp, pitch: s.pitch, lift: s.lift, c: s.c, soffit: ov * .96, hw: s.hw, hh: s.hh, rh: s.rh, chi: s.roof === 'gable' ? s.chi : s.chiS, bare: s.bare, lite, full: major && s.d3 !== 0, ov, gov, eL: s.eL, eR: s.eR, gz: s.gz, sg: s.sg, tui: s.tui, R: s.R, bs: s.bs, tone: s.tone, age: s.age || GG.AGE[s.plaque || s.name0] }, s.ro || {});
-  let topY;
+  let topY, dT = 0;
   if (s.roof === 'none') topY = h + dg; // 廊樓下層，上接樓板
   else if (s.dbl) { // 重檐
-    const e = s.dbl, ins = e.d, W2 = W - ins * 2, D2 = D - ins * 2, y2 = h + dg, sH = e.sH || (ins + ov) * .5, run = dblRun, ye = y2 + .28 - ov * (sH / run) * .72; lay('roof1');
+    const e = s.dbl, ins = e.d, W2 = W - ins * 2, D2 = D - ins * 2, y2 = h + dg, sH = e.sH || (ins + ov) * .5, run = dblRun, ye = y2 + .28 - ov * (sH / run) * .72; dT = ye + sH; lay('roof1');
     GG.roof(B, Object.assign({}, rp, { type: 'skirt', A: W / 2 + ov, Z: D / 2 + ov, d: run, H: sH, y: ye, cornerChi: lite ? 0 : (s.hh || (major ? .62 : .36)) * 1.45, ro: null }));
     const yU = e.h, bh2 = e.bh || bh * .9, dg2 = e.dg || dg * 1.05, y3 = yU + dg2, xi = xs.filter(x => Math.abs(x) < W2 / 2 + .3), xs2 = e.n || xi.length < 3 ? GG.bays(W2, e.n || xs.length - 1) : xi.map(x => clamp(x, -W2 / 2, W2 / 2)); if (Math.abs(xs2[0] + W2 / 2) > .1) xs2[0] = -W2 / 2, xs2[xs2.length - 1] = W2 / 2; const zs2 = GG.bays(D2, Math.max(1, zs.length - 1 - (around ? 2 : 0)), .3);
     lay('body2'); // 上層檐下牆帶
@@ -420,13 +420,17 @@ GG.hall = function (B, s) {
   // 匾
   if (s.plaque && s.open && !s.dbl && /G/.test(back)) { // 宮門的匾掛在門扇上方的走馬板前
     const ph = Math.min(s.ps || 1.2, y1 * .30), top = Math.min(y1, Math.max(3, y1 * .82)); lay('beams'); GG.plaque(B, s.plaque, 0, Math.min(top + .04, y1 - ph * .72), zB + .30, ph, .16);
-  } else if (s.plaque) { const yt = s.dbl ? s.dbl.h : h, dgt = s.dbl ? s.dbl.dg || dg * 1.05 : dg, ph = s.ps || (major ? 2.1 : 1.2), z = (s.dbl ? D / 2 - s.dbl.d : D / 2) + (s.pz || ph * .17 + .42); const bT = s.dbl ? s.dbl.bh || bh * .9 : bh; lay('beams'); GG.plaque(B, s.plaque, 0, Math.min(yt + dgt * .62 - ph, yt - bT + ph * .10), z, ph, .30); }
+  } else if (s.plaque) { const yt = s.dbl ? s.dbl.h : h, dgt = s.dbl ? s.dbl.dg || dg * 1.05 : dg, zc = s.dbl ? D / 2 - s.dbl.d : D / 2, bT = s.dbl ? s.dbl.bh || bh * .9 : bh; let ph = s.ps || (major ? 2.1 : 1.2), z = zc + (s.pz || ph * .17 + .42), y = Math.min(yt + dgt * .62 - ph, yt - bT + ph * .10);
+    if (s.roof !== 'none') { // 匾頂要低過檐口椽頭，不然平視、俯視時被瓦檐遮去上半
+      const d2 = !!s.dbl, eb = topY - s.rise - (major ? .42 : .32) * 1.3 - .05 + (d2 ? (zc + ov - z) * .16 : 0), lo = d2 ? dT - .02 : h < 2.9 ? 1.35 : 2.05; if (eb - ph * .9 < lo) ph = Math.max(ph * .77, Math.min(ph, (eb - lo) / .9)); y = Math.min(y, eb - ph * .9); if (d2) y = Math.max(y, dT - .2); if (GG.PLOG) GG.PLOG.push([s.plaque, +ph.toFixed(2), +y.toFixed(2), +eb.toFixed(2), +lo.toFixed(2), +h.toFixed(2)]); }
+    lay('beams'); GG.plaque(B, s.plaque, 0, y, z, ph, .30); }
   if (s.lanterns !== false && major && (porch || s.open)) { const k = xa.length - 1; for (let i = 0; i < k; i++) if (Math.abs(i - (k - 1) / 2) <= (k > 5 ? 2 : 1) && !(s.inside && i === (k - 1) / 2)) GG.lantern(B, (xa[i] + xa[i + 1]) / 2, y1 - .7, D / 2 - (porch ? porch * .5 : .6), 1.15); }
   B.layer = L; B.lastKey = ''; B.pop();
   return { topY: topY + y0 };
 };
-/* 匾額：直匾懸於檐下，略前傾 */
-GG.plaque = function (B, text, x, y, z, h, tilt, horiz) { const m = B.matrix4().multiply(new THREE.Matrix4().makeTranslation(x, y + h / 2, z)).multiply(new THREE.Matrix4().makeRotationX(tilt || 0)); GG.dynPlaques.push({ text, m, h, horiz, layer: B.layer }); };
+/* 匾額：直匾懸於檐下，略前傾。園林裡多用橫匾：d 橫式斗匾，k 黑漆金字，w 粉地墨字 */
+const HP = {}; for (const [k, l] of [['d', '養性齋 位育齋 吉雲樓'], ['k', '古華軒 遂初堂 萃賞樓 延趣樓 閱是樓 玉粹軒 禊賞亭 竹香館 碧琳館 扮戲樓 靜心齋 快雪堂 澂觀堂 浴蘭軒 漪瀾堂 道寧齋 晴欄花韻 雙虹榭 攬翠軒 慶霄樓 沁泉廊 水雲榭 靜憩軒 慧日亭 滌靄亭 引勝亭 春藕齋 豐澤園 迎薰亭 倚晴樓 分涼閣 雲光樓'], ['w', '三友軒 麗景軒 碧螺亭']]) for (const n of l.split(' ')) HP[n] = k;
+GG.plaque = function (B, text, x, y, z, h, tilt, horiz) { const hk = horiz === undefined && HP[text]; if (hk) { const q = h * (hk === 'd' ? .74 : .60); y += h - q - h * .06; h = q; horiz = hk; } const m = B.matrix4().multiply(new THREE.Matrix4().makeTranslation(x, y + h / 2, z)).multiply(new THREE.Matrix4().makeRotationX(tilt || 0)); GG.dynPlaques.push({ text, m, h, horiz, layer: B.layer }); };
 GG.lampPos = [];
 GG.lantern = function (B, x, y, z, s) { s = s || 1; inst(B, 'lantern', x, y, z, [s, 0, 0], [0, s, 0], [0, 0, s]); const p = B.world(x, y - .3, z); GG.lampPos.push([p[0], p[1], p[2], 1]); };
 })();

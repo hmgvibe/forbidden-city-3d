@@ -159,12 +159,14 @@ GG.fort = function (B, rects, H, o) {
 GG.tunnel = function (B, cx, w, hs, z0, z1, k0, k1, col) { const P = archPts(cx, w, hs); let L = 0; for (let i = 0; i < P.length - 1; i++) { const p = P[i], q = P[i + 1], l = Math.hypot(q[0] - p[0], q[1] - p[1]), z = (v, t) => lerp(z1 - k1 * v[1], z0 + k0 * v[1], t), s = t => .32 + .5 * Math.pow(Math.abs(t - .5) * 2, 2.4), n = 6; for (let j = 0; j < n; j++) { const a = j / n, b = (j + 1) / n; B.quad('brick', [p[0], p[1], z(p, a)], [p[0], p[1], z(p, b)], [q[0], q[1], z(q, b)], [q[0], q[1], z(q, a)], [-z(p, a), L, -z(p, b), L + l], C(col || 0xd8d4cc), [s(a), s(b), s(b), s(a)]); } L += l; } };
 /* 城牆：axis 'x'|'z'，自 a0 至 a1，中線 c，外側方向 out=±1 */
 /* 城牆位置（衛星圖量得，已扣拍攝傾角）：南北兩面相對中軸微斜 k，東西兩面近於正 */
-const WL = GG.WALL = { W: -375.1, E: 371.2, N: -568, S: 388.9, k: -.009 }; GG.wallZ = (side, x) => WL[side] + WL.k * x;
+GG.TOWERS = [[-1, -1, -366.1, -556.4], [1, -1, 365, -562.8], [-1, 1, -367.3, 387], [1, 1, 365.3, 380]]; // 角樓：外角方位與樓心
+const WL = GG.WALL = { W: -374, E: 371, N: -568, S: 388.9, k: -.009 }; GG.wallZ = (side, x) => WL[side] + WL.k * x;
 GG.cityWall = function (B, ax, a0, a1, c, out, o) {
   o = o || {}; const sk = ax === 'x' ? WL.k : 0, e0 = o.e0 || 0, e1 = o.e1 || 0, c0 = c; a0 -= e0; a1 += e1; c = p => c0 + sk * p;
   const H = 9.9, L = a1 - a0, k = Math.ceil(L / 48), br = C(0xe2ded6), tl = Math.atan(sk);
   for (let i = 0; i < k; i++) { const p = lerp(a0, a1, (i + .5) / k), l = L / k, x = ax === 'x' ? p : c0, z = ax === 'x' ? c(p) : p; B.begin(x, z); B.push().move(x, 0, z).rotY(ax === 'x' ? (out > 0 ? 0 : Math.PI) - tl : (out > 0 ? Math.PI / 2 : -Math.PI / 2)); const X = l / 2 / Math.cos(tl), u = i * l;
     B.quad('brick', [-X, 0, 4.31], [X, 0, 4.31], [X, H, 3.33], [-X, H, 3.33], [u, 0, u + l, H], br); B.quad('brick', [X, 0, -4.31], [-X, 0, -4.31], [-X, H, -3.33], [X, H, -3.33], [u, 0, u + l, H], br); B.quad('slab', [-X, H, 3.33], [X, H, 3.33], [X, H, -3.33], [-X, H, -3.33], [u, 0, u + l, 6.66], C(0xb9b5ab));
+    if (!i || i === k - 1) { B.quad('brick', [-X, 0, -4.31], [-X, 0, 4.31], [-X, H, 3.33], [-X, H, -3.33], [0, 0, 8.6, H], br); B.quad('brick', [X, 0, 4.31], [X, 0, -4.31], [X, H, -3.33], [X, H, 3.33], [0, 0, 8.6, H], br); } // 牆端與墩臺錯開少許，封口免得露縫
     GG.floor(B, -X, -3.3, X, 3.3, H); GG.solid(B, -X, -4, X, 4, 0, H - .06); GG.occlude(B, -X, -3.33, X, 3.33, 0, H); B.pop(); }
   const s = out, p0 = a0, p1 = a1, A = (o, u, v) => ax === 'x' ? [u, c(u) + o, v, c(v) + o] : [c0 + o, u, c0 + o, v]; GG.parapet(B, ...A(3.1 * s, p0, p1), H, { merlon: 1, h: .82 });
   let cur = p0; for (const g of (o.gaps || []).slice().sort((a, b) => a[0] - b[0]).concat([[p1, p1]])) { if (g[0] - cur > .5) GG.parapet(B, ...A(-3.1 * s, cur, g[0]), H, { h: .85 }); cur = g[1]; if (g[1] > g[0] && !g[2]) { // 馬道頂平臺
