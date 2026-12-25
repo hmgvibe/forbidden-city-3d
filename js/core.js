@@ -165,11 +165,11 @@ class Builder {
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2];
     let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
     if (nx * nx + ny * ny + nz * nz < 1e-12) { const wx = c[0] - a[0], wy = c[1] - a[1], wz = c[2] - a[2]; nx = uy * wz - uz * wy; ny = uz * wx - ux * wz; nz = ux * wy - uy * wx; }
-    const s = sky === undefined ? this.sky : sky, S = Array.isArray(s) ? s : [s, s, s, s];
-    const i = this.vert(k, a[0], a[1], a[2], nx, ny, nz, uv[0], uv[1], col, S[0]);
-    this.vert(k, b[0], b[1], b[2], nx, ny, nz, uv[2], uv[1], col, S[1]);
-    this.vert(k, c[0], c[1], c[2], nx, ny, nz, uv[2], uv[3], col, S[2]);
-    this.vert(k, d[0], d[1], d[2], nx, ny, nz, uv[0], uv[3], col, S[3]);
+    const s = sky === undefined ? this.sky : sky, S = Array.isArray(s) ? s : [s, s, s, s], q = uv.length > 4; // uv 後四數：各角自帶的 v，梯形牆面用
+    const i = this.vert(k, a[0], a[1], a[2], nx, ny, nz, uv[0], q ? uv[4] : uv[1], col, S[0]);
+    this.vert(k, b[0], b[1], b[2], nx, ny, nz, uv[2], q ? uv[5] : uv[1], col, S[1]);
+    this.vert(k, c[0], c[1], c[2], nx, ny, nz, uv[2], q ? uv[6] : uv[3], col, S[2]);
+    this.vert(k, d[0], d[1], d[2], nx, ny, nz, uv[0], q ? uv[7] : uv[3], col, S[3]);
     this.tri(k, i, i + 1, i + 2); this.tri(k, i, i + 2, i + 3);
   }
   /* 立方體，faces：字串含 t b n s e w（s=+z 前） */

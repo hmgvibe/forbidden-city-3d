@@ -149,6 +149,7 @@ const prevF = GG.furnish; GG.furnish = function (B, W0) {
   // 頤和軒：甬路兩側亭式香爐四座，階前石座一對
   { const h = N['頤和軒'], X = h.x, z0 = -460.1; for (const s of [-1, 1]) { tingding(B, X + s * 4.0, 0, z0 + 5.6, .96); tingding(B, X + s * 8.2, 0, z0 + 5.0, .96); stand(B, X + s * 2.35, 0, z0 + 1.9); } }
   // 樂壽堂：檐前石座一列，月臺前亭式香爐與銅缸各一對
+  tingding(B, -212, 0, -379.5, 1.1); tingding(B, 201.7, 0, -430.5, 1.05); // 寶華殿、天穹寶殿院中甬路正中
   { const h = N['樂壽堂'], z0 = h.z + h.D / 2 + 1.1; for (const s of [-1, 1]) { for (const d of [5.4, 9.6, 14.2]) stand(B, h.x + s * d, 0, z0 + 1.7); tingding(B, h.x + s * 5.2, 0, z0 + 6.2, .96); GG.furn.vat(B, h.x + s * 11.5, 0, z0 + 7.4, 0, .92); } }
   // 延春閣：踏跺兩側銅爐
   { const h = N['延春閣'], z0 = h.z + h.D / 2 + 1.3; for (const s of [-1, 1]) at(B, h.x + s * 4.2, 0, z0 + 1.9, 0, () => { drumSeat(B, .86, .50); B.push().move(0, .5, 0); const c = C(0x55544a); GG.cast(B, 'dingleg', 0, 0, 0, .92, 0x6e6c5c); B.lathe('bronze', 0, .22, 0, [[0, 0], [.30, .04], [.52, .18], [.58, .34], [.50, .50], [.46, .56], [.60, .62], [.60, .69], [.44, .69], [.42, .52], [0, .50]], 32, c); GG.cast(B, 'dingear', 0, .86, 0, 1.05, 0x6e6c5c); B.pop(); }); for (const s of [-1, 1]) GG.solidAt(h.x + s * 4.2, 0, z0 + 1.9, .7, .7, 1.8); }

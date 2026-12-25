@@ -4,7 +4,7 @@
 'use strict';
 const GG = window.GG, C = GG.C, clamp = GG.clamp, lerp = GG.lerp, PI = Math.PI;
 /* Y 黃 G 綠 B 藍 N 寶藍 K 黑 P 紫 C 孔雀藍 E 翡翠 X 灰 GD 鎏金 */
-const TILE = { Y: 0xd79243, G: 0x42684e, B: 0x2a62a8, N: 0x2a3f92, K: 0x3a3e42, P: 0x5a3f86, C: 0x3a97a2, E: 0x2f9478, T: 0x4c9896, V: 0x716878, X: 0x8d9094, GD: 0xe4b75a, R: 0x9c2c22 };
+const TILE = { Y: 0xd79243, G: 0x42684e, B: 0x2a62a8, N: 0x2a3f92, K: 0x3a3e42, P: 0x553c66, C: 0x3a97a2, E: 0x2f9478, T: 0x4c9896, V: 0x716878, X: 0x8d9094, GD: 0xe4b75a, R: 0x9c2c22 };
 GG.TILE = TILE;
 const prof = (v, c) => v * (1 - c) + c * v * v;
 GG.roofProf = prof;

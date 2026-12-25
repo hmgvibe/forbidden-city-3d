@@ -155,6 +155,19 @@ E.guardCorner = function (B, e) {
   const hd = D / 2; for (const s of [-1, 1]) { seat(X + s * hd, dz, PI / 2, w1, 5); seat(dx, Z + s * hd, 0, w2, 5); } seat(X, dz + w1 / 2, 0, D, 2); seat(dx - e * w2 / 2, Z, PI / 2, D, 2); seat(X + e * hd, Z, PI / 2, D, 2); seat(X, Z - hd, 0, D, 2);
   B.begin(X, Z); B.push().move(X - e * hd, 0, dz + w1 * .2).rotY(-e * PI / 2); GG.stairs(B, 0, 1.0, 2.2, y, {}); B.pop();
 };
+/* 禊賞亭：坐西面東，主亭四角攢尖，前出歇山抱廈；抱廈地面鑿流杯渠，盤曲左右對稱，三面白石欄板（照官方照片，亭心取自衛星影像） */
+E.xishang = function (B) {
+  const X = 240.9, Z = -373, green = 0x24523c, s = { x: X, z: Z, face: 'e', W: 6.6, D: 6.6, n: 3, m: 3, h: 3.3, base: .5, be: .65, dg: 0, ov: 1.0, r: .14, col: green, roof: 'cuanjian', rise: 3.5, open: 1, front: 'none', back: 'b', side: 'none', beam: 'SU', tile: 'Y', trim: 'G', beasts: 3, sp: .2, stairs: [], lanterns: false, plaque: '', ro: { fin: 1.5 } }; GG.hall(B, s);
+  const pw = 4.8, pd = 4.4; E.porch(B, s, { n: 1, W: pw, D: pd, ov: .95, steps: [['s', 0, 1.8, {}]], o: { base: .36, be: .7, roof: 'juanxie', rise: 2.3, plaque: '禊賞亭', ps: .85, tile: 'Y', trim: 'G', col: green, chiS: .7 } });
+  const cx = X + 3.3 + pd / 2, y0 = .36, y1 = .5, hw = pw / 2 + .7, hd = pd / 2; B.begin(cx, Z); B.push().move(cx, 0, Z).rotY(PI / 2); // 局部 +z 朝東
+  const P = [[0, 1.75], [.36, 1.36], [.8, 1.26], [1.14, 1.52], [1.0, 1.98], [.5, 2.2], [.36, 2.7], [.6, 3.25], [1.2, 3.52], [1.74, 3.22], [1.72, 2.66], [1.45, 2.28], [1.62, 1.82], [1.74, 1.3], [1.5, .88], [.95, .7], [.4, .76]], full = P.slice(1).reverse().map(q => [-q[0], q[1]]).concat(P).map(q => new THREE.Vector3(q[0] * 1.12, 0, hd + .15 - q[1] * 1.06));
+  const cv = new THREE.CatmullRomCurve3(full, false, 'centripetal'), N = 150, L = [], R = [], wd = t => .1 + .035 * Math.sin(t * PI * 9) ** 2; for (let i = 0; i <= N; i++) { const t = i / N, c = cv.getPoint(t), d = cv.getTangent(t), l = Math.hypot(d.x, d.z) || 1, w = wd(t); L.push([c.x - d.z / l * w, c.z + d.x / l * w]); R.push([c.x + d.z / l * w, c.z - d.x / l * w]); }
+  const hole = L.concat(R.reverse()), m = C(0xe9e5da), zf = hd + .62, zb = -hd - .3; B.box('marble', -hw + .02, y0, zb, hw - .02, y1 - .002, zf, m, { f: 'nsew' }); B.poly('slab', [[-hw + .02, zb], [hw - .02, zb], [hw - .02, zf], [-hw + .02, zf]], [hole], y1, C(0xf2eee2), .45, .82); GG.floor(B, -hw, zb, hw, zf, y1);
+  B.quad('glaze', [-2.2, y0 + .055, 2.0], [2.2, y0 + .055, 2.0], [2.2, y0 + .055, -2.0], [-2.2, y0 + .055, -2.0], [0, 0, .1, .1], C(0x1c3034)); { const q = hole, n = q.length, dk = C(0xa49f92); for (let i = 0; i < n; i++) { const a = q[i], b = q[(i + 1) % n]; B.quad('marble', [a[0], y0 + .04, a[1]], [b[0], y0 + .04, b[1]], [b[0], y1, b[1]], [a[0], y1, a[1]], [0, 0, .1, .1], dk); B.quad('marble', [b[0], y0 + .04, b[1]], [a[0], y0 + .04, a[1]], [a[0], y1, a[1]], [b[0], y1, b[1]], [0, 0, .1, .1], dk); } }
+  const o = { chi: false, sp: 1.55, h: .7 }, e = hw - .22, f = zf - .2; GG.rail(B, [[-1.05, f], [-e, f], [-e, -hd - .3]], y1, o); GG.rail(B, [[e, -hd - .3], [e, f], [1.05, f]], y1, o); B.pop();
+  B.push().move(X, 0, Z).rotY(PI / 2); { const w = 3.3 + .45, fz = 3.3 + .45; for (const k of [-1, 1]) GG.rail(B, k < 0 ? [[-w, -fz], [-w, fz], [-e - .1, fz]] : [[e + .1, fz], [w, fz], [w, -fz]], y1, o); for (const k of [-1, 1]) { B.push().rotY(k * PI / 2); for (const [a, b] of [[-3.1, -1.2], [-1.0, 1.0], [1.2, 3.1]]) E.meizi(B, a, b, y1 + 2.95, 3.3, .42); B.pop(); } } B.pop();
+  B.push().move(cx, 0, Z).rotY(PI / 2); E.meizi(B, -pw / 2 + .2, pw / 2 - .2, y1 + 2.8, hd, .42); for (const k of [-1, 1]) { B.push().rotY(k * PI / 2); E.meizi(B, -hd + .2, hd - .2, y1 + 2.8, pw / 2, .42); B.pop(); } B.pop();
+};
 E.annex = function (B) {
   E.jingqi(B); E.xiangyun(B); for (const e of [-1, 1]) E.guardCorner(B, e);
   E.lodge(B, { x: -237.5, z: -502.9, tile: 'G', trim: 'Y', name: '碧琳館', seed: 11, lamp: 1 }); E.lodge(B, { x: 237.5, z: -500.2, tile: 'Y', trim: 'G', name: '竹香館', seed: 23, lamp: 2 });
