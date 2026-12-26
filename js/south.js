@@ -53,26 +53,6 @@ E.sanque = function (B, o) {
   if (o.plaque) GG.plaqueOn(B, o.plaque, 1.3, h - .05, { yb: h, yt: h + fr, zf: Z + .04, zw: Z, dg }); B.pop(); GG.occupy(o.x, o.z, o.rot ? o.d + 6 : o.w + 4, o.rot ? o.w + 4 : o.d + 6);
 };
 
-/* ---------- 華表 ---------- */
-E.huabiao = function (B, x, z, face) {
-  const m = C(0xeeeae0), md = C(0xdcd6c8); B.begin(x, z); B.push().move(x, 0, z);
-  B.push().move(0, 0, 0); GG.platform(B, 4.6, 4.6, .42, { phys: false }); B.pop(); GG.solid(B, -2.3, -2.3, 2.3, 2.3, 0, 1.5);
-  for (const s of [0, 1, 2, 3]) { B.push().rotY(s * PI / 2); GG.rail(B, [[-2.1, 2.1], [2.1, 2.1]], .42, { side: -1, sp: 1.4, skip1: true, h: .9 }); B.pop(); }
-  B.push().move(0, .42, 0); // 八角須彌座
-  B.lathe('marble', 0, 0, 0, [[1.18, 0], [1.18, .16], [1.05, .22], [.96, .40], [.90, .44], [.90, .82], [.97, .88], [1.08, 1.02], [1.10, 1.18], [.70, 1.20]], 8, m);
-  const y0 = 1.18, y1 = 8.7, r0 = .56, r1 = .47, rad = y => lerp(r0, r1, (y - y0) / (y1 - y0)); B.lathe('marble', 0, 0, 0, [[.68, y0], [.70, y0 + .14], [r0 + .02, y0 + .26], [r0, y0 + .30], [r1, y1], [r1 + .05, y1 + .06]], 20, m);
-  /* 盤龍：繞柱兩匝半 */
-  const pts = []; for (let i = 0; i <= 64; i++) { const t = i / 64, a = t * PI * 5 + .6, y = lerp(y0 + .7, y1 - 1.3, t), r = rad(y) + .03; pts.push([Math.cos(a) * r, y + Math.sin(t * 26) * .06, Math.sin(a) * r]); }
-  const tube = (P, R, seg) => { for (let i = 0; i < P.length - 1; i++) { const a = P[i], b = P[i + 1], ra = R(i / (P.length - 1)), rb = R((i + 1) / (P.length - 1)), na = [a[0], 0, a[2]], nb = [b[0], 0, b[2]], u = v => { const l = Math.hypot(v[0], v[2]) || 1; return [v[0] / l, 0, v[2] / l]; }, A = u(na), N = u(nb); for (let k = 0; k < seg; k++) { const p = -PI * .55 + PI * 1.1 * k / seg, q = -PI * .55 + PI * 1.1 * (k + 1) / seg, at = (o, n, r, v) => [o[0] + n[0] * Math.cos(v) * r, o[1] + Math.sin(v) * r, o[2] + n[2] * Math.cos(v) * r]; B.quad('marble', at(b, N, rb, p), at(a, A, ra, p), at(a, A, ra, q), at(b, N, rb, q), [0, 0, .2, .2], md, .86); } } };
-  tube(pts, t => .13 * Math.min(1, t * 6 + .25) * (t > .93 ? 1.1 : 1), 5);
-  { const e = pts[64], a = Math.atan2(e[2], e[0]); B.ball('marble', Math.cos(a) * (r1 + .14), e[1] + .16, Math.sin(a) * (r1 + .14), .22, .20, .22, m, 9, 7); near(B, () => { for (const s of [-1, 1]) B.ball('marble', Math.cos(a + s * .28) * (r1 + .2), e[1] + .36, Math.sin(a + s * .28) * (r1 + .2), .05, .12, .05, md, 6, 5); for (const k of [10, 24, 38, 52]) { const p = pts[k], v = Math.atan2(p[2], p[0]); for (const s of [-1, 1]) B.ball('marble', Math.cos(v + s * .26) * (rad(p[1]) + .03), p[1] + s * .20, Math.sin(v + s * .26) * (rad(p[1]) + .03), .10, .08, .10, md, 6, 5); } for (let k = 0; k < 26; k++) { const v = k * 2.4, y = lerp(y0 + .5, y1 - .4, (k + .5) / 26), r = rad(y) + .012; B.ball('marble', Math.cos(v) * r, y, Math.sin(v) * r, .15, .07, .15, md, 7, 5); } }); }
-  /* 雲板：橫貫柱身，一大一小 */
-  { const y = y1 - .62, O = [[-1.15, -.10], [-.9, -.26], [-.5, -.20], [.5, -.24], [1.0, -.30], [1.55, -.20], [1.95, .04], [2.02, .30], [1.75, .52], [1.42, .44], [1.2, .62], [.86, .50], [.5, .34], [-.5, .32], [-.8, .42], [-1.1, .30], [-1.24, .1]]; B.push().move(0, y, 0); B.extrude('marble', O, .18, m, { bevel: .025 }); B.pop(); near(B, () => { for (const [a, b, r] of [[1.35, .16, .20], [.9, .08, .15], [-.86, .06, .15]]) for (const s of [-1, 1]) B.ball('marble', a, y + b, s * .09, r, r, .05, md, 9, 6); }); }
-  B.lathe('marble', 0, 0, 0, [[r1 + .05, y1 + .06], [.62, y1 + .16], [.80, y1 + .30], [.86, y1 + .42], [.80, y1 + .54], [.62, y1 + .60], [.62, y1 + .66], [.78, y1 + .80], [.80, y1 + .90], [0, y1 + .92]], 16, m); // 承露盤
-  { B.push().move(0, y1 + .90, 0).rotY(face || 0); const b = (a, y, c, rx, ry, rz) => B.ball('marble', a, y, c, rx, ry, rz, m, 9, 7); b(0, .26, -.16, .26, .28, .32); b(0, .52, .02, .20, .30, .20); for (const s of [-1, 1]) { b(s * .15, .24, .18, .06, .26, .07); b(s * .22, .16, -.18, .09, .16, .20); } b(0, .86, .12, .17, .16, .20); b(0, .93, .28, .11, .08, .13); b(0, .80, .27, .09, .05, .11); for (const s of [-1, 1]) { b(s * .13, 1.0, .02, .04, .09, .05); b(s * .10, .70, -.10, .10, .16, .09); } b(0, .44, -.44, .07, .24, .07); B.pop(); } // 望天犼
-  B.pop(); B.pop(); GG.occupy(x, z, 7, 7);
-};
-
 /* 石獅：高座漢白玉獅，朝 +z（rot=0） */
 function lion(B, x, z, rot, female, s) { B.begin(x, z); B.push().move(x, 0, z).rotY(rot || 0).scale(s, s, s); GG.xumi(B, .98, 1.42, 1.30, .22); B.box('marble', -.74, 1.30, -1.18, .74, 1.44, 1.22, C(0xe2ddd0), { f: 'nsewt' }); GG.cast(B, (female ? 'lionF' : 'lionM') + 's', 0, 1.42, -.02, 1, 0xdcd7ca); B.pop(); GG.solidAt(x, 0, z, 1.1 * s, 1.55 * s, 4 * s); GG.occupy(x, z, 3.4 * s, 4 * s); }
 
