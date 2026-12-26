@@ -131,7 +131,7 @@ E.xiangyun = function (B) {
   B.begin(x, z); B.push().move(x, b, z);
   E.foldLow(B, { p, c, a, h, bh: .42, dg: .4, r: .17, ra: .16, ov: 1.15, d: 1.95, H: 1.25, y: h + .4, beam: 'XUAN', hw: .18, hh: .22, collar: false });
   B.box('paint', -c + .1, h, -c + .1, c - .1, y2, c - .1, C(0x7a2118), { f: 'nsew', sky: .5 }); GG.entablature(B, 2 * c, 2 * c, y2, { bh: .4, dg: .42, beam: 'XUAN', xs: [-c, 0, c], zs: [-c, 0, c], major: 0, r: .16, gap: GG.eaveGap({ type: 'cuanjian', ov: 1.15, sides: 4, Z: c + 1.15, H: 3.5, y: y2 + .26, tile: 'Y', fin: 2.7, beasts: 3, sp: .22, bs: .26, lift: .5, soffit: 1.1, hw: .2, hh: .24, nv: 6 }, y2 + .42, 1.15) });
-  GG.roof(B, { type: 'cuanjian', ov: 1.15, sides: 4, Z: c + 1.15, H: 3.5, y: y2 + .26, tile: 'Y', fin: 2.7, beasts: 3, sp: .22, bs: .26, lift: .5, soffit: 1.1, hw: .2, hh: .24, nv: 6 }); GG.plaque(B, '香雲亭', 0, h - .45, a + .4, .9, .2); B.pop(); GG.occupy(x, z, 14, 14);
+  GG.roof(B, { type: 'cuanjian', ov: 1.15, sides: 4, Z: c + 1.15, H: 3.5, y: y2 + .26, tile: 'Y', fin: 2.7, beasts: 3, sp: .22, bs: .26, lift: .5, soffit: 1.1, hw: .2, hh: .24, nv: 6 }); GG.plaqueOn(B, '香雲亭', .9, h - .55, { yb: h - .42, yt: h, zf: a + .135, dg: .4 }); B.pop(); GG.occupy(x, z, 14, 14);
 };
 /* 筒子河內岸守衛圍房：西北、東北兩隅為曲尺形敞廊，灰瓦歇山，立於城磚高臺（照角樓照片） */
 E.guardCorner = function (B, e) {

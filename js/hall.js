@@ -387,10 +387,10 @@ GG.hall = function (B, s) {
   // 屋面
   const eaveAt = (ytop, z, H, c) => ytop + .28 - Math.min(ov / rollZ(z), 1) * H * (1 - c) * .92;
   const rp = Object.assign({ tile: s.tile, trim: s.trim, major, beasts: s.beasts, sp: s.sp, pitch: s.pitch, lift: s.lift, c: s.c, soffit: ov * .96, hw: s.hw, hh: s.hh, rh: s.rh, chi: s.roof === 'gable' ? s.chi : s.chiS, bare: s.bare, lite, full: major && s.d3 !== 0, ov, gov, eL: s.eL, eR: s.eR, gz: s.gz, sg: s.sg, tui: s.tui, R: s.R, bs: s.bs, tone: s.tone, age: s.age || GG.AGE[s.plaque || s.name0] }, s.ro || {});
-  let topY, dT = 0;
+  let topY, dT = 0, dE = 0;
   if (s.roof === 'none') topY = h + dg; // 廊樓下層，上接樓板
   else if (s.dbl) { // 重檐
-    const e = s.dbl, ins = e.d, W2 = W - ins * 2, D2 = D - ins * 2, y2 = h + dg, sH = e.sH || (ins + ov) * .5, run = dblRun, ye = y2 + .28 - ov * (sH / run) * .72; dT = ye + sH; lay('roof1');
+    const e = s.dbl, ins = e.d, W2 = W - ins * 2, D2 = D - ins * 2, y2 = h + dg, sH = e.sH || (ins + ov) * .5, run = dblRun, ye = y2 + .28 - ov * (sH / run) * .72; dT = ye + sH; dE = ye; lay('roof1');
     GG.roof(B, Object.assign({}, rp, { type: 'skirt', A: W / 2 + ov, Z: D / 2 + ov, d: run, H: sH, y: ye, cornerChi: lite ? 0 : (s.hh || (major ? .62 : .36)) * 1.45, ro: null }));
     const yU = e.h, bh2 = e.bh || bh * .9, dg2 = e.dg || dg * 1.05, y3 = yU + dg2, xi = xs.filter(x => Math.abs(x) < W2 / 2 + .3), xs2 = e.n || xi.length < 3 ? GG.bays(W2, e.n || xs.length - 1) : xi.map(x => clamp(x, -W2 / 2, W2 / 2)); if (Math.abs(xs2[0] + W2 / 2) > .1) xs2[0] = -W2 / 2, xs2[xs2.length - 1] = W2 / 2; const zs2 = GG.bays(D2, Math.max(1, zs.length - 1 - (around ? 2 : 0)), .3);
     lay('body2'); // 上層檐下牆帶
@@ -424,18 +424,31 @@ GG.hall = function (B, s) {
     B.quad('coffer', [-W / 2, h - .02, -D / 2], [X, h - .02, -D / 2], [X, h - .02, Z], [-W / 2, h - .02, Z], [0, 0, Math.max(1, Math.round(p / .9)), Math.max(1, Math.round(p / .9))], WHITE, .28); }
   // 匾
   if (s.plaque && s.open && !s.dbl && /G/.test(back)) { // 宮門的匾掛在門扇上方的走馬板前
-    const ph = Math.min(s.ps || 1.2, y1 * .30), top = Math.min(y1, Math.max(3, y1 * .82)); lay('beams'); GG.plaque(B, s.plaque, 0, Math.min(top + .04, y1 - ph * .72), zB + .30, ph, .16);
+    const ph = Math.min(s.ps || 1.2, y1 * .30), top = Math.min(y1, Math.max(3, y1 * .82)); lay('beams'); GG.plaque(B, s.plaque, 0, Math.min(top + .04, y1 - ph * .72), zB + .108 + ph * .0755, ph, .16);
   } else if (s.plaque) { const yt = s.dbl ? s.dbl.h : h, dgt = s.dbl ? s.dbl.dg || dg * 1.05 : dg, zc = s.dbl ? D / 2 - s.dbl.d : D / 2, bT = s.dbl ? s.dbl.bh || bh * .9 : bh; let ph = s.ps || (major ? 2.1 : 1.2), z = zc + (s.pz || ph * .17 + .42), y = Math.min(yt + dgt * .62 - ph, yt - bT + ph * .10);
     if (s.roof !== 'none') { // 匾頂要低過檐口椽頭，不然平視、俯視時被瓦檐遮去上半
       const d2 = !!s.dbl, eb = topY - s.rise - (major ? .42 : .32) * 1.3 - .05 + (d2 ? (zc + ov - z) * .16 : 0), lo = d2 ? dT - .02 : h < 2.9 ? 1.35 : 2.05; if (eb - ph * .9 < lo) ph = Math.max(ph * .77, Math.min(ph, (eb - lo) / .9)); y = Math.min(y, eb - ph * .9); if (d2) y = Math.max(y, dT - .2); if (GG.PLOG) GG.PLOG.push([s.plaque, +ph.toFixed(2), +y.toFixed(2), +eb.toFixed(2), +lo.toFixed(2), +h.toFixed(2)]); }
     if (s.pb) { y = h - bh - .17; z = D / 2 + r * .85 + .06 + ph * .15; } // 小亭無斗栱外挑：匾下沿靠在額枋上，上端前傾
-    lay('beams'); GG.plaque(B, s.plaque, 0, y, z, ph, .30); }
+    lay('beams'); if (s.pb) GG.plaque(B, s.plaque, 0, y, z, ph, .30); else { const th = (major ? .42 : .32) * 1.3 + .05, bt = major ? .24 : beamT(r), lo = s.dbl ? dT + (s.hh || (major ? .62 : .36)) * .95 - .05 : s.pl || -99, low = s.dbl && yt - lo < .2; // 重檐：下緣翹腳收在圍脊後，背靠上層額枋；上層太矮的掛下檐
+      const g = hangAt(s.plaque, ph, low ? 0 : y, low ? { yb: h - bh, yt: h, dg, zf: D / 2 + bt, zw: -99, eb: dE - th, zo: ov - .35, sl: .25, lo: -99 } : { yb: yt - bT, yt, dg: dgt, zf: zc + bt, zw: porch || s.open || s.dbl ? -99 : zc + .09, eb: s.roof === 'none' ? 99 : topY - s.rise - th, zo: ov - .35, sl: s.dbl ? .24 : h < 2.9 ? .42 : .25, lo }); if (GG.PLOG) GG.PLOG.push(Object.assign({ n: s.plaque, i: GG.dynPlaques.length }, g)); GG.plaque(B, s.plaque, 0, g.cy - g.q / 2, g.z, g.q, g.a, HP[s.plaque] || 0); } }
   if (s.lanterns !== false && major && (porch || s.open)) { const k = xa.length - 1; for (let i = 0; i < k; i++) if (Math.abs(i - (k - 1) / 2) <= (k > 5 ? 2 : 1) && !((s.inside || s.plaque && s.open && !s.dbl && /G/.test(back)) && i === (k - 1) / 2)) GG.lantern(B, (xa[i] + xa[i + 1]) / 2, y1 - .7, D / 2 - (porch ? porch * .5 : .6), 1.15); }
   B.layer = L; B.lastKey = ''; B.pop();
   return { topY: topY + y0 };
 };
 /* 匾額：直匾懸於檐下，略前傾。園林裡多用橫匾：d 橫式斗匾，k 黑漆金字，w 粉地墨字 */
 const HP = {}; for (const [k, l] of [['d', '養性齋 位育齋 吉雲樓'], ['k', '古華軒 遂初堂 萃賞樓 延趣樓 閱是樓 玉粹軒 禊賞亭 竹香館 碧琳館 扮戲樓 靜心齋 快雪堂 澂觀堂 浴蘭軒 漪瀾堂 道寧齋 晴欄花韻 雙虹榭 攬翠軒 慶霄樓 沁泉廊 水雲榭 靜憩軒 慧日亭 滌靄亭 引勝亭 春藕齋 豐澤園 迎薰亭 倚晴樓 分涼閣 雲光樓'], ['w', '三友軒 麗景軒 碧螺亭']]) for (const n of l.split(' ')) HP[n] = k;
+/* 掛匾：匾背貼住額枋。下半可垂過枋底，但至少三成二搭在枋上；抬高後匾心仍要讓稍低處的人看得見（不被檐口擋住），兩者不能兼顧才縮小 */
+const beamT = r => { const t = clamp(r * .8, .09, .15); return Math.abs(t - .12) < .012 ? .135 : t; };
+function hangAt(text, ph, y, o) {
+  const hk = HP[text], fr = !hk || hk === 'd', q0 = ph * (hk ? hk === 'd' ? .74 : .60 : 1), up = fr ? .53 : .5, dn = fr ? .61 : .5, tx = fr ? .36 : .42, P = fr ? [[-.61, .022], [-.5, .03], [-.28, -.022], [.36, -.022], [.5, .09]] : [[-.5, -.036], [.5, -.036]];
+  let q = q0, cy = hk ? y + ph * .94 - q0 / 2 : y + ph / 2; const need = q => Math.max(o.yb + (.32 * (up + dn) - up) * q, o.lo + (dn - .17) * q * .955);
+  if (cy < need(q)) { while (q > q0 * (o.lo > 0 ? .8 : .72) && need(q) + tx * q > o.eb + o.sl * o.zo) q -= q0 * .02; cy = need(q); }
+  const w = (cy + up * q - o.yb) / ((up + dn) * q), a = clamp(.10 + .30 * w, .18, .30), c = Math.cos(a), n = Math.sin(a); let z = -99;
+  for (let i = 1; i < P.length; i++) for (let k = 0; k <= 12; k++) { const v = lerp(P[i - 1][0], P[i][0], k / 12) * q, b = lerp(P[i - 1][1], P[i][1], k / 12) * q, Y = cy + v * c - b * n, f = Y < o.yb - .004 ? o.zw : o.zf + (Y > o.yt ? (Y - o.yt) * (o.dg > 0 ? .85 : 0) : 0); z = Math.max(z, f + .004 - v * n - b * c); }
+  return { q, cy, z, a, w };
+}
+/* 殿堂以外（亭、磚門）掛匾：給出枋底 yb、枋頂 yt、枋面 zf，其餘同上 */
+GG.plaqueOn = (B, text, ph, y, o) => { const g = hangAt(text, ph, y, Object.assign({ dg: 0, zw: -99, eb: 99, zo: 0, sl: 0, lo: -99 }, o)); GG.plaque(B, text, 0, g.cy - g.q / 2, g.z, g.q, g.a, HP[text] || 0); };
 GG.plaque = function (B, text, x, y, z, h, tilt, horiz) { const hk = horiz === undefined && HP[text]; if (hk) { const q = h * (hk === 'd' ? .74 : .60); y += h - q - h * .06; h = q; horiz = hk; } const m = B.matrix4().multiply(new THREE.Matrix4().makeTranslation(x, y + h / 2, z)).multiply(new THREE.Matrix4().makeRotationX(tilt || 0)); GG.dynPlaques.push({ text, m, h, horiz, layer: B.layer }); };
 GG.lampPos = [];
 GG.lantern = function (B, x, y, z, s) { s = s || 1; inst(B, 'lantern', x, y, z, [s, 0, 0], [0, s, 0], [0, 0, s]); const p = B.world(x, y - .3, z); GG.lampPos.push([p[0], p[1], p[2], 1]); };

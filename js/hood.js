@@ -63,7 +63,7 @@ function front(B, g) {
   }
   const W = X + .02, f = g.w > 2.6 ? 1 : .86, yd = beams(B, W, yb, e, [[.25 * f, GR, .02, 1], [.045, YL, .045], [.33 * f, GR, .03, 1], [.045, YL, .06]]), ye = brackets(B, W, yd, e + .02, .28 * f, g.w > 2.6);
   roof(B, W, e, ye + .05, g);
-  if (g.plaque) GG.plaque(B, g.plaque, 0, yb + .02, e + .16, .80 * f, .16);
+  if (g.plaque) GG.plaque(B, g.plaque, 0, yb + .02, e + .038 + .054 * f, .80 * f, .16);
   return ye;
 }
 
@@ -165,7 +165,7 @@ GG.glazeGate = function (B, o) {
   const ov = (lane ? .56 : .66) * f, A = W + ov, Z = t + ov, H = Z * (o.rk || .58);
   GG.roof(B, { type: 'xieshan', ov, A, Z, H, y: ye + .05, tile: o.tile || 'Y', chi: .50 * f, hw: .15, hh: .20, rh: .28, rw: .20, th: .15, lift: .17, pitch: .28, nu: 8, nv: 5, soffit: .5, beasts: lane ? 2 : 3, sp: .18, bs: .22 });
   eave(o, A, Z, W, t, yb, ye + .05); passage(B.push().move(0, 0, .10), { w, h, lw: w / 2 - .15 }, .20, t - .10, 1); B.pop();
-  if (o.plaque) GG.plaque(B, o.plaque, 0, yb + .02, t + .18, .80 * f, .16);
+  if (o.plaque) GG.plaque(B, o.plaque, 0, yb + .02, t + .036 + .054 * f, .80 * f, .16);
   B.pop();
   const R = o.rot || 0, cs = Math.cos(R), sn = Math.sin(R), at = x => [o.x + cs * x, o.z - sn * x];
   if (o.side) for (const s of [-1, 1]) { const [x, z] = at(s * (X + o.side / 2 - .06)); GG.glazeScreen(B, { x, y: o.y, z, rot: R, L: o.side + .12, T: Math.min(.72, t * .8), h: o.sh || h * .96, bh: (o.sh || h * .96) * .29, m: 'n', two: 1 }); }

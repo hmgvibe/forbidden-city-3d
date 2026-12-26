@@ -139,7 +139,7 @@ GG.gate = function (B, o) {
     B.quad('atlas', [-x, ph, -z], [x, ph, -z], [x, ph, z], [-x, ph, z], g, W3, .4); }
   const y = ph + bh + dg, rz = Z + (big ? .75 : .45), rh = Math.max(.6, h - y); 
   GG.roof(B, big ? { type: 'xieshan', ov: .7, A: X + .7, Z: rz, H: rh * .82, y: y - .08, tile, trim: o.trim, chi: .62, lift: .22, nu: 6, nv: 4, hw: .2, hh: .24, rh: .3, rw: .22, th: .2, soffit: .6 } : { type: 'gable', A: X + .18, Z: rz, H: rh * .8, y: y - .05, tile, chi: .42, hw: .18, hh: .2, rh: .24, rw: .2, th: .16, nv: 3, headB: false, soffit: .4 });
-  if (o.plaque) for (const s of [1, -1]) { B.push(); if (s < 0) B.rotY(Math.PI); if (s > 0) GG.plaque(B, o.plaque, 0, ph - .1, Z + .32, .95, .2); B.pop(); }
+  if (o.plaque) for (const s of [1, -1]) { B.push(); if (s < 0) B.rotY(Math.PI); if (s > 0) GG.plaqueOn(B, o.plaque, .82, ph - .1, { yb: ph, yt: ph + bh, zf: Z + .05, zw: Z, dg }); B.pop(); }
   { const A = big ? X + .98 : X + .3, R = big ? rz + .28 : rz, r = Math.abs(Math.sin(o.rot || 0)) > .7, [a, b, c, d] = r ? [R, A, Z, X] : [A, R, X, Z], y0 = o.y || 0; (GG.EAVES || (GG.EAVES = [])).push({ x0: o.x - a, x1: o.x + a, z0: o.z - b, z1: o.z + b, bx0: o.x - c, bx1: o.x + c, bz0: o.z - d, bz1: o.z + d, hb: y0 + ph + .42, ye: y0 + y - .12, gate: 1 }); } // 牆帽到門樓簷邊收頭
   B.pop(); occ(o.x, o.z, o.rot ? T + 2 : L, o.rot ? L : T + 2);
 };

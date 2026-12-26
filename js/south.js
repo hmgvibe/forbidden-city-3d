@@ -50,7 +50,7 @@ E.sanque = function (B, o) {
   const fr = .62, dg = .62, g = uvOf('DOUGONG'); GG.sides(B, X * 2 + .08, Z * 2 + .08, (i, L, d) => { const n = Math.max(1, Math.round(L / 4.4)); for (let k = 0; k < n; k++) { const a = -L / 2 + L * k / n, b = -L / 2 + L * (k + 1) / n; B.quad('atlas', [a, h, d], [b, h, d], [b, h + fr, d], [a, h + fr, d], uvOf(k & 1 ? 'XUAN_A' : 'XUAN_B'), W3, .8); const e0 = k ? 0 : .55, e1 = k < n - 1 ? 0 : .55; B.quad('atlas', [a, h + fr, d], [b, h + fr, d], [b + e1, h + fr + dg, d + .55], [a - e0, h + fr + dg, d + .55], g, W3, .6); } if (GG.SC.dg2a) { const m = Math.max(2, Math.round(L / .86)); for (let k = 0; k < m; k++) GG.inst(B, k & 1 ? 'dg2a' : 'dg2b', -L / 2 + (k + .5) * L / m, h + fr, d, [L / m * .9, 0, 0], [0, dg, 0], [0, 0, .9]); } });
   const ov = 1.75, y = h + fr + dg - .04; GG.roof(B, { type: 'xieshan', ov, A: X + ov, Z: Z + ov, H: o.rise || Z * .72, y, tile: 'Y', major: true, chi: 1.5, chiS: 1.7, lift: .5, nu: 14, nv: 6, hw: .26, hh: .32, rh: .5, rw: .34, th: .24, soffit: 1.5, beasts: 5, sp: .34, bs: .32 });
   (GG.PLAN || (GG.PLAN = [])).push([o.x, o.z, o.rot ? (Z + ov) * 2 : (X + ov) * 2, o.rot ? (X + ov) * 2 : (Z + ov) * 2, o.rot ? 1 : 0, 'Y', '', 'xieshan']);
-  if (o.plaque) GG.plaque(B, o.plaque, 0, h - .1, Z + .55, 1.6, .16); B.pop(); GG.occupy(o.x, o.z, o.rot ? o.d + 6 : o.w + 4, o.rot ? o.w + 4 : o.d + 6);
+  if (o.plaque) GG.plaqueOn(B, o.plaque, 1.3, h - .05, { yb: h, yt: h + fr, zf: Z + .04, zw: Z, dg }); B.pop(); GG.occupy(o.x, o.z, o.rot ? o.d + 6 : o.w + 4, o.rot ? o.w + 4 : o.d + 6);
 };
 
 /* ---------- 華表 ---------- */

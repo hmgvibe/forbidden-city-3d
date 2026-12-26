@@ -135,6 +135,6 @@ E.foldPavilion = function (B, x, z, name) {
     const f = t => t < .5 ? lerp(.36, .485, t / .5) : lerp(.485, .33, (t - .5) / .5); for (const s of [0, 1]) { const q = []; for (let i = 0; i <= 26; i++) { const t = i / 26, th = s * PI + t * PI * 2.4, r = f(t) + .015; q.push([r * Math.sin(th), y + .56 + .44 * t, r * Math.cos(th)]); } B.sweep('glaze', q, [[.028, 0], [0, .035], [-.028, 0], [0, -.02], [.028, 0]], C(0xe0a53c), { sky: .95 }); }
     for (let k = 0; k < 8; k++) { const t = k * PI / 4, sx = Math.sin(t), cz = Math.cos(t); B.ball('glaze', .50 * sx, y + 1.89, .50 * cz, .075, .11, .075, C(k & 1 ? 0xd79a3c : 0x3b7f8c), 8, 5); near(B, () => { B.cyl('glaze', .49 * sx, y + 1.52, y + 1.80, .49 * cz, .024, 6, C(0x2b5f63)); B.ball('glaze', .49 * sx, y + 1.50, .49 * cz, .045, .06, .045, C(0xd79a3c), 6, 4); }); }
     B.lathe('metal', 0, y + 2.12, 0, [[.10, 0], [.07, .05], [.13, .12], [.14, .20], [.08, .28], [0, .32]], 14, C(0xf2c04a), { sky: 1 }); }
-  GG.plaque(B, name, 0, 5.92, r0 + .62, 1.0, .34); B.pop(); GG.occupy(x, z, 2 * tA + 2.6, 2 * tA + 2.6);
+  GG.plaque(B, name, 0, 5.92, r0 + .385, 1.0, .34); B.pop(); GG.occupy(x, z, 2 * tA + 2.6, 2 * tA + 2.6);
 };
 })();
