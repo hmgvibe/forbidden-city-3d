@@ -3,13 +3,15 @@
 <head>
 <meta charset="utf-8">
 <title>紫禁城漫遊</title>
-<meta name="claude:search" content="可以走進去的 3D 故宮（北京紫禁城、Forbidden City）。用鍵盤滑鼠或手機搖桿步行、飛覽午門、太和殿、乾清宮、御花園、角樓與景山，跟隨旁白導覽，切換四季、時辰與雨雪，看大朝會、拆解太和殿、尋找宮貓。紅牆黃瓦的第一人稱虛擬導覽。">
+<meta name="claude:search" content="可以走進去的 3D 故宮（北京紫禁城、Forbidden City）。用鍵盤滑鼠或手機搖桿步行、飛覽午門、太和殿、乾清宮、御花園、角樓與景山，跟隨旁白導覽，切換四季、時辰與雨雪，看大朝會、拆解太和殿、尋找宮貓。紅牆黃瓦的第一人稱虛擬導覽。介面有繁體與简体中文（故宫、紫禁城漫游）。">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#8f2318">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Serif+TC:wght@700;900&display=swap">
+<link rel="stylesheet" href="css/hans.css">
 <link rel="stylesheet" href="css/style.css">
+<script src="js/lang.js"></script>
 </head>
 <body class="loading">
 <canvas id="view" tabindex="0" aria-label="紫禁城 3D 場景"></canvas>
@@ -84,6 +86,8 @@
 <aside id="opts" class="panel small" hidden aria-label="設定與操作">
   <header><b>設定與操作</b><button class="x" data-close="opts" aria-label="關閉">關閉</button></header>
   <div class="body">
+    <h2 data-raw>語言 / 语言</h2>
+    <div class="seg lang" data-raw role="group" aria-label="語言 / 语言"><button data-lang="hant" lang="zh-Hant">繁體</button><button data-lang="hans" lang="zh-Hans">简体</button></div>
     <h2>畫質</h2>
     <div class="seg" id="s-q" role="group" aria-label="畫質"></div>
     <p class="note" id="q-note"></p>
@@ -127,7 +131,7 @@
 <noscript>這個頁面需要 JavaScript 才能搭建 3D 場景。</noscript>
 
 <dialog id="notice" aria-labelledby="n-title" aria-describedby="n-lead">
-  <h2 id="n-title">免責聲明</h2>
+  <header><h2 id="n-title">免責聲明</h2><div class="seg lang" data-raw role="group" aria-label="語言 / 语言"><button data-lang="hant" lang="zh-Hant">繁體</button><button data-lang="hans" lang="zh-Hans">简体</button></div></header>
   <div class="body" tabindex="0">
     <p id="n-lead">進入之前，請先閱讀以下說明。</p>
     <ul>
