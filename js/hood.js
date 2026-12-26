@@ -116,6 +116,8 @@ GG.hoodGate = function (B, o) {
 
 /* 琉璃影壁：須彌座、邊柱、岔角、盒子、枋、斗栱、檐頂全用黃綠琉璃（乾清門、慈寧門八字影壁）；
    m：盒子樣式 y 纏枝蓮橫幅、t 直幅、r 圓、c 雲鶴；stone 石座；two 兩面 */
+/* 門樓、影壁的簷口範圍：院牆高過它時，牆帽在簷邊收頭（見 GG.settleWalls） */
+const eave = (o, A, Z, X, t, yb, ye) => { const s = Math.abs(Math.sin(o.rot || 0)); if (s > .02 && s < .999) return; const r = s > .5, y = o.y || 0, m = .27, [a, b, c, d] = r ? [Z, A, t, X] : [A, Z, X, t]; (GG.EAVES || (GG.EAVES = [])).push({ x0: o.x - a - m, x1: o.x + a + m, z0: o.z - b - m, z1: o.z + b + m, bx0: o.x - c, bx1: o.x + c, bz0: o.z - d, bz1: o.z + d, hb: y + yb + .42, ye: y + ye - .12, gate: 1 }); };
 GG.glazeScreen = function (B, o) {
   const L = o.L, T = o.T || 1.3, h = o.h || 5.6, X = L / 2, t = T / 2, f = Math.min(1, h / 5.2), bh = o.bh || h * .26, yb = h - .86 * f, q = .12 * f, S = GG.SC, m = o.m || 'y', w0 = X - q * 2.1, hp = yb - bh;
   B.begin(o.x, o.z); B.push().move(o.x, o.y || 0, o.z).rotY(o.rot || 0);
@@ -134,6 +136,7 @@ GG.glazeScreen = function (B, o) {
   }
   const y = o.ye + .04, ov = .56 * f + .06, A = X + ov, Z = t + ov;
   GG.roof(B, o.flat ? { type: 'gable', A: X + .02, Z, H: .62 * f, y, tile: 'Y', chi: 0, hw: .18, hh: .2, rh: .26, rw: .2, th: .16, nv: 4, pitch: .28, headB: false, soffit: .5 } : { type: 'wudian', ov, A, Z, R: Math.max(.35, A - Z * .92), H: .82 * f, y, tile: 'Y', chi: .55 * f, hw: .17, hh: .21, rh: .3, rw: .22, th: .17, lift: .2, pitch: .28, nu: 8, nv: 5, soffit: .5, beasts: L > 3.4 ? 3 : 2, sp: .19, bs: .23 });
+  if (!o.flat) eave(o, A, Z, X, t, yb, y);
   const n = Math.max(1, Math.ceil(L / 1.5)); for (let i = 0; i < n; i++) { const p = B.world(-X + L * i / n, 0, 0), r = B.world(-X + L * (i + 1) / n, 0, 0); GG.PH.segs.push([p[0], p[2], r[0], r[2], t + .12, 0, h]); } B.pop();
 };
 /* 獨立琉璃門：四面出檐，單檐歇山頂。局部 x 為面闊，+z 為正面。
@@ -161,7 +164,7 @@ GG.glazeGate = function (B, o) {
   if (lane) ye += .27;
   const ov = (lane ? .56 : .66) * f, A = W + ov, Z = t + ov, H = Z * (o.rk || .58);
   GG.roof(B, { type: 'xieshan', ov, A, Z, H, y: ye + .05, tile: o.tile || 'Y', chi: .50 * f, hw: .15, hh: .20, rh: .28, rw: .20, th: .15, lift: .17, pitch: .28, nu: 8, nv: 5, soffit: .5, beasts: lane ? 2 : 3, sp: .18, bs: .22 });
-  passage(B.push().move(0, 0, .10), { w, h, lw: w / 2 - .15 }, .20, t - .10, 1); B.pop();
+  eave(o, A, Z, W, t, yb, ye + .05); passage(B.push().move(0, 0, .10), { w, h, lw: w / 2 - .15 }, .20, t - .10, 1); B.pop();
   if (o.plaque) GG.plaque(B, o.plaque, 0, yb + .02, t + .18, .80 * f, .16);
   B.pop();
   const R = o.rot || 0, cs = Math.cos(R), sn = Math.sin(R), at = x => [o.x + cs * x, o.z - sn * x];
