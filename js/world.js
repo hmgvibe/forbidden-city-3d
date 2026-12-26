@@ -95,7 +95,7 @@ class Water {
 const MOAT = [[[-450, -644], [-24, -644], [-24, -594], [-398, -594], [-398, 235], [-450, 235]], [[450, -644], [450, 235], [398, 235], [398, -594], [24, -594], [24, -644]], [[-450, 279], [-398, 279], [-398, 411], [-95, 411], [-95, 463], [-450, 463]], [[450, 279], [450, 463], [95, 463], [95, 411], [398, 411], [398, 279]]];
 GG.MOAT = MOAT;
 GG.World = class {
-  constructor(R, scene, q) { this.R = R; this.scene = scene; this.q = q; this.lod = []; this.layers = {}; this.B = new GG.Builder(); }
+  constructor(R, scene, q) { this.R = R; this.scene = scene; this.q = q; this.lod = []; this.layers = {}; this.B = new GG.Builder(); this.B.main = 1; }
   steps() {
     const D = window.GG_DATA, B = this.B, q = this.q, E = GG.build, S = [], add = (n, w, f) => S.push([n, w, f]); const holes = this.holes = D.water.concat([[[-267, -53.3], [-267, -46.5], [-250.4, -46.5], [-250.4, -53.3]]], MOAT, GG.SOUTHW);
     add('燒製琉璃、繪製彩畫', 14, () => { GG.T = GG.buildTextures(q); });

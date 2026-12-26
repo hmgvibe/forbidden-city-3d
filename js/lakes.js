@@ -199,6 +199,7 @@ const arcP = (cx, cz, r, a0, a1, n) => { const o = []; for (let i = 0; i <= n; i
 /* ================= 白塔 =================
    覆缽式喇嘛塔，通高 35.9 公尺：折角須彌座、三道金剛圈、塔肚、折角塔脖、十三天、銅製天地盤與鎏金寶頂；南面眼光門 */
 E.baita = function (B, x, y, z) {
+  for (const [r, a, b] of [[9, -1, 5.7], [7.3, 5, 17.2], [2.2, 17, 31], [3.2, 30, 36]]) GG.AIR.push([x - r, z - r, x + r, z + r, y + a, y + b]);
   B.begin(x, z); B.push().move(x, y, z); const L = C(0xf4f1e8), Ld = C(0xe2ddd0);
   /* 亞字形平面：兩重折角 */
   const plan = h => { const a = h, b = h * .86, c = h * .72, P = [[c, a], [c, b], [b, b], [b, c], [a, c]], o = []; for (let k = 0; k < 4; k++) { const s = Math.sin(k * PI / 2), t = Math.cos(k * PI / 2); for (const [p, q] of P) o.push([p * t + q * s, q * t - p * s]); } return o; }; // 自正面右端起，逆時針（俯視）繞一周

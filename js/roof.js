@@ -32,6 +32,7 @@ function slope(B, s) {
   const l0 = XR(0), W0 = hi0 - lo0, hR = !sym && !s.nr && XR(0) - XR(.2) > .01, hL = !sym && !s.nl && XL(.2) - XL(0) > .01, fan = sym && s.fan ? Math.min(s.fan, l0 * .8) : 0; // 兩端不對稱的坡：收成角線的那一端也要放射，不然椽尾會從鄰坡瓦面穿出
   const fR = sym ? fan : hR && s.fanA ? Math.min(s.fanA, W0 * (hL ? .4 : .8)) : 0, fL = sym ? fan : hL && s.fanA ? Math.min(s.fanA, W0 * (hR ? .4 : .8)) : 0, aR = hi0 - fR, aL = lo0 + fL, wR = v => Math.max(.06, XR(v) - aR), wL = v => Math.max(.06, aL - XL(v));
   const fanU = (x, v) => fR && x > aR ? aR + (x - aR) * fR / wR(v) : fL && x < aL ? aL + (x - aL) * fL / wL(v) : x, fanX = (x, v) => fR && x > aR ? aR + (x - aR) * wR(v) / fR : fL && x < aL ? aL + (x - aL) * wL(v) / fL : x;
+  const kb = B.rv && B.bucket(s.mat || 'tile'), kn = kb && kb.n;
   if (s.check) { // 三色方格
     const n = Math.max(1, Math.round(l0 / pitch)), m = Math.max(5, Math.round(run / tl / 1.5)), K = s.check.map(k => C(TILE[k]));
     for (let j = 0; j < m; j++) for (let i = -n; i < n; i++) { const v0 = j / m, v1 = (j + 1) / m, c0 = x => clamp(x, XL(v0), XR(v0)), c1 = x => clamp(x, XL(v1), XR(v1)), xa = i / n * l0, xb = (i + 1) / n * l0; if (c0(xb) - c0(xa) < .002) continue; const a = at(c0(xa), v0), b = at(c0(xb), v0), c = at(c1(xb), v1), d = at(c1(xa), v1); B.quad(s.mat || 'tile', a, b, c, d, [xa / pitch, run * v0 / tl, xb / pitch, run * v1 / tl], K[(((i + j) % 3) + 3) % 3], 1); }
@@ -40,6 +41,7 @@ function slope(B, s) {
     if (b[3]) B.grid(s.mat || 'tile', b[5] || nuBase, nv, (i, j, p) => { const v = lerp(v0, v1, j), xa = b[3](v), xb = b[4](v), q = at(lerp(xa, xb, b[5] ? i : (fx(i * 2 - 1) + 1) / 2), v); p[0] = q[0]; p[1] = q[1]; p[2] = q[2]; p[3] = U(q[3], v); p[4] = run * v / tl; p[5] = 1; }, C(b[2]));
     else B.grid(s.mat || 'tile', nuBase, nv, (i, j, p) => { const v = lerp(v0, v1, j), q = pt(i * 2 - 1, v); p[0] = q[0]; p[1] = q[1]; p[2] = q[2]; p[3] = U(q[3], v); p[4] = run * v / tl; p[5] = 1; }, C(b[2]));
   }
+  if (kb) B.rv.push(kb, kn, kb.n);
   const e = (x, v) => at(clamp(x, XL(v), XR(v)), v), E = GG.EAVE, k0 = th / .42;
   { const a = pt(0, 0), b = pt(0, .02); s.v1 = E.DL * k0 / (Math.hypot(a[1] - b[1], a[2] - b[2]) / .02); s.two = s.fascia !== false && s.vs > s.v1 * 1.6; }
   if (s.vs > 0) { // 椽望底面：外段望板承飛椽，內段檐椽
@@ -156,7 +158,7 @@ GG.tileAge = (hex, x, z, k, v) => {
   const i = Math.round(x / 2), j = Math.round(z / 2), a = v ? v[0] : .44 + (hs2(i, j) - .5) * .8 * k, w = v ? v[1] : Math.max(0, hs2(j + 9, i - 4) * 1.2 - .4) * k, q = (hs2(j + 3, i + 5) - .5) * .06 * k, r = hex >> 16, g = hex >> 8 & 255, b = hex & 255;
   if (hex === TILE.Y) return hsv(37 - 10 * a, .76 - .25 * w, .865 - .045 * a + q); const d = 1 - (a - .5) * .12 + q, f = c => Math.max(0, Math.min(255, Math.round(c * d))); return f(r) << 16 | f(g) << 8 | f(b); };
 /* 主函式。所有尺寸為半寬（含出檐 ov）；y＝檐口高、H＝檐口至脊高 */
-GG.roof = function (B, o) {
+const roof = function (B, o) {
   const Z = o.Z, A = o.A || Z, H = o.H, y0 = o.y, c = o.c === undefined ? .36 : o.c, pitch0 = o.pitch || .34, t = o.type, lite = !!o.lite, major = o.major, tp = o.tone || (w => [w[0], w[2]])(B.world(0, 0, 0)), age = h => GG.tileAge(h, tp[0], tp[1], 1, o.age), tint = age(TILE[o.tile || 'Y']), trim = o.trim ? age(TILE[o.trim]) : null, ov = o.ov || 0;
   const col = C(trim && o.ridgeTrim !== false ? trim : tint), rcol = GG.mul(col, .96), th = o.th || (major ? .42 : .32), lift = o.lift === undefined ? GG.eaveLift(major) : o.lift, out = o.out === undefined ? lift * .66 : o.out, Lc = o.Lc || GG.eaveLc(A, Z, ov), rn0 = t === 'skirt' ? o.d : t === 'rolls' ? (Z - ov) / (o.n || 3) + ov : Z, vL = o.vL || (ov ? GG.eaveVL(rn0, Lc) : .55);
   const round = t === 'cuanjian' && (o.sides || 4) > 12, pitch = round ? fit(2 * Z * Math.tan(PI / o.sides), pitch0) : pitch0, pm = fit(2 * A, pitch);
@@ -316,6 +318,17 @@ GG.roof = function (B, o) {
     mainRidge(A - d, y0 + H, undefined, undefined, undefined, Z - d);
   }
 };
+/* 空中實體：飛覽時繞開用。每項 [x0,z0,x1,z1,底,頂, 高度網格,列,行,x 起,z 起,加高]；沒有網格的是方盒 */
+GG.AIR = []; const AG = 1.5;
+function airRoof(r, o, B) {
+  let x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9, lo = 1e9, hi = -1e9; for (let i = 0; i < r.length; i += 3) { const P = r[i].pos; for (let k = r[i + 1] * 3, e = r[i + 2] * 3; k < e; k += 3) { const x = P[k], y = P[k + 1], z = P[k + 2]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; if (y < lo) lo = y; if (y > hi) hi = y; } }
+  if (!(x1 - x0 > 1.6 && z1 - z0 > 1.6)) return; const nx = Math.ceil((x1 - x0) / AG) + 1, nz = Math.ceil((z1 - z0) / AG) + 1, T = new Float32Array(nx * nz).fill(-1), up = o.major ? .8 : .35;
+  for (let i = 0; i < r.length; i += 3) { const P = r[i].pos; for (let k = r[i + 1] * 3, e = r[i + 2] * 3; k < e; k += 3) { const q = Math.round((P[k + 2] - z0) / AG) * nx + Math.round((P[k] - x0) / AG); if (P[k + 1] > T[q]) T[q] = P[k + 1]; } }
+  for (let pass = 0; pass < 2; pass++) for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const q = j * nx + i; if (T[q] >= 0) continue; const f = (d, n, s) => { let a = -1, b = -1; for (let k = 1; k <= 2 && a < 0; k++) if (n - k >= 0) a = T[q - k * d]; for (let k = 1; k <= 2 && b < 0; k++) if (n + k < s) b = T[q + k * d]; return a >= 0 && b >= 0 ? (a + b) / 2 : -1; }; T[q] = Math.max(f(1, i, nx), f(nx, j, nz)); } // 補上格點間的空洞
+  GG.AIR.push([x0 - .3, z0 - .3, x1 + .3, z1 + .3, lo - .4, hi + up, T, nx, nz, x0, z0, up]);
+  if (o.type === 'skirt' && o.d) { const a = (o.A || o.Z) - o.d, b = o.Z - o.d, W = (p, q, u, v) => { const g = B.world(p, 0, q), h = B.world(u, 0, v); GG.AIR.push([Math.min(g[0], h[0]) - .3, Math.min(g[2], h[2]) - .3, Math.max(g[0], h[0]) + .3, Math.max(g[2], h[2]) + .3, lo, g[1] + o.y + o.H + 2.6]); }; W(-a, b, a, b); W(-a, -b, a, -b); W(-a, -b, -a, b); W(a, -b, a, b); } // 上層樓身的四面
+}
+GG.roof = function (B, o) { if (!B.main || B.rv) return roof(B, o); B.rv = []; roof(B, o); const r = B.rv; B.rv = null; airRoof(r, o, B); };
 /* 寶頂 */
 GG.finial = function (B, x, y, z, s, mat, colr) {
   const c = C(colr || 0xf2c04a), p = [[.24, -.4], [.28, -.14], [.35, -.1], [.35, .06], [.24, .1], [.2, .16], [.3, .2], [.3, .25], [.2, .29], [.17, .36], [.28, .44], [.34, .56], [.33, .68], [.24, .8], [.12, .88], [.09, .92], [.06, 1], [0, 1.04]].map(q => [q[0] * s, q[1] * s]);

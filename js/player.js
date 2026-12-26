@@ -5,9 +5,13 @@ const GG = window.GG, clamp = GG.clamp, lerp = GG.lerp, PH = GG.PH, S = 8;
 /* ---------- 物理查詢 ---------- */
 class Phys {
   constructor(holes) {
-    this.g = new Map(); const put = (k, o, a, b, c, d) => { for (let i = Math.floor(a / S); i <= Math.floor(c / S); i++) for (let j = Math.floor(b / S); j <= Math.floor(d / S); j++) { const q = i * 4096 + j; let e = this.g.get(q); if (!e) this.g.set(q, e = { b: [], f: [], r: [], s: [] }); e[k].push(o); } }; this.put = put;
+    this.g = new Map(); const put = (k, o, a, b, c, d) => { for (let i = Math.floor(a / S); i <= Math.floor(c / S); i++) for (let j = Math.floor(b / S); j <= Math.floor(d / S); j++) { const q = i * 4096 + j; let e = this.g.get(q); if (!e) this.g.set(q, e = { b: [], f: [], r: [], s: [], a: [] }); e[k].push(o); } }; this.put = put;
     for (const b of PH.boxes) put('b', b, b[0] - .5, b[1] - .5, b[2] + .5, b[3] + .5); for (const f of PH.floors) put('f', f, f[0], f[1], f[2], f[3]); for (const r of PH.ramps) put('r', r, r[0], r[1], r[2], r[3]);
     for (const s of PH.segs) put('s', s, Math.min(s[0], s[2]) - .8, Math.min(s[1], s[3]) - .8, Math.max(s[0], s[2]) + .8, Math.max(s[1], s[3]) + .8);
+    /* 空中實體：牆、臺基、城臺、殿身（柱子、樹幹這類細物不算），加上屋頂與民宅 */
+    for (const b of PH.boxes) if ((b[2] - b[0] > 1.1 || b[3] - b[1] > 1.1) && b[5] - b[4] > 1.4) put('a', b, b[0] - .5, b[1] - .5, b[2] + .5, b[3] + .5);
+    for (const s of PH.segs) if (s[6] - s[5] > 1.8) { const v = [Math.min(s[0], s[2]), Math.min(s[1], s[3]), Math.max(s[0], s[2]), Math.max(s[1], s[3]), s[5], s[6]]; v.s = s; put('a', v, v[0] - 1, v[1] - 1, v[2] + 1, v[3] + 1); }
+    for (const v of GG.AIR) put('a', v, v[0] - .5, v[1] - .5, v[2] + .5, v[3] + .5);
     this.holes = holes.map(P => { const xs = P.map(p => p[0]), zs = P.map(p => p[1]); return [P, Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)]; }); this.R = .32;
   }
   cell(x, z) { return this.g.get(Math.floor(x / S) * 4096 + Math.floor(z / S)); }
@@ -25,6 +29,16 @@ class Phys {
       for (const s of c.s) { if (s[5] > feet + 1.4 || s[6] < feet + .5) continue; const dx = s[2] - s[0], dz = s[3] - s[1], t = clamp(((p.x - s[0]) * dx + (p.z - s[1]) * dz) / (dx * dx + dz * dz || 1), 0, 1), qx = s[0] + dx * t, qz = s[1] + dz * t, ex = p.x - qx, ez = p.z - qz, r = R + s[4], d = ex * ex + ez * ez; if (d >= r * r) continue; any = hit = true; const l = Math.sqrt(d) || 1e-4; if (d > 1e-9) { p.x = qx + ex / l * r * 1.001; p.z = qz + ez / l * r * 1.001; } else { p.x += r; } }
       if (!any) break; } return hit;
   }
+  /* 實體 v 在 (x,z) 的頂高；不在範圍內為 -1 */
+  vtop(v, x, z) {
+    if (x < v[0] - .45 || x > v[2] + .45 || z < v[1] - .45 || z > v[3] + .45) return -1; const T = v[6]; if (T) { const i = Math.round((x - v[9]) / 1.5), j = Math.round((z - v[10]) / 1.5); if (i < 0 || j < 0 || i >= v[7] || j >= v[8]) return -1; const h = T[j * v[7] + i]; return h < 0 ? -1 : h + v[11]; }
+    if (v.s) { const s = v.s, dx = s[2] - s[0], dz = s[3] - s[1], t = clamp(((x - s[0]) * dx + (z - s[1]) * dz) / (dx * dx + dz * dz || 1), 0, 1); if (Math.hypot(x - s[0] - dx * t, z - s[1] - dz * t) > s[4] + .45) return -1; } return v[5];
+  }
+  /* 含高度 y 的實體一路往上疊到多高（殿身、斗栱、屋頂相接）；沒有則 -1 */
+  stack(x, z, y) { const c = this.cell(x, z); if (!c || !c.a.length) return -1; let t = -1; for (let k = 0; k < 8; k++) { let m = t; for (const v of c.a) { if (t < 0 ? y < v[4] - .35 : v[4] > t + 3) continue; const h = this.vtop(v, x, z); if (h > (t < 0 ? y - .9 : t) && h > m) m = h; } if (m === t) break; t = m; } return t; }
+  /* 腳下最高的頂面；頭上最低的底面（屋簷、門洞） */
+  below(x, z, y) { const c = this.cell(x, z); let m = -1; if (c) for (const v of c.a) { const h = this.vtop(v, x, z); if (h > m && h <= y + .2) m = h; } return m; }
+  above(x, z, y) { const c = this.cell(x, z); let m = 1e9; if (c) for (const v of c.a) if (v[4] > y + .3 && v[4] < m && this.vtop(v, x, z) >= 0) m = v[4]; return m; }
   /* 眼睛四周最近的實體有多遠（至多 1.2 公尺）；近平面據此推遠，遠處的薄層才穩得住 */
   clear(x, z, eye) {
     let m = 1.2; const C = new Set(); for (const i of [-1.2, 1.2]) for (const j of [-1.2, 1.2]) { const c = this.cell(x + i, z + j); if (c) C.add(c); }
@@ -44,7 +58,7 @@ GG.walkX = z => z < 479 ? [-457, 457] : z < 745 ? [-436.6, 384.8] : z < 966 ? [-
 GG.inWalk = (x, z, m) => { m = m || 0; if (z < -1207 + m || z > 1712 - m) return false; const w = GG.walkX(z); return x > w[0] + m && x < w[1] - m; };
 GG.Player = class {
   constructor(cam, phys, dom) {
-    this.cam = cam; this.ph = phys; this.dom = dom; this.pos = new THREE.Vector3(0, 0, 470); this.yaw = 0; this.pitch = .04; this.vel = new THREE.Vector3(); this.vy = 0; this.mode = 'walk'; this.keys = {}; this.joy = { x: 0, y: 0 }; this.lift = 0; this.run = false; this.air = false; this.eye = EYE; this.bob = 0; this.fov = 62; this.sens = 1; this.enabled = false; this.level = true; this.stepCb = null; this.tween = null; this.vy = 0; this.sy = 0; this.lookV = { x: 0, y: 0 }; this.bind();
+    this.cam = cam; this.ph = phys; this.dom = dom; this.pos = new THREE.Vector3(0, 0, 470); this.yaw = 0; this.pitch = .04; this.vel = new THREE.Vector3(); this.vy = 0; this.mode = 'walk'; this.keys = {}; this.joy = { x: 0, y: 0 }; this.lift = 0; this.alt = null; this.through = false; this.run = false; this.air = false; this.eye = EYE; this.bob = 0; this.fov = 62; this.sens = 1; this.enabled = false; this.level = true; this.stepCb = null; this.tween = null; this.vy = 0; this.sy = 0; this.lookV = { x: 0, y: 0 }; this.bind();
   }
   bind() {
     const d = this.dom, k = this.keys, typing = e => /INPUT|TEXTAREA|SELECT/.test(e.target.tagName);
@@ -61,18 +75,36 @@ GG.Player = class {
   }
   lock() { if (this.noLock || !this.dom.requestPointerLock || matchMedia('(pointer:coarse)').matches) return; try { const p = this.dom.requestPointerLock(); if (p && p.catch) p.catch(() => { this.noLock = true; }); } catch (e) { this.noLock = true; } }
   unlock() { try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) { /* 無 */ } }
-  place(x, z, yaw, y, pitch) { this.pos.set(x, y === undefined ? this.settle(x, z) : y, z); if (yaw !== undefined) this.yaw = yaw; this.pitch = pitch === undefined ? .03 : pitch; this.vel.set(0, 0, 0); this.vy = 0; this.tween = null; }
+  place(x, z, yaw, y, pitch) { this.alt = null; this.out = this.bk = 0; this.pos.set(x, y === undefined ? this.settle(x, z) : y, z); if (yaw !== undefined) this.yaw = yaw; this.pitch = pitch === undefined ? .03 : pitch; this.vel.set(0, 0, 0); this.vy = 0; this.tween = null; }
   settle(x, z) { return Math.max(0, this.ph.ground(x, z, 60, 0)); }
   /* 平滑飛往 */
   glide(to, yaw, pitch, dur, done) { const p = this.cam.position.clone(); let dy = yaw - this.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); const d = p.distanceTo(to); this.tween = { a: p, b: to.clone(), y0: this.yaw, dy, p0: this.pitch, p1: pitch, t: 0, d: dur || clamp(d / 60, 1.6, 6), arc: clamp(d * .22, 0, 90), done }; }
+  /* 飛覽一步。alt 是使用者要的高度：前方有屋頂、高牆就先升上去越過，過了再緩緩落回；
+     從簷下或門洞進去時頭上有頂，改為貼著牆走，不穿牆也不穿頂 */
+  fly(dt) {
+    const p = this.pos, v = this.vel, ph = this.ph, base = (x, z) => Math.max(1.2, GG.hill(x, z) + 1.5), lim = () => { p.x = clamp(p.x, -1500, 1500); p.z = clamp(p.z, -2700, 1750); }; if (this.alt == null) this.alt = p.y;
+    const held = Math.abs(p.y - this.alt) > .02; { if (v.y > .5 && this.alt < p.y) this.alt = p.y; const w = this.alt + v.y * dt; this.alt = clamp(held && v.y < 0 ? Math.max(w, Math.min(this.alt, p.y - 8)) : w, 1.2, 620); } const dx = v.x * dt, dz = v.z * dt, hs = Math.hypot(v.x, v.z);
+    if (this.through || this.free) { p.x += dx; p.z += dz; lim(); this.alt = Math.max(this.alt, base(p.x, p.z)); p.y = this.alt; return; }
+    const n = Math.max(1, Math.ceil(hs * dt / .3)), roof = ph.above(p.x, p.z, p.y);
+    if (this.out) { p.y += Math.min(46, 8 + (this.out - p.y) * 5) * dt; this.alt = p.y; if (p.y >= this.out - .1) this.out = 0; return; } // 正穿出屋頂
+    if (roof < 1e8) {
+      const px = p.x, pz = p.z; for (let i = 0; i < n; i++) { p.x += dx / n; p.z += dz / n; ph.push(p, p.y - 1.2); } lim();
+      const r2 = Math.min(roof, ph.above(p.x, p.z, p.y)) - .5; let g = Math.max(base(p.x, p.z), ph.below(p.x, p.z, p.y) + 1.3); if (hs > .5 && Math.hypot(p.x - px, p.z - pz) < hs * dt * .4) { const t = ph.stack(p.x + v.x / hs * .7, p.z + v.z / hs * .7, p.y - .9) + 1.35; if (t <= r2) g = Math.max(g, t); } // 擋路的是欄杆、矮牆就抬高跨過
+      const y = g > r2 ? (g + r2) / 2 : clamp(this.alt, g, r2); p.y += clamp(y - p.y, -9 * dt, 9 * dt); if (this.alt > r2) { this.alt = r2; this.upT = v.y > .5 ? (this.upT || 0) + dt : 0; if (this.upT > .55) { this.upT = 0; const t = ph.stack(p.x, p.z, roof + .5); if (t >= 0) this.out = t + 1.6; } } else this.upT = 0; return; } // 貼著天花仍按住上升：從屋頂穿出去
+    /* 沿行進方向每公尺探一步，看到 1.6 秒之後。前方頭上有頂就一直探到穿出為止：兩頭相通的門洞照飛，裡面是死路的殿堂就從屋頂越過 */
+    let need = this.bk || -1; this.bk = 0; const up = t => { if (t >= 0 && t + 1.3 > need) need = t + 1.3; };
+    if (hs > .3) { const D = clamp(hs * 1.6, 3, 48), ux = v.x / hs, uz = v.z / hs, low = this.alt < p.y - .5; for (let l = 0; l < 80; l++) { const x = p.x + ux * l, z = p.z + uz * l, t = ph.stack(x, z, p.y); if (l > D) { if (t >= 0) { up(t); break; } if (ph.above(x, z, p.y) > 1e8) break; continue; } up(t); if (low) { const q = ph.stack(x, z, this.alt); if (q >= 0 && q + 1.3 <= p.y + .3) up(q); } if (l < hs * .5 + 1) up(ph.below(x, z, p.y)); } }
+    else { const t = ph.stack(p.x, p.z, p.y); up(t < 0 ? ph.below(p.x, p.z, p.y) : t); }
+    const goal = Math.max(this.alt, need, base(p.x, p.z)); if (!held && goal <= this.alt + .001) p.y = this.alt; else if (goal > p.y) p.y = Math.min(goal, p.y + Math.min(3 + (goal - p.y) * 4, Math.max(15, hs * 1.5)) * dt); else p.y = Math.max(goal, p.y - Math.min(1.6 + (p.y - goal) * .55, 9) * dt);
+    if (this.alt < p.y - 40) this.alt = p.y - 40; const inside = ph.stack(p.x, p.z, p.y) >= 0; for (let i = 0; i < n; i++) { const a = dx / n, b = dz / n, ok = (x, z) => inside || ph.stack(x, z, p.y) < 0; if (ok(p.x + a, p.z + b)) { p.x += a; p.z += b; } else if (Math.abs(a) > Math.abs(b) * .35 && ok(p.x + a, p.z)) p.x += a; else if (Math.abs(b) > Math.abs(a) * .35 && ok(p.x, p.z + b)) p.z += b; else { this.bk = ph.stack(p.x + a, p.z + b, p.y) + 1.3; break; } } // 擦過牆角時前面沒探到的，下一步補升
+    lim();
+  }
   update(dt) {
-    const c = this.cam, k = this.keys; if (this.tween) { const w = this.tween; w.t += dt / w.d; const t = clamp(w.t, 0, 1), e = t * t * t * (t * (t * 6 - 15) + 10); c.position.lerpVectors(w.a, w.b, e); c.position.y += Math.sin(Math.PI * e) * w.arc; this.yaw = w.y0 + w.dy * e; this.pitch = lerp(w.p0, w.p1, e) - Math.sin(Math.PI * e) * Math.min(.5, w.arc / 140); c.rotation.set(this.pitch, this.yaw, 0, 'YXZ'); if (t >= 1) { this.tween = null; this.pos.set(w.b.x, w.b.y - EYE, w.b.z); if (this.mode === 'fly') this.pos.y = w.b.y; else { this.pos.y = this.ph.ground(w.b.x, w.b.z, w.b.y - EYE + .8, .8); if (this.pos.y < -50) this.pos.y = w.b.y - EYE; } this.sy = this.pos.y; this.vel.set(0, 0, 0); if (w.done) w.done(); } return; }
+    const c = this.cam, k = this.keys; if (this.tween) { const w = this.tween; w.t += dt / w.d; const t = clamp(w.t, 0, 1), e = t * t * t * (t * (t * 6 - 15) + 10); c.position.lerpVectors(w.a, w.b, e); c.position.y += Math.sin(Math.PI * e) * w.arc; this.yaw = w.y0 + w.dy * e; this.pitch = lerp(w.p0, w.p1, e) - Math.sin(Math.PI * e) * Math.min(.5, w.arc / 140); c.rotation.set(this.pitch, this.yaw, 0, 'YXZ'); if (t >= 1) { this.tween = null; this.alt = null; this.pos.set(w.b.x, w.b.y - EYE, w.b.z); if (this.mode === 'fly') this.pos.y = w.b.y; else { this.pos.y = this.ph.ground(w.b.x, w.b.z, w.b.y - EYE + .8, .8); if (this.pos.y < -50) this.pos.y = w.b.y - EYE; } this.sy = this.pos.y; this.vel.set(0, 0, 0); if (w.done) w.done(); } return; }
     let fx = 0, fz = 0; if (this.enabled) { fx = (k.KeyD || k.ArrowRight ? 1 : 0) - (k.KeyA || k.ArrowLeft ? 1 : 0) + this.joy.x; fz = (k.KeyS || k.ArrowDown ? 1 : 0) - (k.KeyW || k.ArrowUp ? 1 : 0) + this.joy.y; const tq = (k.KeyQ ? 1 : 0) - (k.KeyE && this.mode === 'fly' ? 1 : 0); if (tq) this.yaw += tq * dt * 1.6; } const l = Math.hypot(fx, fz); if (l > 1) { fx /= l; fz /= l; }
     /* 飛覽：左右方向跟著視線走；level 為真時抬頭低頭不影響高度，升降只由按鍵控制 */
     const run = k.ShiftLeft || k.ShiftRight || this.run, sn = Math.sin(this.yaw), cs = Math.cos(this.yaw);
-    if (this.mode === 'fly') { const sp = (run ? 62 : 24) * (this.flyK || 1) * clamp(this.pos.y / 40, .35, 2), cp = this.level ? 1 : Math.cos(this.pitch), sp2 = this.level ? 0 : Math.sin(this.pitch), up = (k.Space || k.KeyR ? 1 : 0) - (k.KeyC || k.KeyX ? 1 : 0) + this.lift; const vx = (fx * cs + fz * sn * cp) * sp, vz = (-fx * sn + fz * cs * cp) * sp, vy = (-fz * sp2 + up * .8) * sp; const q = 1 - Math.exp(-dt * 3.2); this.vel.x += (vx - this.vel.x) * q; this.vel.y += (vy - this.vel.y) * q; this.vel.z += (vz - this.vel.z) * q; const p = this.pos; p.addScaledVector(this.vel, dt); p.x = clamp(p.x, -1500, 1500); p.z = clamp(p.z, -2700, 1750); p.y = clamp(p.y, Math.max(1.2, GG.hill(p.x, p.z) + 1.5), 620);
-      /* 遇到臺基、城牆這類實體時沿頂面滑過，不鑽進石頭裡 */
-      const q0 = this.ph.cell(p.x, p.z); let top = 0; if (q0) for (const b of q0.b) if ((b[2] - b[0]) * (b[3] - b[1]) > 260 && p.x > b[0] - .8 && p.x < b[2] + .8 && p.z > b[1] - .8 && p.z < b[3] + .8 && p.y > b[4] - .3 && p.y < b[5] + 1.3) top = Math.max(top, b[5] + 1.3); if (top > p.y) p.y = Math.min(top, p.y + (6 + (top - p.y) * 7) * dt); c.position.copy(p); c.rotation.set(this.pitch, this.yaw, 0, 'YXZ'); return; }
+    if (this.mode === 'fly') { const sp = (run ? 62 : 24) * (this.flyK || 1) * clamp((this.alt == null ? this.pos.y : this.alt) / 40, .35, 2), cp = this.level ? 1 : Math.cos(this.pitch), sp2 = this.level ? 0 : Math.sin(this.pitch), up = (k.Space || k.KeyR ? 1 : 0) - (k.KeyC || k.KeyX ? 1 : 0) + this.lift; const vx = (fx * cs + fz * sn * cp) * sp, vz = (-fx * sn + fz * cs * cp) * sp, vy = (-fz * sp2 + up * .8) * sp; const q = 1 - Math.exp(-dt * 3.2); this.vel.x += (vx - this.vel.x) * q; this.vel.y += (vy - this.vel.y) * q; this.vel.z += (vz - this.vel.z) * q; this.fly(dt); const p = this.pos; c.position.copy(p); c.rotation.set(this.pitch, this.yaw, 0, 'YXZ'); return; }
     // 步行
     const sp = run ? 7.2 : 3.1, tx = (fx * cs + fz * sn) * sp, tz = (-fx * sn + fz * cs) * sp, q = 1 - Math.exp(-dt * 11); this.vel.x += (tx - this.vel.x) * q; this.vel.z += (tz - this.vel.z) * q; const p = this.pos, mv = Math.hypot(this.vel.x, this.vel.z) * dt, n = Math.max(1, Math.ceil(mv / .16)); let g = this.ph.ground(p.x, p.z, p.y); if (g < -50) g = 0;
     if (k.Space && !this.air && this.enabled) { this.vy = 4.4; this.air = true; }
