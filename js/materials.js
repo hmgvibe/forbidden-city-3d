@@ -189,7 +189,8 @@ GG.buildMaterials = function (T, q) {
   const rep = (t, a, b) => { t = t.clone(); t.repeat.set(a, b === undefined ? a : b); t.needsUpdate = true; return t; };
   const nm = x => new THREE.Vector2(x, x), M = {};
   // 琉璃瓦：uv 單位＝瓦隴 / 瓦片數
-  M.tile = S({ map: rep(T.tile, .25), normalMap: rep(T.tileN, .25), normalScale: nm(1.15), roughness: .36 }, 'roof', { key: 'tile', relief: q.taa ? 'tile' : '', surf: '{ float fw=fwidth(vMapUv.x)*4.; roughnessFactor=mix(roughnessFactor,.74,smoothstep(.16,.9,fw)); }',
+  M.tile = S({ map: rep(T.tile, .25), normalMap: rep(T.tileN, .25), normalScale: nm(1.15), roughness: .36 }, 'roof', { key: 'tile', relief: q.taa ? 'tile' : '', surf: `{ float fw=fwidth(vMapUv.x)*4., ls=fract(${q.taa ? 'gUv' : 'vMapUv'}.y*4.); roughnessFactor=mix(roughnessFactor,.74,smoothstep(.16,.9,fw)); roughnessFactor=mix(.86,roughnessFactor,smoothstep(.02,.075,min(ls,1.-ls))); }`, // 瓦唇的高光只有一兩個紋素寬，近看會碎成虛線，改為啞光
+   
     color: `{ float n=gF(vWP.xz*.23+vWP.y*.31), m=gF(vWP.xz*1.7+vWP.y), cg=smoothstep(.0,.06,max(diffuseColor.g,diffuseColor.b)-diffuseColor.r); diffuseColor.rgb*=.98+n*.5; diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*mix(vec3(.92,.76,.6),vec3(.72,.78,.74),cg),smoothstep(.52,.8,n)*.5); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(dot(diffuseColor.rgb,vec3(.4)))*vec3(1.05,1.,.92),smoothstep(.62,.86,m)*mix(.20,.42,cg));
       /* 片片深淺不同，偶有剝釉露胎的；遠處淡出，不閃 */
       vec2 tu=vMapUv*4.; float rl=step(abs(fract(tu.x)-.5),.25), fd=1.-smoothstep(.10,.42,max(fwidth(tu.x),fwidth(tu.y))); vec2 id=vec2(floor(tu.x+(1.-rl)*.5)*2.+rl,floor(tu.y)); float h=gHash(id), h2=gHash(id*1.31+7.3); diffuseColor.rgb*=mix(1.,.76+.48*h,fd*.85);
