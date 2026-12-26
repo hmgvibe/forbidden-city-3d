@@ -428,6 +428,7 @@ GG.hall = function (B, s) {
   } else if (s.plaque) { const yt = s.dbl ? s.dbl.h : h, dgt = s.dbl ? s.dbl.dg || dg * 1.05 : dg, zc = s.dbl ? D / 2 - s.dbl.d : D / 2, bT = s.dbl ? s.dbl.bh || bh * .9 : bh; let ph = s.ps || (major ? 2.1 : 1.2), z = zc + (s.pz || ph * .17 + .42), y = Math.min(yt + dgt * .62 - ph, yt - bT + ph * .10);
     if (s.roof !== 'none') { // 匾頂要低過檐口椽頭，不然平視、俯視時被瓦檐遮去上半
       const d2 = !!s.dbl, eb = topY - s.rise - (major ? .42 : .32) * 1.3 - .05 + (d2 ? (zc + ov - z) * .16 : 0), lo = d2 ? dT - .02 : h < 2.9 ? 1.35 : 2.05; if (eb - ph * .9 < lo) ph = Math.max(ph * .77, Math.min(ph, (eb - lo) / .9)); y = Math.min(y, eb - ph * .9); if (d2) y = Math.max(y, dT - .2); if (GG.PLOG) GG.PLOG.push([s.plaque, +ph.toFixed(2), +y.toFixed(2), +eb.toFixed(2), +lo.toFixed(2), +h.toFixed(2)]); }
+    if (s.pb) { y = h - bh - .17; z = D / 2 + r * .85 + .06 + ph * .15; } // 小亭無斗栱外挑：匾下沿靠在額枋上，上端前傾
     lay('beams'); GG.plaque(B, s.plaque, 0, y, z, ph, .30); }
   if (s.lanterns !== false && major && (porch || s.open)) { const k = xa.length - 1; for (let i = 0; i < k; i++) if (Math.abs(i - (k - 1) / 2) <= (k > 5 ? 2 : 1) && !((s.inside || s.plaque && s.open && !s.dbl && /G/.test(back)) && i === (k - 1) / 2)) GG.lantern(B, (xa[i] + xa[i + 1]) / 2, y1 - .7, D / 2 - (porch ? porch * .5 : .6), 1.15); }
   B.layer = L; B.lastKey = ''; B.pop();

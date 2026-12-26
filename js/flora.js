@@ -184,8 +184,8 @@ GG.buildFlora = function (q) {
 };
 const tm = new THREE.Matrix4(), tq = new THREE.Quaternion(), tv = new THREE.Vector3(), ts = new THREE.Vector3(), Yax = new THREE.Vector3(0, 1, 0);
 GG.treePos = [];
-GG.plantTree = function (k, x, y, z, R, s, wd) {
-  s = (s || 1) * (.80 + R() * .42); wd = s * (wd || 1); tq.setFromAxisAngle(Yax, R() * 6.283); tm.compose(tv.set(x, y, z), tq, ts.set(wd * (.92 + R() * .16), s, wd * (.92 + R() * .16))); const v = .86 + R() * .28, e = GG.splatAt(x, z); GG.SC['F_' + k + (R() * KINDS[k].v | 0)].add(tm.clone(), new THREE.Color(v * (1 + (R() - .5) * .12), v, v * (1 + (R() - .5) * .10))); if (Math.abs(x) < 520 && z > -1300 && z < 1130) GG.treePos.push([x, z, k, s]);
+GG.plantTree = function (k, x, y, z, R, s, wd, skip) {
+  s = (s || 1) * (.80 + R() * .42); wd = s * (wd || 1); tq.setFromAxisAngle(Yax, R() * 6.283); tm.compose(tv.set(x, y, z), tq, ts.set(wd * (.92 + R() * .16), s, wd * (.92 + R() * .16))); const v = .86 + R() * .28, e = GG.splatAt(x, z), id = 'F_' + k + (R() * KINDS[k].v | 0), col = new THREE.Color(v * (1 + (R() - .5) * .12), v, v * (1 + (R() - .5) * .10)); if (skip) return; GG.SC[id].add(tm.clone(), col); if (Math.abs(x) < 520 && z > -1300 && z < 1130) GG.treePos.push([x, z, k, s]);
   if (y < .5 && e && e[0] < 90 && e[2] < 90) { GG.SC.pit.add(new THREE.Matrix4().makeTranslation(x, y, z)); GG.pits.push([x, z]); } if (y < 60 && (!GG.inWalk || GG.inWalk(x, z, -3))) GG.PH.boxes.push([x - .28, z - .28, x + .28, z + .28, y - 1, y + 3]);
 };
 
